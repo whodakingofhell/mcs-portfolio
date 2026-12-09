@@ -3,15 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { useLens } from "@/components/lens/LensProvider";
 import { gmailCompose, site } from "@/content/site";
-import type { LensId } from "@/lib/types";
-
-const roles = ["Automation & AI", "Full-Stack Dev", "UI/UX & Graphics", "Not sure yet"] as const;
-const roleForLens: Record<LensId, (typeof roles)[number]> = {
-  all: "Not sure yet",
-  automation: "Automation & AI",
-  fullstack: "Full-Stack Dev",
-  design: "UI/UX & Graphics",
-};
+import { briefRoles, roleForLens } from "@/content/contact";
 
 type Status = "idle" | "sending" | "sent" | "fallback" | "error";
 
@@ -82,7 +74,7 @@ export function BriefForm() {
       <fieldset className="grid gap-2">
         <legend className={`${label} mb-2`}>Role you&apos;re hiring for</legend>
         <div className="lens-options">
-          {roles.map((r) => (
+          {briefRoles.map((r) => (
             <label key={r} className="lens-option">
               <input type="radio" name="role-choice" value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
               {r}

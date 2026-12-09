@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { guard, readJson } from "@/lib/security";
+import { briefRoles } from "@/content/contact";
 
-const ROLES = new Set(["Automation & AI", "Full-Stack Dev", "UI/UX & Graphics", "Not sure yet"]);
+const ROLES = new Set<string>(briefRoles);
 
 function clean(v: unknown, max: number) {
   // Strip control characters (incl. CR/LF, which could inject email headers) and cap length.
@@ -45,7 +46,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Email not configured" }, { status: 503 });
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
+  let res: Response;
+  try {
+    res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -57,7 +60,11 @@ export async function POST(req: Request) {
 <p>Role: ${escapeHtml(role)}</p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
     }),
     signal: AbortSignal.timeout(8_000),
-  });
+    });
+  } catch {
+    // Network error or timeout: answer in JSON so the form shows its error state.
+    return NextResponse.json({ error: "Send failed" }, { status: 502 });
+  }
 
   if (!res.ok) return NextResponse.json({ error: "Send failed" }, { status: 502 });
   return NextResponse.json({ ok: true });

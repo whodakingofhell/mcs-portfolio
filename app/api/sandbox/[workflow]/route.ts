@@ -33,16 +33,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ workflow: stri
   // The webhook URL comes only from server env, never from the request, so it can't be used for SSRF.
   const hook = process.env.SANDBOX_WEBHOOK_URL;
   if (hook) {
-    const res = await fetch(hook, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ workflow, input }),
-      signal: AbortSignal.timeout(8_000),
-    });
-    // Only pass back a capped JSON result from the live workflow.
-    const text = (await res.text()).slice(0, 8_000);
     let result: unknown = null;
-    try { result = JSON.parse(text); } catch { result = null; }
+    try {
+      const res = await fetch(hook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workflow, input }),
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (!res.ok) return NextResponse.json({ error: "Workflow failed" }, { status: 502 });
+      // Only pass back a capped JSON result from the live workflow.
+      const text = (await res.text()).slice(0, 8_000);
+      try { result = JSON.parse(text); } catch { result = null; }
+    } catch {
+      return NextResponse.json({ error: "Workflow unreachable" }, { status: 502 });
+    }
     return NextResponse.json({ mode: "live", workflow, receivedAt: new Date().toISOString(), result });
   }
 
