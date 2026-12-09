@@ -3,14 +3,12 @@
 import type { MotionStudy } from "@/content/motion";
 import { TriageStudy } from "./studies/TriageStudy";
 import { BookingStudy } from "./studies/BookingStudy";
-import { JobMatchStudy } from "./studies/JobMatchStudy";
 import { PropertyFilterStudy } from "./studies/PropertyFilterStudy";
 import { TypeStudy } from "./studies/TypeStudy";
 
 const registry: Record<MotionStudy["slug"], React.ComponentType> = {
   triage: TriageStudy,
   booking: BookingStudy,
-  "job-match": JobMatchStudy,
   "property-filter": PropertyFilterStudy,
   type: TypeStudy,
 };
