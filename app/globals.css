@@ -466,6 +466,9 @@
     .motion-svg:not([data-ready]) .m-scene {
       opacity: 0;
     }
+  }
+}
+
 /* ---------- Welcome intro (plays once per session) ---------- */
 @layer components {
   .intro {
