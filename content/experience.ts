@@ -23,7 +23,7 @@ export const experience: ExperienceItem[] = [
     role: "Technical Supporter",
     company: "Go Outsourcing LLC",
     client: "Battlelog.co",
-    did: "High-volume ticket triage, troubleshooting, and workflow support for users and internal teams. [ADD VERIFIED METRIC]",
+    did: "High-volume ticket triage, troubleshooting, and workflow support for users and internal teams.",
     learned: "Where users drop off, and which internal steps slow every reply down.",
   },
 ];

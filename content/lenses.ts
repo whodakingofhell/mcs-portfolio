@@ -12,7 +12,7 @@ export const lenses: Lens[] = [
     id: "automation",
     label: "Automation & AI",
     pitch: "Workflows that cut manual steps: triggers, AI routing, and clean handoffs between tools.",
-    tools: ["n8n", "Make", "Zapier", "AI Agents", "Grok AI", "Webhooks"],
+    tools: ["n8n", "Make", "Zapier", "AI agents", "Discord webhooks", "Grok AI"],
     sandboxPreset: "appointment-booking",
   },
   {
