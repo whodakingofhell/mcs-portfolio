@@ -13,6 +13,18 @@ import { BookingStudy } from "@/components/motion/studies/BookingStudy";
 import { JobMatchStudy } from "@/components/motion/studies/JobMatchStudy";
 import { TypeStudy } from "@/components/motion/studies/TypeStudy";
 import { ViewCursor } from "./ViewCursor";
+import { StageRender } from "./StageRender";
+
+/** Blender loop per project (public/3d). Projects without one fall back to their motion study. */
+const renders: Record<string, { name: string; label: string }> = {
+  "skyland-real-estate": { name: "search", label: "3D render: small ceramic houses on a pedestal with a cobalt magnifier, slowly turning" },
+  "ai-appointment-assistant": { name: "book", label: "3D render: a stack of ceramic calendar tiles with a cobalt marker, slowly turning" },
+  "job-locator-system": { name: "match", label: "3D render: a white ring and a cobalt ring linked together, slowly turning" },
+  "ui-ux-brand-graphics": { name: "design", label: "3D render: a sculpted letter M with a cobalt dot, slowly turning" },
+};
+
+/** Loops that have been rendered into public/3d so far. */
+const READY = new Set(["search"]);
 
 /** The motion study that stands in for each project's visual until real renders exist. */
 const visuals: Record<string, ComponentType> = {
@@ -118,6 +130,7 @@ export function WorkStage() {
         <div className="work-stage-visuals">
           {ordered.map((p, i) => {
             const Visual = visuals[p.slug];
+            const render = renders[p.slug] && READY.has(renders[p.slug].name) ? renders[p.slug] : undefined;
             return (
               <div
                 key={p.slug}
@@ -127,7 +140,7 @@ export function WorkStage() {
                 inert={i !== active}
                 onClick={(e) => openFromVisual(e, p.slug)}
               >
-                {Visual ? <Visual /> : null}
+                {render ? <StageRender name={render.name} label={render.label} /> : Visual ? <Visual /> : null}
               </div>
             );
           })}

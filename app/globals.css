@@ -891,3 +891,13 @@ html[data-theme="dark"] body::before {
 @keyframes glow-drift {
   to { transform: translate3d(-4vmax, 3vmax, 0); }
 }
+
+/* Blender loops: blend the baked background into the page (and its glow) */
+.stage-render video,
+.stage-render img {
+  mix-blend-mode: multiply;
+}
+html[data-theme="dark"] .stage-render video,
+html[data-theme="dark"] .stage-render img {
+  mix-blend-mode: lighten;
+}
