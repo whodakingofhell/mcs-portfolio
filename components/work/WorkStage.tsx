@@ -24,7 +24,7 @@ const renders: Record<string, { name: string; label: string }> = {
 };
 
 /** Loops that have been rendered into public/3d so far. */
-const READY = new Set(["search"]);
+const READY = new Set(["search", "book", "match", "design"]);
 
 /** The motion study that stands in for each project's visual until real renders exist. */
 const visuals: Record<string, ComponentType> = {

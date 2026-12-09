@@ -901,3 +901,8 @@ html[data-theme="dark"] .stage-render video,
 html[data-theme="dark"] .stage-render img {
   mix-blend-mode: lighten;
 }
+.stage-render video,
+.stage-render img {
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%);
+}
