@@ -15,8 +15,8 @@
   --color-ink-muted: #575550;
   --color-border: #E2DFD7;
   --color-accent: #1E40AF;
-  --color-accent-hover: color-mix(in srgb, #1E40AF 85%, #141413);
-  --color-accent-tint: color-mix(in srgb, #1E40AF 8%, #FAF9F6);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 85%, var(--color-ink));
+  --color-accent-tint: color-mix(in srgb, var(--color-accent) 8%, var(--color-bg));
 
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.4;
@@ -63,9 +63,9 @@
     --duration-base: 0ms;
   }
   /* The welcome intro is exempt: under reduced motion it runs as a calm, fade-only version. */
-  :where(*:not(.intro, .intro *)),
-  :where(*:not(.intro, .intro *))::before,
-  :where(*:not(.intro, .intro *))::after {
+  :where(*:not(.intro, .intro *, .rm-fade)),
+  :where(*:not(.intro, .intro *, .rm-fade))::before,
+  :where(*:not(.intro, .intro *, .rm-fade))::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -542,4 +542,367 @@
     opacity: 0;
     animation: fade-in 300ms linear 250ms forwards;
   }
+}
+
+/* ---------- Reference-video motion pass ----------
+   Transform, opacity, and clip-path only. Nothing animates layout.
+   Reduced motion: .rm-fade items keep a short opacity fade; everything else holds still. */
+@layer components {
+  /* Work stage shows on desktop with enough height; the plain list everywhere else */
+  .work-stage-wrap {
+    display: none;
+  }
+  @media (min-width: 64rem) and (min-height: 40rem) {
+    .work-stage-wrap {
+      display: block;
+    }
+    .work-fallback {
+      display: none;
+    }
+  }
+
+  .work-stage {
+    --stage-p: 0;
+    --stage-local: 0;
+    --word-size: min(15vw, 15rem);
+    height: calc(var(--stage-n, 4) * 75svh + 100svh - 3.25rem);
+  }
+  .work-stage-pin {
+    position: sticky;
+    top: 3.25rem;
+    height: calc(100svh - 3.25rem);
+    max-width: var(--container);
+    margin-inline: auto;
+    padding: 1.25rem var(--gutter) 1.75rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 1.25rem;
+  }
+
+  /* Step index across the top */
+  .work-stage-index ol {
+    display: grid;
+    grid-template-columns: repeat(var(--stage-n, 4), minmax(0, 1fr));
+    border-top: var(--border-hairline);
+  }
+  .work-stage-step {
+    position: relative;
+    width: 100%;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    text-align: left;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+    transition: color var(--duration-fast) var(--ease-out);
+  }
+  .work-stage-step:hover,
+  .work-stage-step[aria-current="true"] {
+    color: var(--color-ink);
+  }
+  .work-stage-step::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0 auto 0;
+    height: 2px;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  .work-stage-step[aria-current="true"]::before {
+    transform: scaleX(1);
+  }
+
+  /* The huge word: full width, all letters visible, masked so it slides up through a slot */
+  .work-stage-words {
+    display: grid;
+    overflow: hidden;
+    font-size: var(--word-size);
+    font-weight: 600;
+    line-height: 0.92;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--color-ink);
+    pointer-events: none;
+  }
+  .work-stage-word {
+    grid-area: 1 / 1;
+    padding-block: 0.04em;
+    transition: transform 750ms var(--ease-out), opacity 500ms var(--ease-out);
+  }
+  .work-stage-word[data-state="after"] {
+    transform: translateY(105%);
+  }
+  .work-stage-word[data-state="before"] {
+    transform: translateY(-105%);
+  }
+  .work-stage-word[data-state="active"] {
+    transform: translateX(calc((var(--stage-local) - 0.5) * -2%));
+  }
+
+  /* Visual centred under the word, sized to the space left */
+  .work-stage-visuals {
+    display: grid;
+    justify-self: center;
+    align-self: center;
+    width: min(100%, 42rem, calc((100svh - 22rem - var(--word-size)) * 4 / 3));
+    min-height: 0;
+  }
+  .work-stage-visual {
+    grid-area: 1 / 1;
+    cursor: pointer;
+    transition: opacity 500ms var(--ease-out), transform 750ms var(--ease-out);
+  }
+  .work-stage-visual[data-state="after"] {
+    opacity: 0;
+    transform: translateY(3rem) scale(0.96);
+  }
+  .work-stage-visual[data-state="before"] {
+    opacity: 0;
+    transform: translateY(-3rem) scale(0.96);
+  }
+  .work-stage-visual[data-state="active"] .motion-frame {
+    animation: stage-float 7s ease-in-out infinite alternate;
+  }
+
+  /* Bottom row: stack left, button centre, summary right */
+  .work-stage-meta {
+    display: grid;
+  }
+  .work-stage-card {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    gap: 2rem;
+    transition: opacity 400ms var(--ease-out), transform 600ms var(--ease-out);
+  }
+  .work-stage-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .work-stage-text {
+    display: grid;
+    gap: 0.375rem;
+    max-width: 40ch;
+    justify-self: end;
+  }
+  .work-stage-card[data-state="after"] {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  .work-stage-card[data-state="before"] {
+    opacity: 0;
+    transform: translateY(-1rem);
+  }
+
+  .work-stage-progress {
+    position: absolute;
+    inset: auto var(--gutter) 0;
+    height: 1px;
+    background: var(--color-accent);
+    transform: scaleX(var(--stage-p));
+    transform-origin: left;
+  }
+
+  /* Trailing "View" hint over project visuals */
+  .view-cursor {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 30;
+    pointer-events: none;
+    padding: 0.375rem 0.625rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-bg);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    opacity: 0;
+    scale: 0.6;
+    transition: opacity var(--duration-fast) var(--ease-out), scale var(--duration-base) var(--ease-out);
+  }
+  .view-cursor[data-shown="true"] {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Scroll-linked motion. Browsers without scroll timelines show everything still. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Hero drifts up and settles back as you scroll past it */
+    .hero-exit {
+      transform-origin: left top;
+      animation: hero-exit linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+    /* Section headings rise out of a mask as they enter */
+    .reveal-up {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+@keyframes hero-exit {
+  to {
+    transform: translateY(-6vh) scale(0.95);
+    opacity: 0.35;
+  }
+}
+@keyframes reveal-up {
+  from {
+    clip-path: inset(-0.2em -0.2em 100% -0.2em);
+    transform: translateY(0.6em);
+  }
+  to {
+    clip-path: inset(-0.2em -0.2em -0.3em -0.2em);
+    transform: none;
+  }
+}
+@keyframes stage-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-8px); }
+}
+
+/* Gentle version for reduced motion: opacity only, about 200ms, nothing moves */
+@media (prefers-reduced-motion: reduce) {
+  .rm-fade {
+    transition: opacity 200ms ease !important;
+    transform: none !important;
+    animation: none !important;
+  }
+  .work-stage-word[data-state="before"],
+  .work-stage-word[data-state="after"] {
+    opacity: 0;
+  }
+  .work-stage-visual[data-state="active"] .motion-frame {
+    animation: none;
+  }
+}
+
+/* ---------- Dark mode ----------
+   Same six roles, warm near-black instead of neon. html[data-theme] is set
+   before paint from the saved choice or the system setting. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #121211;
+  --color-surface: #1C1B19;
+  --color-ink: #F2F0EA;
+  --color-ink-muted: #A6A39B;
+  --color-border: #2E2D29;
+  --color-accent: #7B9CFF;
+  --color-accent-hover: color-mix(in srgb, #7B9CFF 80%, #F2F0EA);
+}
+html[data-theme="dark"] ::selection {
+  color: #121211;
+}
+html[data-theme="dark"] .btn-primary {
+  color: #121211;
+}
+
+@layer components {
+  .theme-toggle {
+    gap: 0.5rem;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+  }
+  .theme-toggle:hover {
+    color: var(--color-ink);
+  }
+  .theme-toggle-track {
+    position: relative;
+    width: 2rem;
+    height: 1.125rem;
+    border: var(--border-hairline);
+    border-radius: 999px;
+    background: var(--color-surface);
+  }
+  .theme-toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: var(--color-ink);
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  html[data-theme="dark"] .theme-toggle-thumb {
+    transform: translateX(0.875rem);
+    background: var(--color-accent);
+  }
+
+  /* Hero display headline: uppercase, words spread across each line */
+  .hero-display {
+    display: grid;
+    font-size: clamp(2.5rem, 1rem + 5.2vw, 7rem);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+    text-wrap: initial;
+  }
+  .hero-line {
+    display: block;
+  }
+  @media (min-width: 48rem) {
+    .hero-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.25em;
+    }
+  }
+
+  /* Section headings in the same display voice */
+  .display-h2 {
+    font-size: clamp(2rem, 1rem + 2.8vw, 3.75rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+    max-width: 22ch;
+  }
+}
+
+/* Soft ambient glow behind everything (two blurred blobs that drift slowly) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20vmax;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(28vmax 24vmax at 72% 30%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 70%),
+    radial-gradient(30vmax 26vmax at 22% 78%, color-mix(in srgb, #E8B59A 22%, transparent), transparent 70%);
+  animation: glow-drift 24s ease-in-out infinite alternate;
+}
+html[data-theme="dark"] body::before {
+  background:
+    radial-gradient(28vmax 24vmax at 72% 30%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 70%),
+    radial-gradient(30vmax 26vmax at 22% 78%, color-mix(in srgb, #E8B59A 7%, transparent), transparent 70%);
+}
+@keyframes glow-drift {
+  to { transform: translate3d(-4vmax, 3vmax, 0); }
+}
+
+/* Blender loops: blend the baked background into the page (and its glow) */
+.stage-render video,
+.stage-render img {
+  mix-blend-mode: multiply;
+}
+html[data-theme="dark"] .stage-render video,
+html[data-theme="dark"] .stage-render img {
+  mix-blend-mode: lighten;
+}
+.stage-render video,
+.stage-render img {
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%);
 }

@@ -5,6 +5,7 @@ export const projects: Project[] = [
   {
     slug: "skyland-real-estate",
     title: "Philippine Skyland Real Estate Platform",
+    stageWord: "Search",
     bottleneck: "A licensed broker needed one place for listings, appraisals, and deals instead of scattered posts and spreadsheets.",
     outcome: "Live property search with type and budget filters, plus broker profiles and deal tracking.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Vercel"],
@@ -41,6 +42,7 @@ export const projects: Project[] = [
   {
     slug: "ai-appointment-assistant",
     title: "AI Appointment Assistant",
+    stageWord: "Book",
     bottleneck: "Booking took several back-and-forth messages, and the team often found out late.",
     outcome: "Requests are checked, timezones are handled, and the team is alerted on Discord, email, and in-app.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Discord webhooks", "Email"],
@@ -115,6 +117,7 @@ export const projects: Project[] = [
   {
     slug: "job-locator-system",
     title: "Automated Job-Locator & Application System",
+    stageWord: "Match",
     bottleneck: "Finding relevant postings and tracking outreach ate hours every week.",
     outcome: "AI agents gather and score postings. I set the rules and decide what gets sent.",
     stack: ["n8n", "AI agents", "OnlineJobs.ph", "Indeed", "LinkedIn"],
@@ -150,6 +153,7 @@ export const projects: Project[] = [
   {
     slug: "ui-ux-brand-graphics",
     title: "UI/UX & Brand Graphics Collection",
+    stageWord: "Design",
     bottleneck: "Interfaces that looked fine but made people hunt for the next step.",
     outcome: "Redesigns, small design systems, and brand graphics built on a strict type scale.",
     stack: ["Figma", "Design systems", "Typography"],

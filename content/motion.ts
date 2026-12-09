@@ -55,5 +55,39 @@ export const motionStudies: MotionStudy[] = [
  * add { src: "/motion/<file>.mp4", poster: "/motion/<file>.webp", title, summary, tools }.
  * The section stays hidden while this list is empty.
  */
-export type MotionReel = { src: string; poster: string; title: string; summary: string; tools: string[] };
-export const motionReels: MotionReel[] = [];
+export type MotionReel = {
+  src: string;
+  /** Optional WebM version, tried before src. */
+  webm?: string;
+  poster: string;
+  title: string;
+  summary: string;
+  tools: string[];
+  /** True when the file has a soundtrack. It stays muted until the visitor presses "Sound on". */
+  audio?: boolean;
+  /** Small caption under the video, such as "Motion study". */
+  label: string;
+};
+export const motionReels: MotionReel[] = [
+  {
+    src: "/motion/showreel.mp4",
+    webm: "/motion/showreel.webm",
+    poster: "/motion/showreel-poster.jpg",
+    title: "Showreel: four projects in 3D",
+    summary:
+      "A 30-second cut of the four projects, each as a small ceramic object I modelled and rendered in Blender, with big type and an original track. It's the same set of loops you see on the home page.",
+    tools: ["Blender", "Cycles", "Python", "FFmpeg"],
+    audio: true,
+    label: "3D render made for this site. Original music.",
+  },
+  {
+    src: "/motion/playvault-case-open-16x9.mp4",
+    webm: "/motion/playvault-case-open-16x9.webm",
+    poster: "/motion/playvault-case-open-16x9-poster.webp",
+    title: "Game case opening",
+    summary:
+      "A six-second loop for PlayVault, my game store rework: a plain case opens and settles. No covers or console branding, just the motion I want the store to have.",
+    tools: ["three.js", "WebGL", "FFmpeg"],
+    label: "Motion study",
+  },
+];
