@@ -66,9 +66,9 @@ function build(q: (s: string) => Element | null): Timeline {
   return { duration: D, stillAt: 9100, tracks };
 }
 
-export function TriageStudy() {
+export function TriageStudy({ aside }: { aside?: React.ReactNode }) {
   return (
-    <MotionStage label="Three support tickets enter an AI agent, get tagged, and are routed to billing, bug report, and how-to lanes. A reply is drafted for a person to send." build={build}>
+    <MotionStage label="Three support tickets enter an AI agent, get tagged, and are routed to billing, bug report, and how-to lanes. A reply is drafted for a person to send." build={build} aside={aside}>
       <g data-m="scene" className="m-scene">
         <text x="20" y="30" className="fill-ink-muted font-mono" fontSize="12">support-triage.flow</text>
 

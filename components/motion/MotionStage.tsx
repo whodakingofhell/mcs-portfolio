@@ -15,8 +15,10 @@ export function MotionStage({
   build,
   children,
   viewBox = "0 0 400 300",
+  aside,
 }: {
   label: string;
+  aside?: React.ReactNode;
   build: Build;
   children: React.ReactNode;
   viewBox?: string;
@@ -26,6 +28,7 @@ export function MotionStage({
   const want = useRef(true);
   const inView = useRef(false);
   const still = useRef(0);
+  const held = useRef(false);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
@@ -40,8 +43,18 @@ export function MotionStage({
     list.forEach((a) => (a.currentTime = reduce ? tl.stillAt : 0));
     svg.dataset.ready = "true";
 
+    // Wait out the welcome intro (html[data-intro="play"], ~1.4s) so nothing plays behind it.
+    let holdTimer: number | undefined;
+    if (document.documentElement.dataset.intro === "play") {
+      held.current = true;
+      holdTimer = window.setTimeout(() => {
+        held.current = false;
+        sync();
+      }, 1400);
+    }
+
     const sync = () => {
-      const run = want.current && inView.current;
+      const run = want.current && inView.current && !held.current;
       list.forEach((a) => (run ? a.play() : a.pause()));
       setPlaying(want.current);
     };
@@ -56,12 +69,13 @@ export function MotionStage({
     sync();
     return () => {
       io.disconnect();
+      window.clearTimeout(holdTimer);
       list.forEach((a) => a.cancel());
     };
   }, [build]);
 
   const apply = () => {
-    const run = want.current && inView.current;
+    const run = want.current && inView.current && !held.current;
     anims.current.forEach((a) => (run ? a.play() : a.pause()));
     setPlaying(want.current);
   };
@@ -85,6 +99,7 @@ export function MotionStage({
         </svg>
       </div>
       <div className="flex items-center justify-end gap-4 text-sm">
+        {aside && <div className="mr-auto">{aside}</div>}
         <button type="button" onClick={toggle} className="text-link tap">
           {playing ? "Pause" : "Play"}
         </button>
