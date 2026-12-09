@@ -8,7 +8,7 @@ type Build = (q: (sel: string) => Element | null) => Timeline;
 /**
  * Frames one motion study. It starts when it scrolls into view, pauses when it
  * leaves, and always shows a Pause/Play and Replay control (WCAG 2.2.2).
- * With prefers-reduced-motion it rests on a still frame until the visitor presses Play.
+ * With prefers-reduced-motion it plays a fade-only version: nothing moves, pieces only appear and disappear.
  */
 export function MotionStage({
   label,
@@ -36,11 +36,12 @@ export function MotionStage({
     if (!svg) return;
     const tl = build((sel) => svg.querySelector(sel));
     still.current = tl.stillAt;
-    const list = startTimeline(tl);
-    anims.current = list;
+    // Reduced motion gets a fade-only version of the same timeline (no movement), still with Pause.
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    want.current = !reduce;
-    list.forEach((a) => (a.currentTime = reduce ? tl.stillAt : 0));
+    const list = startTimeline(tl, reduce);
+    anims.current = list;
+    want.current = true;
+    list.forEach((a) => (a.currentTime = 0));
     svg.dataset.ready = "true";
 
     // Wait out the welcome intro (html[data-intro="play"], ~1.4s) so nothing plays behind it.

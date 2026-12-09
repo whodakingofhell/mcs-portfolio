@@ -62,9 +62,10 @@
     --duration-fast: 0ms;
     --duration-base: 0ms;
   }
-  *,
-  *::before,
-  *::after {
+  /* The welcome intro is exempt: under reduced motion it runs as a calm, fade-only version. */
+  :where(*:not(.intro, .intro *)),
+  :where(*:not(.intro, .intro *))::before,
+  :where(*:not(.intro, .intro *))::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -428,7 +429,7 @@
     transform-origin: center;
   }
   /* Hide the scene until its timeline takes over, so the first frame never flashes */
-  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  @media (scripting: enabled) {
     .motion-svg:not([data-ready]) .m-scene {
       opacity: 0;
     }
@@ -527,3 +528,18 @@
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes fade-in { to { opacity: 1; } }
 @keyframes grow-x { to { transform: scaleX(1); } }
+
+/* Calm intro for reduced motion: fades only, no movement, a little shorter */
+@media (prefers-reduced-motion: reduce) {
+  html[data-intro="play"] .intro-ticket {
+    animation: fade-in 300ms linear both, fade-out 300ms linear 1000ms forwards;
+  }
+  html[data-intro="play"] .intro {
+    animation: intro-out 300ms linear 1150ms both;
+  }
+  .intro-bar {
+    transform: none;
+    opacity: 0;
+    animation: fade-in 300ms linear 250ms forwards;
+  }
+}
