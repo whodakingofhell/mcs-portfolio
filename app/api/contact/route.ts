@@ -1,41 +1,39 @@
 import { NextResponse } from "next/server";
+import { guard, readJson } from "@/lib/security";
 
 const ROLES = new Set(["Automation & AI", "Full-Stack Dev", "UI/UX & Graphics", "Not sure yet"]);
-const hits = new Map<string, number[]>(); // best-effort rate limit per instance
 
 function clean(v: unknown, max: number) {
-  return typeof v === "string" ? v.trim().slice(0, max) : "";
+  // Strip control characters (incl. CR/LF, which could inject email headers) and cap length.
+  return typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, max) : "";
+}
+function oneLine(s: string) {
+  return s.replace(/[\r\n]+/g, " ");
 }
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
-  if (recent.length >= 5) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
-  hits.set(ip, [...recent, now]);
+  const blocked = guard(req, { name: "contact", limit: 5, windowMs: 10 * 60_000 });
+  if (blocked) return blocked;
 
-  let body: Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+  const parsed = await readJson(req, 8_000);
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
 
   // Honeypot: real visitors never fill this field.
   if (clean(body.website, 200)) return NextResponse.json({ ok: true });
 
-  const name = clean(body.name, 120);
-  const email = clean(body.email, 200);
-  const company = clean(body.company, 160);
+  const name = oneLine(clean(body.name, 120));
+  const email = oneLine(clean(body.email, 200));
+  const company = oneLine(clean(body.company, 160));
   const role = clean(body.role, 40);
   const message = clean(body.message, 4000);
 
   const errors: Record<string, string> = {};
   if (!name) errors.name = "Add your name.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Add an email I can reply to.";
+  if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(email)) errors.email = "Add an email I can reply to.";
   if (!ROLES.has(role)) errors.role = "Pick a role.";
   if (message.length < 10) errors.message = "Tell me a bit about the role or project.";
   if (Object.keys(errors).length) return NextResponse.json({ errors }, { status: 422 });

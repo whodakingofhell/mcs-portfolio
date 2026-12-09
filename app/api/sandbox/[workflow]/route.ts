@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { estimate } from "@/content/sandbox";
+import { guard, readJson } from "@/lib/security";
 
 const ALLOWED = new Set(["roi"]);
-const MAX_BODY = 4_000;
 
 function num(v: unknown, min: number, max: number) {
   const n = Number(v);
@@ -15,15 +15,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ workflow: stri
     return NextResponse.json({ error: "Unknown workflow" }, { status: 404 });
   }
 
-  const raw = await req.text();
-  if (raw.length > MAX_BODY) return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  const blocked = guard(req, { name: "sandbox", limit: 20, windowMs: 60_000 });
+  if (blocked) return blocked;
 
-  let body: Record<string, unknown>;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+  const parsed = await readJson(req, 4_000);
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
 
   const input = {
     runsPerWeek: num(body.runsPerWeek, 0, 10_000),
@@ -33,6 +30,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ workflow: stri
     hourlyRate: num(body.hourlyRate, 0, 100_000),
   };
 
+  // The webhook URL comes only from server env, never from the request, so it can't be used for SSRF.
   const hook = process.env.SANDBOX_WEBHOOK_URL;
   if (hook) {
     const res = await fetch(hook, {
@@ -41,7 +39,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ workflow: stri
       body: JSON.stringify({ workflow, input }),
       signal: AbortSignal.timeout(8_000),
     });
-    const result = await res.json().catch(() => null);
+    // Only pass back a capped JSON result from the live workflow.
+    const text = (await res.text()).slice(0, 8_000);
+    let result: unknown = null;
+    try { result = JSON.parse(text); } catch { result = null; }
     return NextResponse.json({ mode: "live", workflow, receivedAt: new Date().toISOString(), result });
   }
 

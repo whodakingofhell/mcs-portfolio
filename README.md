@@ -50,3 +50,11 @@ Before launch, search the repo for `[CONFIRM]` and `[ADD VERIFIED METRIC]` and r
 - [ ] `/sitemap.xml` and `/robots.txt` open on the live URL
 - [ ] Share preview checked (opengraph.xyz or LinkedIn Post Inspector)
 - [ ] Lighthouse mobile run: performance, accessibility, SEO
+
+## Security
+
+- Headers on every page (`next.config.ts`): CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP/CORP. `X-Powered-By` is off.
+- API routes (`lib/security.ts`): same-origin check, JSON-only with size caps, per-IP rate limits (contact: 5 per 10 min, sandbox: 20 per min), strict field validation, control characters stripped, HTML escaped in emails.
+- No database, so there is nothing for SQL or NoSQL injection to reach. If one is added later, use Prisma queries only (parameterized), never string-built SQL.
+- Secrets live only in Vercel environment variables. The sandbox webhook URL comes from env, never from the request.
+- The in-app rate limit is per server instance. For a hard limit, add a Vercel Firewall rate-limit rule on `/api/*`.
