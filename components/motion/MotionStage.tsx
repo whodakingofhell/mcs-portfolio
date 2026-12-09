@@ -15,8 +15,10 @@ export function MotionStage({
   build,
   children,
   viewBox = "0 0 400 300",
+  aside,
 }: {
   label: string;
+  aside?: React.ReactNode;
   build: Build;
   children: React.ReactNode;
   viewBox?: string;
@@ -85,6 +87,7 @@ export function MotionStage({
         </svg>
       </div>
       <div className="flex items-center justify-end gap-4 text-sm">
+        {aside && <div className="mr-auto">{aside}</div>}
         <button type="button" onClick={toggle} className="text-link tap">
           {playing ? "Pause" : "Play"}
         </button>
