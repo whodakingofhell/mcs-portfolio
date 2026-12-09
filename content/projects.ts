@@ -78,6 +78,7 @@ export const projects: Project[] = [
   {
     slug: "paios-agent-ops",
     title: "PAIOS: How I Run My Own AI Agent Ops System",
+    stageWord: "Run",
     bottleneck: "Every AI tool started from zero, so I kept redoing research and losing context between chats.",
     outcome: "One shared vault, ten scheduled agent jobs, and tested guardrails that can audit or stop any of them.",
     stack: ["Hermes Agent", "Obsidian", "Python", "pytest", "GitHub Actions", "Docker"],
@@ -188,6 +189,7 @@ export const projects: Project[] = [
   {
     slug: "playvault-game-store",
     title: "PlayVault Pre-owned Game Store",
+    stageWord: "Sell",
     bottleneck: "Order alerts only fired from my own browser, so real buyers could check out and I would never hear about it.",
     outcome: "A rebuilt shop with photo-true listings, filters that count results, and order alerts sent from the server.",
     stack: ["Next.js", "TypeScript", "Tailwind CSS", "Discord webhooks", "Python", "Vercel"],
