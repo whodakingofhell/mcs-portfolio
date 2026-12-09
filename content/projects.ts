@@ -8,7 +8,7 @@ export const projects: Project[] = [
     bottleneck: "A licensed broker needed one place for listings, appraisals, and deals instead of scattered posts and spreadsheets.",
     outcome: "Live property search with type and budget filters, plus broker profiles and deal tracking.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Vercel"],
-    order: { all: 1, automation: 3, fullstack: 1, design: 2 },
+    order: { all: 1, automation: 4, fullstack: 1, design: 2 },
     teardown: {
       summary:
         "A property and appraisal platform for a licensed Philippine real estate broker: public listings with search, broker profiles, deal tracking, and appraisal work, all on one typed codebase.",
@@ -44,7 +44,7 @@ export const projects: Project[] = [
     bottleneck: "Booking took several back-and-forth messages, and the team often found out late.",
     outcome: "Requests are checked, timezones are handled, and the team is alerted on Discord, email, and in-app.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Discord webhooks", "Email"],
-    order: { all: 2, automation: 1, fullstack: 3, design: 3 },
+    order: { all: 2, automation: 2, fullstack: 3, design: 3 },
     teardown: {
       summary:
         "A booking system that takes an intake request, checks it, sorts out timezones, and alerts the team on three channels, so nobody has to chase anyone by message.",
@@ -74,12 +74,51 @@ export const projects: Project[] = [
     },
   },
   {
+    slug: "paios-agent-ops",
+    title: "PAIOS: How I Run My Own AI Agent Ops System",
+    bottleneck: "Every AI tool started from zero, so I kept redoing research and losing context between chats.",
+    outcome: "One shared vault, ten scheduled agent jobs, and tested guardrails that can audit or stop any of them.",
+    stack: ["Hermes Agent", "Obsidian", "Python", "pytest", "GitHub Actions", "Docker"],
+    order: { all: 3, automation: 1, fullstack: 4, design: 5 },
+    teardown: {
+      summary:
+        "My personal AI operating system: an Obsidian knowledge vault joined to a fleet of Hermes agents that run on a schedule, plus the guardrails that keep them in check. It's public, tested, and honest about what breaks.",
+      role: "Solo project, designed and run by me",
+      year: "2026",
+      bottleneck: [
+        "I use a lot of AI tools, and none of them remembered anything. Each new chat needed the same background pasted in, and two tools would happily research the same thing twice.",
+        "Once agents ran on their own, a second problem showed up: I needed proof of what they did, a way to stop them fast, and a way to know when they were failing. Looking busy isn't the same as working.",
+      ],
+      flow: [
+        { label: "Schedule", tool: "Hermes cron", detail: "Ten jobs fire on their own: a coordinator, seven specialists, a health check, and a security audit." },
+        { label: "Coordinate", tool: "fleet-coordinator", detail: "The coordinator plans the day and hands each piece to the specialist that owns it: coach, architect, qa, security, and others." },
+        { label: "Remember", tool: "Obsidian vault", detail: "Results land in the vault's 10 domains. Each domain has an index, so an agent loads one page instead of everything." },
+        { label: "Guard", tool: "Sandbox + audit log", detail: "Agents run with only their own secrets and no network by default. Every action goes into a hash-chained log." },
+        { label: "Verify", tool: "GitHub Actions", detail: "Every push runs 85 tests, a vault link check, and a full-history secret scan." },
+      ],
+      execution: [
+        { title: "Tests and a review found 15 bugs", detail: "The audit log's verify could never pass, the sandbox gave agents full host network, and secrets sat on the Docker command line. All 15 are fixed, each with a test." },
+        { title: "A tamper alarm that works", detail: "Edit, delete, reorder, or cut off any line of the audit log and verify says which line broke the chain. Four agents can write at once without forking it." },
+        { title: "One command to stop everything", detail: "Break-glass halts only the fleet jobs, and resume restores only what it paused. A quarantined agent stays off." },
+        { title: "Measuring the boring thing", detail: "A cron report showed 92% of runs failed, almost all from free-tier model quotas. The code was fine. The budget wasn't." },
+        { title: "I audit my own audits", detail: "My September audit said git history was clean. A full scan in December found two old secrets. I rotated both, rewrote history, and added CI rules for exactly those leaks." },
+        { title: "A vault that checks itself", detail: "A link checker found 10 broken links and 10 orphan notes. Now it fails the build if a new one appears." },
+      ],
+      outcomes: [
+        { label: "Scheduled runs", value: "601 since Sep 15, 7.8% completed (quota was the cause)" },
+        { label: "Automated tests", value: "85, run on every push" },
+        { label: "Bugs caught by tests and review", value: "15, all fixed" },
+        { label: "Skill library", value: "364 skill files across 67 categories" },
+      ],
+    },
+  },
+  {
     slug: "job-locator-system",
     title: "Automated Job-Locator & Application System",
     bottleneck: "Finding relevant postings and tracking outreach ate hours every week.",
     outcome: "AI agents gather and score postings. I set the rules and decide what gets sent.",
     stack: ["n8n", "AI agents", "OnlineJobs.ph", "Indeed", "LinkedIn"],
-    order: { all: 3, automation: 2, fullstack: 2, design: 4 },
+    order: { all: 4, automation: 3, fullstack: 2, design: 4 },
     teardown: {
       summary:
         "My own job-search pipeline. AI agents do the repetitive legwork of finding, scoring, and drafting. I designed the system, set the criteria, and make every final call.",
@@ -114,7 +153,7 @@ export const projects: Project[] = [
     bottleneck: "Interfaces that looked fine but made people hunt for the next step.",
     outcome: "Redesigns, small design systems, and brand graphics built on a strict type scale.",
     stack: ["Figma", "Design systems", "Typography"],
-    order: { all: 4, automation: 4, fullstack: 4, design: 1 },
+    order: { all: 5, automation: 5, fullstack: 5, design: 1 },
     teardown: {
       summary: "Interface redesigns, small design systems, and brand assets, all built on a strict type scale and checked against real tasks.",
       role: "UI/UX and graphic designer",
