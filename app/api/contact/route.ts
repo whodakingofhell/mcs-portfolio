@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { guard, readJson } from "@/lib/security";
+import { briefRoles } from "@/content/contact";
 
-const ROLES = new Set(["Automation & AI", "Full-Stack Dev", "UI/UX & Graphics", "Not sure yet"]);
+const ROLES = new Set<string>(briefRoles);
 
 function clean(v: unknown, max: number) {
   // Strip control characters (incl. CR/LF, which could inject email headers) and cap length.

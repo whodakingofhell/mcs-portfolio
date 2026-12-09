@@ -10,17 +10,26 @@ import type { SandboxPresetId } from "@/lib/types";
 const hoursFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const moneyFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
+type Inputs = { runsPerWeek: number; minutesPerRun: number; people: number; coverage: number };
+
+function presetInputs(id: SandboxPresetId): Inputs {
+  const p = sandboxPresets.find((x) => x.id === id) ?? sandboxPresets[0];
+  return { runsPerWeek: p.runsPerWeek, minutesPerRun: p.minutesPerRun, people: p.people, coverage: p.coverage };
+}
+
+const numberFields: { key: Exclude<keyof Inputs, "coverage">; label: string }[] = [
+  { key: "runsPerWeek", label: "Times per week, per person" },
+  { key: "minutesPerRun", label: "Minutes each time" },
+  { key: "people", label: "People doing it" },
+];
+
 export function RoiEstimator() {
   const { lens } = useLens();
   const lensPreset = lenses.find((l) => l.id === lens)?.sandboxPreset ?? "support-triage";
   const id = useId();
 
   const [presetId, setPresetId] = useState<SandboxPresetId>(lensPreset);
-  const preset = sandboxPresets.find((p) => p.id === presetId) ?? sandboxPresets[0];
-  const [runsPerWeek, setRuns] = useState(preset.runsPerWeek);
-  const [minutesPerRun, setMinutes] = useState(preset.minutesPerRun);
-  const [people, setPeople] = useState(preset.people);
-  const [coverage, setCoverage] = useState(preset.coverage);
+  const [inputs, setInputs] = useState(() => presetInputs(lensPreset));
   const [currency, setCurrency] = useState<CurrencyCode>("USD");
   const [hourlyRate, setRate] = useState<number>(currencies.USD.defaultRate);
   const [live, setLive] = useState<{ state: "idle" | "sending" | "done" | "error"; data?: SandboxResponse }>({
@@ -28,13 +37,8 @@ export function RoiEstimator() {
   });
 
   function applyPreset(next: SandboxPresetId) {
-    const p = sandboxPresets.find((x) => x.id === next);
-    if (!p) return;
     setPresetId(next);
-    setRuns(p.runsPerWeek);
-    setMinutes(p.minutesPerRun);
-    setPeople(p.people);
-    setCoverage(p.coverage);
+    setInputs(presetInputs(next));
     setLive({ state: "idle" });
   }
 
@@ -48,16 +52,14 @@ export function RoiEstimator() {
     setRate(currencies[next].defaultRate);
   }
 
-  const r = useMemo(
-    () => estimate({ runsPerWeek, minutesPerRun, people, coverage, hourlyRate }),
-    [runsPerWeek, minutesPerRun, people, coverage, hourlyRate],
-  );
+  const { coverage } = inputs;
+  const r = useMemo(() => estimate({ ...inputs, hourlyRate }), [inputs, hourlyRate]);
   const sym = currencies[currency].symbol;
 
   async function sendToWorkflow() {
     setLive({ state: "sending" });
     try {
-      const data = await runWorkflow("roi", { runsPerWeek, minutesPerRun, people, coverage, hourlyRate, currency });
+      const data = await runWorkflow("roi", { ...inputs, hourlyRate, currency });
       setLive({ state: "done", data });
     } catch {
       setLive({ state: "error" });
@@ -91,27 +93,15 @@ export function RoiEstimator() {
         </div>
 
         <div className="grid grid-cols-2 gap-5">
-          <div className={field}>
-            <label htmlFor={`${id}-runs`} className={label}>
-              Times per week, per person
-            </label>
-            <input id={`${id}-runs`} type="number" min={0} inputMode="numeric" className={input} value={runsPerWeek}
-              onChange={(e) => setRuns(Math.max(0, Number(e.target.value)))} />
-          </div>
-          <div className={field}>
-            <label htmlFor={`${id}-mins`} className={label}>
-              Minutes each time
-            </label>
-            <input id={`${id}-mins`} type="number" min={0} inputMode="numeric" className={input} value={minutesPerRun}
-              onChange={(e) => setMinutes(Math.max(0, Number(e.target.value)))} />
-          </div>
-          <div className={field}>
-            <label htmlFor={`${id}-people`} className={label}>
-              People doing it
-            </label>
-            <input id={`${id}-people`} type="number" min={0} inputMode="numeric" className={input} value={people}
-              onChange={(e) => setPeople(Math.max(0, Number(e.target.value)))} />
-          </div>
+          {numberFields.map((f) => (
+            <div key={f.key} className={field}>
+              <label htmlFor={`${id}-${f.key}`} className={label}>
+                {f.label}
+              </label>
+              <input id={`${id}-${f.key}`} type="number" min={0} inputMode="numeric" className={input} value={inputs[f.key]}
+                onChange={(e) => setInputs((prev) => ({ ...prev, [f.key]: Math.max(0, Number(e.target.value)) }))} />
+            </div>
+          ))}
           <div className={field}>
             <label htmlFor={`${id}-rate`} className={label}>
               Hourly cost ({sym})
@@ -126,7 +116,7 @@ export function RoiEstimator() {
             Share of the task automation removes: <span className="font-mono tabular-nums">{coverage}%</span>
           </label>
           <input id={`${id}-cov`} type="range" min={0} max={100} step={5} value={coverage}
-            onChange={(e) => setCoverage(Number(e.target.value))} className="range" />
+            onChange={(e) => setInputs((prev) => ({ ...prev, coverage: Number(e.target.value) }))} className="range" />
         </div>
 
         <fieldset className="grid gap-2">
@@ -149,22 +139,17 @@ export function RoiEstimator() {
 
       <div className="grid content-start gap-6">
         <dl className="border-t border-border" aria-live="polite">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 border-b border-border py-4">
-            <dt className="text-ink-muted">Hours spent on it now, per month</dt>
-            <dd className="font-mono text-lg tabular-nums">{hoursFmt.format(r.hoursPerMonthNow)} h</dd>
-          </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 border-b border-border py-4">
-            <dt className="text-ink-muted">Hours back, per month</dt>
-            <dd className="font-mono text-2xl font-semibold text-accent tabular-nums">{hoursFmt.format(r.hoursSavedPerMonth)} h</dd>
-          </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 border-b border-border py-4">
-            <dt className="text-ink-muted">Cost saved, per month</dt>
-            <dd className="font-mono text-lg tabular-nums">{sym}{moneyFmt.format(r.costSavedPerMonth)}</dd>
-          </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 border-b border-border py-4">
-            <dt className="text-ink-muted">Cost saved, per year</dt>
-            <dd className="font-mono text-lg tabular-nums">{sym}{moneyFmt.format(r.costSavedPerYear)}</dd>
-          </div>
+          {[
+            { label: "Hours spent on it now, per month", value: `${hoursFmt.format(r.hoursPerMonthNow)} h` },
+            { label: "Hours back, per month", value: `${hoursFmt.format(r.hoursSavedPerMonth)} h`, primary: true },
+            { label: "Cost saved, per month", value: `${sym}${moneyFmt.format(r.costSavedPerMonth)}` },
+            { label: "Cost saved, per year", value: `${sym}${moneyFmt.format(r.costSavedPerYear)}` },
+          ].map((row) => (
+            <div key={row.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 border-b border-border py-4">
+              <dt className="text-ink-muted">{row.label}</dt>
+              <dd className={`font-mono tabular-nums ${row.primary ? "text-2xl font-semibold text-accent" : "text-lg"}`}>{row.value}</dd>
+            </div>
+          ))}
         </dl>
 
         <div className="grid gap-3">
