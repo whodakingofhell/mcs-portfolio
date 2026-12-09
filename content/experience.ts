@@ -1,9 +1,9 @@
 import type { ExperienceItem } from "@/lib/types";
 
-// IBEX and IGT dates confirmed by Mark in chat (they differ from the Drive resume). Go Outsourcing dates: [CONFIRM].
+// Dates confirmed by Mark in chat (they replace the Drive resume). Go Outsourcing: about 11 months within 2024 to 2025.
 export const experience: ExperienceItem[] = [
   {
-    dates: "Jun 2026 to Sep 2026",
+    dates: "Sep 2025 to Jun 2026",
     role: "Customer Service Representative, Tier 2 Escalations and Retention",
     company: "IBEX Global Philippines",
     client: "Walmart",
@@ -11,15 +11,15 @@ export const experience: ExperienceItem[] = [
     learned: "How to calm a frustrated customer and still fix the actual problem.",
   },
   {
-    dates: "Mar 2025 to Oct 2025",
+    dates: "Mar 2025 to Sep 2025",
     role: "Travel Associate",
     company: "IGT Solutions",
-    client: "American Airlines [CONFIRM: resume says Atain]",
+    client: "Atain, American Airlines",
     did: "Supported travelers with bookings, changes, and travel issues.",
     learned: "How much a clear process matters when people are stressed and short on time.",
   },
   {
-    dates: "[CONFIRM dates]",
+    dates: "2024 to 2025",
     role: "Technical Supporter",
     company: "Go Outsourcing LLC",
     client: "Battlelog.co",

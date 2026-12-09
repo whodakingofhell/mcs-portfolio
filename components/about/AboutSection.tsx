@@ -9,8 +9,8 @@ export function AboutSection() {
             I learned to build by watching where people get stuck.
           </h2>
           <p className="prose-measure text-ink-muted">
-            Most of my career has been on the support side. I triage tickets, reproduce bugs, and walk people through
-            fixes. It&apos;s repetitive work, and it shows you exactly where a product or process breaks down.
+            Most of my career has been on the support side. I&apos;ve triaged tickets, reproduced bugs, and walked people
+            through fixes. It&apos;s repetitive work, and it shows you exactly where a product or process breaks down.
           </p>
           <p className="prose-measure text-ink-muted">
             I started automating the parts of my own job that didn&apos;t need me, then kept going. Today I build with
