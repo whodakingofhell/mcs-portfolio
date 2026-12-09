@@ -7,6 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${site.url}/`, lastModified: now, changeFrequency: "monthly", priority: 1 },
     { url: `${site.url}/design`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${site.url}/motion`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     ...projects.map((p) => ({
       url: `${site.url}/work/${p.slug}`,
       lastModified: now,
