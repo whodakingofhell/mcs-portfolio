@@ -4,6 +4,7 @@ import { site } from "@/content/site";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { LensProvider } from "@/components/lens/LensProvider";
+import { Intro, introBootScript } from "@/components/intro/Intro";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -59,7 +60,10 @@ const personJsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: introBootScript }} />
+      </head>
       <body>
         <script
           type="application/ld+json"
@@ -71,6 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
+        <Intro />
         <LensProvider>
           <SiteHeader />
           <main id="main">{children}</main>
