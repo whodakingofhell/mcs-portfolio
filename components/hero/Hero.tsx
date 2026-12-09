@@ -6,7 +6,7 @@ import { HeroFlow } from "./HeroFlow";
 export function Hero() {
   return (
     <section id="top" aria-labelledby="hero-title" className="hero container-page">
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center">
+      <div className="hero-exit grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center">
         <div className="load-in grid gap-6">
           <p className="font-mono text-xs text-ink-muted">{site.availability}</p>
           <h1 id="hero-title" className="max-w-[20ch] text-3xl font-semibold">

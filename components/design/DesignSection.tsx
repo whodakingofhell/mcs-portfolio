@@ -7,7 +7,7 @@ export function DesignSection() {
       <div className="container-page grid gap-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="grid gap-3">
-            <h2 id="design-title" className="text-2xl font-semibold">
+            <h2 id="design-title" className="reveal-up text-2xl font-semibold">
               Interface and brand design
             </h2>
             <p className="prose-measure text-ink-muted">

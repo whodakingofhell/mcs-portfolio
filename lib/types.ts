@@ -28,6 +28,8 @@ export interface Teardown {
 export interface Project {
   slug: string;
   title: string;
+  /** One short verb shown huge on the home work stage. */
+  stageWord: string;
   bottleneck: string;
   outcome: string;
   stack: string[];
