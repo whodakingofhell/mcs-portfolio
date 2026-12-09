@@ -5,8 +5,6 @@ export interface Lens {
   label: string;
   pitch: string;
   tools: string[];
-  /** Default preset for the Ops Sandbox. */
-  sandboxPreset: SandboxPresetId;
 }
 
 export interface FlowStep {
@@ -49,13 +47,3 @@ export interface ExperienceItem {
   learned: string;
 }
 
-export type SandboxPresetId = "support-triage" | "appointment-booking" | "listing-data-entry" | "design-handoff";
-
-export interface SandboxPreset {
-  id: SandboxPresetId;
-  label: string;
-  runsPerWeek: number;
-  minutesPerRun: number;
-  people: number;
-  coverage: number; // 0 to 100, share of the task the automation removes
-}

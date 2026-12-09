@@ -18,7 +18,6 @@ npm run build      # production build check
 | Projects and teardowns (`[CONFIRM]` / `[ADD VERIFIED METRIC]`) | `content/projects.ts` |
 | Work history | `content/experience.ts` |
 | Role lenses and tools | `content/lenses.ts` |
-| Sandbox presets | `content/sandbox.ts` |
 | Design gallery (images in `public/design/`) | `content/gallery.ts` |
 | Colours, type, motion tokens | `app/globals.css` |
 
@@ -30,7 +29,6 @@ Before launch, search the repo for `[CONFIRM]` and `[ADD VERIFIED METRIC]` and r
 2. Vercel > Add New > Project > import the repo. Framework: Next.js (auto-detected). No build settings needed.
 3. Environment variables (Project > Settings > Environment Variables), all optional:
    - `RESEND_API_KEY`, `CONTACT_TO_EMAIL`: contact form email. Create a free key at resend.com.
-   - `SANDBOX_WEBHOOK_URL`: your n8n/Make webhook for the sandbox.
    - `NEXT_PUBLIC_SITE_URL`: set once you have a custom domain, e.g. `https://markchester.dev`.
 4. Deploy. Every push to `main` redeploys production; other branches get preview URLs.
 5. Custom domain (optional): Project > Settings > Domains > add it, follow the DNS records shown, then set `NEXT_PUBLIC_SITE_URL` and redeploy.
@@ -54,7 +52,7 @@ Before launch, search the repo for `[CONFIRM]` and `[ADD VERIFIED METRIC]` and r
 ## Security
 
 - Headers on every page (`next.config.ts`): CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP/CORP. `X-Powered-By` is off.
-- API routes (`lib/security.ts`): same-origin check, JSON-only with size caps, per-IP rate limits (contact: 5 per 10 min, sandbox: 20 per min), strict field validation, control characters stripped, HTML escaped in emails.
+- API routes (`lib/security.ts`): same-origin check, JSON-only with size caps, per-IP rate limits (contact: 5 per 10 min), strict field validation, control characters stripped, HTML escaped in emails.
 - No database, so there is nothing for SQL or NoSQL injection to reach. If one is added later, use Prisma queries only (parameterized), never string-built SQL.
-- Secrets live only in Vercel environment variables. The sandbox webhook URL comes from env, never from the request.
+- Secrets live only in Vercel environment variables.
 - The in-app rate limit is per server instance. For a hard limit, add a Vercel Firewall rate-limit rule on `/api/*`.
