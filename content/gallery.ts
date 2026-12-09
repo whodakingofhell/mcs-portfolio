@@ -38,12 +38,12 @@ export const gallery: GalleryItem[] = [
   },
   {
     slug: "mcs-logo",
-    title: "MCS monogram",
+    title: "M. logo in 3D",
     kind: "Brand graphics",
-    tools: ["Google Flow"],
-    clip: { mp4: "/design/logo-flow.mp4", webm: "/design/logo-flow.webm", poster: "/design/logo-flow.jpg" },
-    label: "A silver MCS monogram assembles over a light technical grid",
-    caption: "My logo animation, made with Google Flow",
+    tools: ["Blender"],
+    clip: { mp4: "/design/logo-3d.mp4", webm: "/design/logo-3d.webm", poster: "/design/logo-3d.jpg" },
+    label: "My M. logo as a glossy black tile with a white M and a cobalt dot, spinning in and landing on a cloud",
+    caption: "3D render made for this site",
   },
   {
     slug: "portfolio-system",
