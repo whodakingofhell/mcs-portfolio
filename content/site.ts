@@ -4,9 +4,8 @@ export const site = {
   location: "Based in the Philippines",
   availability: "Based in the Philippines. Open to remote and local roles.",
   email: "chesrakzxc@gmail.com",
-  // [CONFIRM] GitHub username and LinkedIn URL before launch.
   github: "https://github.com/whodakingofhell",
-  linkedin: "",
+  linkedin: "https://www.linkedin.com/in/whodakingofhell",
   url:
     process.env.NEXT_PUBLIC_SITE_URL ??
     (process.env.VERCEL_PROJECT_PRODUCTION_URL

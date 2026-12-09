@@ -97,7 +97,7 @@ export default async function TeardownPage({ params }: Params) {
 
       <section aria-labelledby="outcome" className={sectionCls}>
         <h2 id="outcome" className="text-xl font-semibold">
-          Measured outcome
+          Outcome and status
         </h2>
         <dl className="border-t border-border">
           {t.outcomes.map((o) => (
