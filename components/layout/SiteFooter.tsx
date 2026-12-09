@@ -2,7 +2,7 @@ import { site } from "@/content/site";
 
 export function SiteFooter() {
   const links = [
-    { href: `mailto:${site.email}`, label: "Email" },
+    { href: "/#contact", label: "Email" },
     { href: site.github, label: "GitHub" },
     { href: site.linkedin, label: "LinkedIn" },
   ].filter((l) => l.href);

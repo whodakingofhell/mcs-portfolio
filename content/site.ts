@@ -15,6 +15,12 @@ export const site = {
     "Mark Chester Santos builds workflow automations, full-stack Next.js apps, and interfaces. Based in the Philippines, open to remote and local roles.",
 } as const;
 
+/** Opens Gmail's compose window in the browser, so visitors without a desktop mail app aren't sent to Outlook. */
+export function gmailCompose(subject = "Hello from your portfolio", body = "") {
+  const q = new URLSearchParams({ view: "cm", fs: "1", to: site.email, su: subject, body });
+  return `https://mail.google.com/mail/?${q.toString()}`;
+}
+
 export const nav = [
   { href: "/#work", label: "Work" },
   { href: "/#sandbox", label: "Sandbox" },
