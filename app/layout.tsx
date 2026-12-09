@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { LensProvider } from "@/components/lens/LensProvider";
 import { Intro, introBootScript } from "@/components/intro/Intro";
+import { themeBootScript } from "@/components/layout/ThemeToggle";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -42,7 +43,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FAF9F6",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF9F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#121211" },
+  ],
+  colorScheme: "light dark",
 };
 
 const personJsonLd = {
@@ -62,6 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <script dangerouslySetInnerHTML={{ __html: introBootScript }} />
       </head>
       <body>

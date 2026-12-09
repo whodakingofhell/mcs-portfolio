@@ -136,17 +136,19 @@ export function WorkStage() {
         <div className="work-stage-meta">
           {ordered.map((p, i) => (
             <article key={p.slug} className="work-stage-card rm-fade" data-state={state(i)} inert={i !== active}>
-              <h3 className="text-xl font-semibold text-ink">{p.title}</h3>
-              <p className="text-ink-muted">{p.bottleneck}</p>
-              <ul className="flex flex-wrap gap-2" aria-label="Stack">
+              <ul className="work-stage-tags" aria-label="Stack">
                 {p.stack.map((t) => (
                   <li key={t}>
                     <Tag active={tools.has(t)}>{t}</Tag>
                   </li>
                 ))}
               </ul>
-              <div className="pt-2">
+              <div className="work-stage-cta">
                 <ButtonLink href={`/work/${p.slug}`}>Read the teardown</ButtonLink>
+              </div>
+              <div className="work-stage-text">
+                <h3 className="text-lg font-semibold text-ink">{p.title}</h3>
+                <p className="text-sm text-ink-muted">{p.bottleneck}</p>
               </div>
             </article>
           ))}

@@ -5,7 +5,7 @@ export function AboutSection() {
     <section id="about" aria-labelledby="about-title" className="section">
       <div className="container-page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <div className="grid content-start gap-5">
-          <h2 id="about-title" className="reveal-up text-2xl font-semibold">
+          <h2 id="about-title" className="reveal-up display-h2">
             I learned to build by watching where people get stuck.
           </h2>
           <p className="prose-measure text-ink-muted">

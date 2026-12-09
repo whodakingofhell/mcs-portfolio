@@ -5,7 +5,7 @@ export function SandboxSection() {
     <section id="sandbox" aria-labelledby="sandbox-title" className="section">
       <div className="container-page grid gap-10">
         <div className="grid gap-3">
-          <h2 id="sandbox-title" className="reveal-up text-2xl font-semibold">
+          <h2 id="sandbox-title" className="reveal-up display-h2">
             How much time a manual task costs you
           </h2>
           <p className="prose-measure text-ink-muted">

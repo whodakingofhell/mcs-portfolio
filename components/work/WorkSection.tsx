@@ -7,7 +7,7 @@ export function WorkSection() {
     <section id="work" aria-labelledby="work-title" className="section">
       <div className="container-page grid gap-10">
         <div className="grid gap-3">
-          <h2 id="work-title" className="reveal-up text-2xl font-semibold">
+          <h2 id="work-title" className="reveal-up display-h2">
             Projects, written up as system teardowns
           </h2>
           <p className="prose-measure text-ink-muted">
