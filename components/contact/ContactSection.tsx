@@ -1,0 +1,34 @@
+import { site } from "@/content/site";
+import { BriefForm } from "./BriefForm";
+import { CopyEmail } from "./CopyEmail";
+
+export function ContactSection() {
+  return (
+    <section id="contact" aria-labelledby="contact-title" className="section">
+      <div className="container-page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+        <div className="grid content-start gap-5">
+          <h2 id="contact-title" className="text-2xl font-semibold">
+            Hiring for one of these roles? Send me the brief.
+          </h2>
+          <p className="prose-measure text-ink-muted">
+            Four fields, about a minute. Tell me the role and what you need fixed, and I&apos;ll reply with how I&apos;d
+            approach it. If you&apos;d rather skip the form, email me directly.
+          </p>
+          <ul className="grid gap-1 border-t border-border pt-4 text-sm">
+            <li className="flex flex-wrap items-center gap-x-4">
+              <a href={`mailto:${site.email}`} className="text-link tap">{site.email}</a>
+              <CopyEmail email={site.email} />
+            </li>
+            {site.linkedin && (
+              <li><a href={site.linkedin} className="text-link tap">LinkedIn</a></li>
+            )}
+            {site.github && (
+              <li><a href={site.github} className="text-link tap">GitHub</a></li>
+            )}
+          </ul>
+        </div>
+        <BriefForm />
+      </div>
+    </section>
+  );
+}

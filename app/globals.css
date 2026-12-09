@@ -1,0 +1,440 @@
+@import "tailwindcss";
+
+/*
+  Design tokens.
+  @theme static emits every token as a :root custom property AND generates
+  Tailwind utilities (bg-surface, text-ink-muted, border-border, etc.).
+  `--color-*: initial` removes Tailwind's default palette, so only these
+  six colors can ever be used.
+*/
+@theme static {
+  --color-*: initial;
+  --color-bg: #FAF9F6;
+  --color-surface: #F2F0EA;
+  --color-ink: #141413;
+  --color-ink-muted: #575550;
+  --color-border: #E2DFD7;
+  --color-accent: #1E40AF;
+  --color-accent-hover: color-mix(in srgb, #1E40AF 85%, #141413);
+  --color-accent-tint: color-mix(in srgb, #1E40AF 8%, #FAF9F6);
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.6;
+  --text-xl: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --text-xl--line-height: 1.3;
+  --text-2xl: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --text-2xl--line-height: 1.2;
+  --text-3xl: clamp(2.25rem, 1.5rem + 3vw, 4rem);
+  --text-3xl--line-height: 1.05;
+
+  --radius-sm: 4px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Fonts come from next/font variables set on <html> in layout.tsx */
+@theme inline {
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
+}
+
+/* Layout and motion tokens (not Tailwind namespaces) */
+:root {
+  --measure: 68ch;
+  --container: 72rem;
+  --gutter: clamp(1rem, 0.5rem + 2vw, 2rem);
+  --section-gap: clamp(4rem, 3rem + 4vw, 7rem);
+  --border-hairline: 1px solid var(--color-border);
+  --focus-ring: 2px solid var(--color-accent);
+  --focus-offset: 3px;
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Base */
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    min-height: 100dvh;
+    font-size: var(--text-base);
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-bg);
+  }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+    border-radius: var(--radius-sm);
+  }
+}
+
+/* Layout helpers */
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .prose-measure {
+    max-width: var(--measure);
+  }
+  .section {
+    padding-block: var(--section-gap);
+    border-top: var(--border-hairline);
+  }
+
+  /* The one primary button style */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-bg);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    transition: transform var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
+  }
+  .btn-primary:hover {
+    background: var(--color-accent-hover);
+  }
+  .btn-primary:active {
+    transform: translateY(1px);
+  }
+
+  /* Links: underline draws in on hover (transform only) */
+  .text-link {
+    position: relative;
+    color: var(--color-ink);
+    text-decoration: none;
+    background-image: linear-gradient(var(--color-border), var(--color-border));
+    background-size: 100% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+  }
+  .text-link::after,
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  .text-link:hover,
+  .nav-link:hover {
+    color: var(--color-accent);
+  }
+  .text-link:hover::after,
+  .nav-link:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  .nav-link {
+    position: relative;
+    transition: color var(--duration-fast) var(--ease-out);
+  }
+
+  /* Hero load-in: children fade up in sequence (replaces a preloader) */
+  .load-in > * {
+    animation: swap-in 600ms var(--ease-out) both;
+  }
+  .load-in > :nth-child(2) { animation-delay: 60ms; }
+  .load-in > :nth-child(3) { animation-delay: 120ms; }
+  .load-in > :nth-child(4) { animation-delay: 180ms; }
+
+  /* Role-Lens Switcher: segmented control built on native radios */
+  .lens-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: var(--border-hairline);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  @media (min-width: 48rem) {
+    .lens-options {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .lens-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0.625rem 0.75rem;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-align: center;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+    box-shadow: inset 1px 0 0 var(--color-border), inset 0 1px 0 var(--color-border);
+    margin: -1px 0 0 -1px;
+  }
+  .lens-option:hover {
+    color: var(--color-ink);
+    background: var(--color-surface);
+  }
+  .lens-option:has(input:checked) {
+    color: var(--color-accent);
+    background: var(--color-accent-tint);
+  }
+  .lens-option::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 2px;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  .lens-option:has(input:checked)::after {
+    transform: scaleX(1);
+  }
+  .lens-option:has(input:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: -2px;
+    z-index: 1;
+  }
+
+  /* Fade-up used when lens content swaps (transform + opacity only) */
+  .swap-in {
+    animation: swap-in var(--duration-base) var(--ease-out) both;
+  }
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Phase 3 ---------- */
+@layer components {
+  /* Work rows: whole row is the link; arrow steps right on hover */
+  .work-row {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+    align-items: start;
+    padding: 1.75rem 0.5rem;
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  @media (min-width: 48rem) {
+    .work-row {
+      grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+      align-items: center;
+    }
+  }
+  .work-row:hover {
+    background: var(--color-surface);
+  }
+  .work-row-arrow {
+    grid-column: 2;
+    transition: transform var(--duration-base) var(--ease-out), color var(--duration-fast) var(--ease-out);
+  }
+  @media (min-width: 48rem) {
+    .work-row-arrow {
+      grid-column: auto;
+    }
+  }
+  .work-row:hover .work-row-arrow {
+    transform: translateX(4px);
+    color: var(--color-accent);
+  }
+
+  /* Architecture flow: numbered steps on a hairline rail */
+  .flow {
+    display: grid;
+    gap: 0;
+    border-left: var(--border-hairline);
+  }
+  .flow-step {
+    position: relative;
+    display: grid;
+    gap: 0.25rem;
+    padding: 0 0 1.75rem 1.5rem;
+  }
+  .flow-step::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 0.35rem;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--color-bg);
+    border: 1px solid var(--color-accent);
+  }
+  .flow-index {
+    color: var(--color-ink-muted);
+  }
+  /* The page's one moment: steps arrive in order the first time the flow is seen */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .play-on-view .flow-step {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out);
+      transition-delay: calc(var(--i, 0) * 120ms);
+    }
+    .play-on-view[data-played="true"] .flow-step {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Hero diagram: plays once on load, then rests */
+  .hero-node {
+    display: grid;
+    gap: 0.125rem;
+    padding: 0.75rem 0.875rem;
+    border: var(--border-hairline);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    animation: swap-in 500ms var(--ease-out) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .hero-node-accent {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+  .hero-line {
+    width: 1px;
+    height: 1rem;
+    margin-left: 1rem;
+    background: var(--color-border);
+    transform-origin: top;
+    animation: grow-y 300ms var(--ease-out) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  /* Range input in the accent */
+  .range {
+    accent-color: var(--color-accent);
+    width: 100%;
+  }
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}
+
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ---------- Phase 4: screen rhythm and tap targets ---------- */
+@layer components {
+  /* 44px minimum tap target outside running text */
+  .tap {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* Hero fills the first screen (minus the header) on desktop and phones */
+  .hero {
+    display: grid;
+    align-content: center;
+    min-height: calc(100svh - 3.25rem);
+    padding-block: 2.5rem 3rem;
+  }
+
+  /* Sections: about one screen each on desktop; on phones they grow with content */
+  @media (min-width: 64rem) and (min-height: 40rem) {
+    .section {
+      display: grid;
+      align-content: center;
+      min-height: calc(100svh - 3.25rem);
+    }
+  }
+  @media (max-width: 47.99rem) {
+    .section {
+      padding-block: 4rem;
+    }
+  }
+}
+
+@layer components {
+  /* Keep the underline under the text when a link has a 44px tap box */
+  .text-link.tap {
+    background-position: 0 calc(50% + 0.8em);
+  }
+  .text-link.tap::after {
+    bottom: auto;
+    top: calc(50% + 0.8em);
+  }
+}
+
+@layer components {
+  /* Focus states that also change the fill, so the ring is never the only signal */
+  .work-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: -2px;
+    background: var(--color-surface);
+  }
+  .lens-option:has(input:focus-visible) {
+    background: var(--color-surface);
+  }
+  :where(input, select, textarea):focus-visible {
+    border-color: var(--color-accent);
+    outline-offset: 0;
+  }
+}
