@@ -15,7 +15,7 @@ export interface GalleryItem {
 }
 
 /** Blender loops that exist in public/3d. Items waiting on a render stay hidden. */
-export const RENDERED = new Set<string>([]);
+export const RENDERED = new Set<string>(["desktop", "mobile", "system", "components", "flow"]);
 
 export const gallery: GalleryItem[] = [
   {
