@@ -8,7 +8,7 @@ export const projects: Project[] = [
     bottleneck: "A licensed broker needed one place for listings, appraisals, and deals instead of scattered posts and spreadsheets.",
     outcome: "Live property search with type and budget filters, plus broker profiles and deal tracking.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Vercel"],
-    order: { all: 1, automation: 3, fullstack: 1, design: 2 },
+    order: { all: 1, automation: 4, fullstack: 1, design: 2 },
     teardown: {
       summary:
         "A property and appraisal platform for a licensed Philippine real estate broker: public listings with search, broker profiles, deal tracking, and appraisal work, all on one typed codebase.",
@@ -44,7 +44,7 @@ export const projects: Project[] = [
     bottleneck: "Booking took several back-and-forth messages, and the team often found out late.",
     outcome: "Requests are checked, timezones are handled, and the team is alerted on Discord, email, and in-app.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Discord webhooks", "Email"],
-    order: { all: 2, automation: 1, fullstack: 3, design: 3 },
+    order: { all: 2, automation: 2, fullstack: 3, design: 3 },
     teardown: {
       summary:
         "A booking system that takes an intake request, checks it, sorts out timezones, and alerts the team on three channels, so nobody has to chase anyone by message.",
@@ -74,12 +74,49 @@ export const projects: Project[] = [
     },
   },
   {
+    slug: "paios-agent-ops",
+    title: "PAIOS: How I Run My Own AI Agent Ops System",
+    bottleneck: "Every AI tool started from zero, so I kept redoing research and losing context between chats.",
+    outcome: "One shared vault, five named agents, and nine scheduled jobs that write their findings back where I can see them.",
+    stack: ["Hermes Agent", "Obsidian", "Python", "Cron", "Telegram", "GitHub"],
+    order: { all: 3, automation: 1, fullstack: 4, design: 5 },
+    teardown: {
+      summary:
+        "My personal AI operating system: an Obsidian knowledge vault joined to a fleet of Hermes agents that research, check system health, learn new skills, and report back on a schedule.",
+      role: "Solo project, designed and run by me",
+      year: "2026",
+      bottleneck: [
+        "I use a lot of AI tools, and none of them remembered anything. Each new chat needed the same background pasted in, and two tools would happily research the same thing twice.",
+        "I also had no record of what ran overnight or what it found. The fix had to be one shared memory with clear rules, so any agent could pick up where another left off.",
+      ],
+      flow: [
+        { label: "Schedule", tool: "Cron", detail: "Nine jobs fire on their own: a daily intel scan, a health check every five minutes, weekly content planning, and a monthly audit." },
+        { label: "Route", tool: "Evelyn Prime", detail: "The orchestrator sends each job to a named specialist: explicit request first, then keyword match, then parallel fan-out." },
+        { label: "Work", tool: "Hermes specialists", detail: "Athena researches, Calliope drafts content, Ledger reads finance docs, Pulse watches the gateway, Coach learns new skills." },
+        { label: "Remember", tool: "Obsidian vault", detail: "Results land in the vault's 10 domains. Each domain has an index, so an agent loads one page instead of everything." },
+        { label: "Report", tool: "Telegram + GitHub", detail: "A daily brief goes to Telegram, and the sanitized vault syncs to a public GitHub repo." },
+      ],
+      execution: [
+        { title: "Agents that teach each other", detail: "Coach searches YouTube tutorials, pulls the transcript, turns it into a skill file, and hands it to the agents whose role needs it." },
+        { title: "Small context on purpose", detail: "Agents get one index page and a short skill list, never the whole vault. That keeps every prompt short and on topic." },
+        { title: "Secrets stay home", detail: "Per-agent secret scopes, an audit log, and a break-glass script. Keys, databases, and session logs never reach the public repo." },
+        { title: "I audit my own audits", detail: "My September audit said the git history was clean. A full scan in December found two old secrets. I rotated both and rewrote the history." },
+      ],
+      outcomes: [
+        { label: "Skill library", value: "364 skill files across 67 categories" },
+        { label: "Intel briefs", value: "6 in 10 days, the first with 1,414 relevant hits" },
+        { label: "Scheduled jobs", value: "9, across 5 specialists plus Coach" },
+        { label: "Cron runs", value: "[ADD VERIFIED METRIC]" },
+      ],
+    },
+  },
+  {
     slug: "job-locator-system",
     title: "Automated Job-Locator & Application System",
     bottleneck: "Finding relevant postings and tracking outreach ate hours every week.",
     outcome: "AI agents gather and score postings. I set the rules and decide what gets sent.",
     stack: ["n8n", "AI agents", "OnlineJobs.ph", "Indeed", "LinkedIn"],
-    order: { all: 3, automation: 2, fullstack: 2, design: 4 },
+    order: { all: 4, automation: 3, fullstack: 2, design: 4 },
     teardown: {
       summary:
         "My own job-search pipeline. AI agents do the repetitive legwork of finding, scoring, and drafting. I designed the system, set the criteria, and make every final call.",
@@ -114,7 +151,7 @@ export const projects: Project[] = [
     bottleneck: "Interfaces that looked fine but made people hunt for the next step.",
     outcome: "Redesigns, small design systems, and brand graphics built on a strict type scale.",
     stack: ["Figma", "Design systems", "Typography"],
-    order: { all: 4, automation: 4, fullstack: 4, design: 1 },
+    order: { all: 5, automation: 5, fullstack: 5, design: 1 },
     teardown: {
       summary: "Interface redesigns, small design systems, and brand assets, all built on a strict type scale and checked against real tasks.",
       role: "UI/UX and graphic designer",
