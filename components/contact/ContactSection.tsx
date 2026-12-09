@@ -2,6 +2,13 @@ import { site } from "@/content/site";
 import { BriefForm } from "./BriefForm";
 import { CopyEmail } from "./CopyEmail";
 
+const resumes = [
+  { label: "Automation", file: "mark-chester-santos-resume-automation.pdf" },
+  { label: "Support / VA", file: "mark-chester-santos-resume-support.pdf" },
+  { label: "Web dev", file: "mark-chester-santos-resume-webdev.pdf" },
+  { label: "Design", file: "mark-chester-santos-resume-design.pdf" },
+];
+
 export function ContactSection() {
   return (
     <section id="contact" aria-labelledby="contact-title" className="section">
@@ -18,6 +25,14 @@ export function ContactSection() {
             <li className="flex flex-wrap items-center gap-x-4">
               <a href={`mailto:${site.email}`} className="text-link tap">{site.email}</a>
               <CopyEmail email={site.email} />
+            </li>
+            <li className="flex flex-wrap items-center gap-x-4">
+              <span className="text-ink-muted">Resume (PDF):</span>
+              {resumes.map((r) => (
+                <a key={r.file} href={`/resume/${r.file}`} className="text-link tap" download>
+                  {r.label}
+                </a>
+              ))}
             </li>
             {site.linkedin && (
               <li><a href={site.linkedin} className="text-link tap">LinkedIn</a></li>
