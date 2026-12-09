@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef } from "react";
  * Welcome intro: a support ticket flips from Open to Resolved, then lifts away.
  * Plays once per browser session. The decision to play is made by an inline
  * script in <head> (data-intro="play"), so returning visitors never see a flash.
- * Skipped under reduced motion. Content underneath is always in the HTML.
+ * Under reduced motion it plays a fade-only version. Content underneath is always in the HTML.
  */
 const DURATION_MS = 1700;
 
@@ -53,4 +53,4 @@ export function Intro() {
 }
 
 /** Inline, runs before paint. Kept tiny and dependency-free. */
-export const introBootScript = `try{var d=document.documentElement;if(!sessionStorage.getItem("intro-seen")&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!navigator.webdriver){d.dataset.intro="play";sessionStorage.setItem("intro-seen","1")}}catch(e){}`;
+export const introBootScript = `try{var d=document.documentElement;if(!sessionStorage.getItem("intro-seen")&&!navigator.webdriver){d.dataset.intro="play";sessionStorage.setItem("intro-seen","1")}}catch(e){}`;
