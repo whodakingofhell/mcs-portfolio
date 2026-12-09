@@ -1,4 +1,4 @@
-import { site } from "@/content/site";
+import { gmailCompose, site } from "@/content/site";
 import { BriefForm } from "./BriefForm";
 import { CopyEmail } from "./CopyEmail";
 
@@ -23,8 +23,16 @@ export function ContactSection() {
           </p>
           <ul className="grid gap-1 border-t border-border pt-4 text-sm">
             <li className="flex flex-wrap items-center gap-x-4">
-              <a href={`mailto:${site.email}`} className="text-link tap">{site.email}</a>
+              <span className="text-ink">{site.email}</span>
               <CopyEmail email={site.email} />
+            </li>
+            <li className="flex flex-wrap items-center gap-x-4">
+              <a href={gmailCompose()} target="_blank" rel="noopener noreferrer" className="text-link tap">
+                Open in Gmail
+              </a>
+              <a href={`mailto:${site.email}`} className="text-link tap">
+                Use my email app
+              </a>
             </li>
             <li className="flex flex-wrap items-center gap-x-4">
               <span className="text-ink-muted">Resume (PDF):</span>

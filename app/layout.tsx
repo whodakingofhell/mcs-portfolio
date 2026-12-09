@@ -49,6 +49,7 @@ const personJsonLd = {
   "@type": "Person",
   name: site.name,
   url: site.url,
+  image: `${site.url}/icon.png`,
   email: `mailto:${site.email}`,
   address: { "@type": "PostalAddress", addressCountry: "PH" },
   jobTitle: "Automation, Full-Stack, and UI/UX Developer",

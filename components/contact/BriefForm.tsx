@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { useLens } from "@/components/lens/LensProvider";
-import { site } from "@/content/site";
+import { gmailCompose, site } from "@/content/site";
 import type { LensId } from "@/lib/types";
 
 const roles = ["Automation & AI", "Full-Stack Dev", "UI/UX & Graphics", "Not sure yet"] as const;
@@ -47,10 +47,9 @@ export function BriefForm() {
         return;
       }
       if (res.status === 503) {
-        // Email service not set up yet: open the visitor's email app with the brief filled in.
-        const subject = encodeURIComponent(`Brief: ${role} role`);
-        const bodyText = encodeURIComponent(`${data.message}\n\n${data.name}${data.company ? `, ${data.company}` : ""}\n${data.email}`);
-        window.location.href = `mailto:${site.email}?subject=${subject}&body=${bodyText}`;
+        // Email service unavailable: open Gmail compose with the brief filled in.
+        const bodyText = `${data.message}\n\n${data.name}${data.company ? `, ${data.company}` : ""}\n${data.email}`;
+        window.open(gmailCompose(`Brief: ${role} role`, bodyText), "_blank", "noopener,noreferrer");
         setStatus("fallback");
         return;
       }
@@ -130,8 +129,16 @@ export function BriefForm() {
           {status === "sending" ? "Sending…" : "Send the brief"}
         </button>
         <p className="text-sm text-ink-muted" aria-live="polite">
-          {status === "fallback" && "Your email app should open with the brief filled in."}
-          {status === "error" && `That didn't send. Email me at ${site.email} instead.`}
+          {status === "fallback" && "Gmail should open in a new tab with your brief filled in."}
+          {status === "error" && (
+            <>
+              That didn&apos;t send.{" "}
+              <a href={gmailCompose(`Brief: ${role} role`)} target="_blank" rel="noopener noreferrer" className="text-link">
+                Email me through Gmail
+              </a>{" "}
+              instead.
+            </>
+          )}
         </p>
       </div>
     </form>

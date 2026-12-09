@@ -19,7 +19,7 @@ export function Hero() {
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <ButtonLink href="#work">See my projects</ButtonLink>
-            <a href={`mailto:${site.email}`} className="text-link tap text-sm font-medium">
+            <a href="#contact" className="text-link tap text-sm font-medium">
               Email me
             </a>
           </div>
