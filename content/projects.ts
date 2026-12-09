@@ -142,6 +142,51 @@ export const projects: Project[] = [
       ],
     },
   },
+  {
+    slug: "playvault-game-store",
+    title: "PlayVault Pre-owned Game Store",
+    bottleneck: "Order alerts only fired from my own browser, so real buyers could check out and I would never hear about it.",
+    outcome: "A rebuilt shop with photo-true listings, filters that count results, and order alerts sent from the server.",
+    stack: ["Next.js", "TypeScript", "Tailwind CSS", "Discord webhooks", "Python", "Vercel"],
+    order: { all: 2.5, automation: 6, fullstack: 1.5, design: 1.5 },
+    media: {
+      mp4: "/work/playvault-game-store/playvault-case-open-16x9.mp4",
+      webm: "/work/playvault-game-store/playvault-case-open-16x9.webm",
+      poster: "/work/playvault-game-store/playvault-case-open-16x9-poster.webp",
+      label: "A PlayVault case opens and the disc lifts out",
+      caption: "Motion study: the PlayVault case, rendered in code with three.js. No game art or console branding.",
+    },
+    teardown: {
+      summary:
+        "My own small shop for pre-owned console game discs in Metro Manila. I rebuilt it from a static page into a typed store where every listing is a photo of the actual copy, buyers can narrow 16 discs down in a few taps, and each order reaches me the moment it is placed.",
+      role: "Solo project, my own shop, designed and built by me",
+      year: "2026",
+      bottleneck: [
+        "The first version was a static page. Checkout worked for the buyer, but the order alert read its webhook from the browser's local storage, which only existed on my own laptop. A real buyer could pay and I would not get a ping.",
+        "The photos were straight off my phone: tilted, with desks and hands in the frame. Filters were basic, so a buyer on a phone had to scroll everything to find a disc that fit their console and budget.",
+      ],
+      flow: [
+        { label: "Inventory", tool: "TypeScript data file", detail: "Each disc has its platform, region, languages, condition notes, price, and status (available, reserved, sold) in one typed list." },
+        { label: "Photos", tool: "Python + OpenCV", detail: "A script cuts each case out of the phone shot, squares up the perspective, and exports sharp WebP in two sizes." },
+        { label: "Browse", tool: "Next.js + URL filters", detail: "Platform, genre, price, what's in the box, preview clip, and stock filters live in the URL, with a live count beside every option." },
+        { label: "Checkout", tool: "GCash + route handler", detail: "The buyer picks a courier, pays by GCash, and enters the 13-digit reference. The server recomputes the total from its own prices." },
+        { label: "Alert", tool: "Discord webhook", detail: "The server posts the order to my Discord, so the alert fires no matter whose device placed it." },
+      ],
+      execution: [
+        { title: "Alerts that leave the browser", detail: "The webhook moved to a server environment variable. The buyer's browser never sees it and can't change the price it reports." },
+        { title: "Photos of the actual copy", detail: "47 straightened photos (front, back, open case) so buyers judge the real disc they get, not a stock cover." },
+        { title: "Filters with live counts", detail: "Every option shows how many discs it would leave before you tap it, and empty genres switch off." },
+        { title: "Phone first", detail: "Filters open in a bottom sheet, tap targets are 44px, and hover photos only load when a pointer actually hovers." },
+        { title: "Honest labels on video", detail: "Gameplay-style clips I made with Google Flow are marked as AI previews, not footage from the disc." },
+      ],
+      outcomes: [
+        { label: "Status", value: "Rebuilt, in preview before replacing the live shop" },
+        { label: "Mobile performance (Lighthouse)", value: "86, up from 62 on the first build" },
+        { label: "Desktop performance (Lighthouse)", value: "99 home, 98 product page" },
+        { label: "Accessibility, best practices, SEO", value: "100 each" },
+      ],
+    },
+  },
 ];
 
 export function getProject(slug: string) {

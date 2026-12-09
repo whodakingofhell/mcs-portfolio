@@ -34,6 +34,8 @@ export interface Project {
   /** Lower number = listed earlier under that lens. */
   order: Record<LensId, number>;
   teardown: Teardown;
+  /** Optional looping clip for the teardown media slot. Files live in public/work/<slug>/. */
+  media?: { mp4: string; webm?: string; poster: string; label: string; caption: string };
 }
 
 export interface ExperienceItem {
