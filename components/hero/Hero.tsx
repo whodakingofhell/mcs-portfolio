@@ -5,9 +5,9 @@ import { HeroFlow } from "./HeroFlow";
 
 /** Display headline, one array per line. Words spread across the full width on desktop. */
 const headline = [
-  ["I", "build", "systems"],
-  ["that", "take", "busywork"],
-  ["off", "your", "desk"],
+  ["I build", "systems"],
+  ["that take", "busywork"],
+  ["off your desk"],
 ];
 
 export function Hero() {
