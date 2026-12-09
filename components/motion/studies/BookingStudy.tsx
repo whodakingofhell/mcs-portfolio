@@ -4,10 +4,10 @@ import { MotionStage } from "../MotionStage";
 import { sceneFade, step, track, type Timeline } from "../timeline";
 
 const D = 8800;
-const bubbles = [
-  { x: 20, y: 44, w: 150, text: "Can I book Thursday?", who: "client" },
-  { x: 36, y: 86, w: 170, text: "Thursday: 10:00 or 2:30.", who: "assistant" },
-  { x: 20, y: 128, w: 96, text: "2:30 works.", who: "client" },
+const fields = [
+  { y: 44, label: "service", value: "Consultation" },
+  { y: 86, label: "day", value: "Thursday" },
+  { y: 128, label: "time", value: "2:30 PM, Manila" },
 ];
 const days = ["M", "T", "W", "T", "F"];
 const COL = (i: number) => 224 + i * 33;
@@ -30,21 +30,22 @@ function build(q: (s: string) => Element | null): Timeline {
     track(q('[data-m="pick"]'), { opacity: 0, transform: "scale(0.4)" }, step(4000, 450, { opacity: 1, transform: "scale(1)" })),
     track(q('[data-m="ok"]'), { opacity: 0, transform: "translate(0px, 16px)" }, step(4900, 550, shown)),
     track(q('[data-m="r0"]'), { opacity: 0 }, step(5600, 300, { opacity: 1 })),
-    track(q('[data-m="r1"]'), { opacity: 0 }, step(5900, 300, { opacity: 1 })),
+    ...[0, 1, 2].map((i) => track(q(`[data-m="a${i}"]`), { opacity: 0, transform: "scale(0.85)" }, step(6100 + i * 220, 300, { opacity: 1, transform: "scale(1)" }))),
   ];
   return { duration: D, stillAt: 7900, tracks };
 }
 
 export function BookingStudy() {
   return (
-    <MotionStage label="A client asks to book Thursday, the assistant offers two open slots, the client picks 2:30, and the slot is booked with an invite and reminder." build={build}>
+    <MotionStage label="A client fills in service, day, and time. Two open Thursday slots are checked, 2:30 is booked and stored in UTC, and the team is alerted on Discord, email, and in-app." build={build}>
       <g data-m="scene" className="m-scene">
         <text x="20" y="30" className="fill-ink-muted font-mono" fontSize="12">booking-assistant.flow</text>
 
-        {bubbles.map((b, i) => (
-          <g key={i} data-m={`b${i}`}>
-            <rect x={b.x} y={b.y} width={b.w} height="32" rx="4" className={b.who === "assistant" ? "fill-bg stroke-accent" : "fill-bg stroke-border"} />
-            <text x={b.x + 10} y={b.y + 20} className={b.who === "assistant" ? "fill-accent font-sans" : "fill-ink font-sans"} fontSize="12.5" fontWeight="500">{b.text}</text>
+        {fields.map((f, i) => (
+          <g key={f.label} data-m={`b${i}`}>
+            <rect x="20" y={f.y} width="184" height="32" rx="4" className={i === 2 ? "fill-bg stroke-accent" : "fill-bg stroke-border"} />
+            <text x="30" y={f.y + 20} className="fill-ink-muted font-mono" fontSize="11">{f.label}</text>
+            <text x="90" y={f.y + 20} className={i === 2 ? "fill-accent font-sans" : "fill-ink font-sans"} fontSize="12.5" fontWeight="600">{f.value}</text>
           </g>
         ))}
 
@@ -66,11 +67,16 @@ export function BookingStudy() {
         <g data-m="ok">
           <rect x="20" y="184" width="364" height="52" rx="4" className="fill-bg stroke-border" />
           <text x="32" y="206" className="fill-ink font-sans" fontSize="14" fontWeight="600">Booked: Thursday, 2:30 PM</text>
-          <text data-m="r0" x="32" y="225" className="fill-ink-muted font-mono" fontSize="11">calendar invite sent</text>
-          <text data-m="r1" x="196" y="225" className="fill-accent font-mono" fontSize="11">reminder set, 1 hour before</text>
+          <text data-m="r0" x="32" y="225" className="fill-ink-muted font-mono" fontSize="11">stored in UTC, shown in local time</text>
         </g>
 
-        <text x="20" y="272" className="fill-ink-muted font-sans" fontSize="12.5">No back-and-forth over email to find a time.</text>
+        <text x="20" y="270" className="fill-ink-muted font-mono" fontSize="11">team alerted:</text>
+        {["Discord", "Email", "In-app"].map((c, i) => (
+          <g key={c} data-m={`a${i}`}>
+            <rect x={116 + i * 90} y="252" width="80" height="28" rx="14" className="fill-accent-tint stroke-accent" />
+            <text x={156 + i * 90} y="270" textAnchor="middle" className="fill-accent font-sans" fontSize="12" fontWeight="600">{c}</text>
+          </g>
+        ))}
       </g>
     </MotionStage>
   );

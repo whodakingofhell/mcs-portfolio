@@ -22,7 +22,7 @@ export const motionStudies: MotionStudy[] = [
     slug: "booking",
     title: "Booking without the back-and-forth",
     summary:
-      "A client asks for a day, the assistant offers open slots, and the pick becomes a calendar event with a reminder. Three messages instead of an email thread.",
+      "A client picks a service and a time, the slot is checked, and the booking saves in UTC. Then the team hears about it on Discord, email, and in-app at once, so nobody waits on an inbox.",
     project: { label: "AI Appointment Assistant", href: "/work/ai-appointment-assistant" },
     tools: ["SVG", "Web Animations API", "TypeScript"],
   },
