@@ -429,7 +429,7 @@
     transform-origin: center;
   }
   /* Hide the scene until its timeline takes over, so the first frame never flashes */
-  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  @media (scripting: enabled) {
     .motion-svg:not([data-ready]) .m-scene {
       opacity: 0;
     }
