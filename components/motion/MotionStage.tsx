@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { startTimeline, type Timeline } from "./timeline";
+
+type Build = (q: (sel: string) => Element | null) => Timeline;
+
+/**
+ * Frames one motion study. It starts when it scrolls into view, pauses when it
+ * leaves, and always shows a Pause/Play and Replay control (WCAG 2.2.2).
+ * With prefers-reduced-motion it rests on a still frame until the visitor presses Play.
+ */
+export function MotionStage({
+  label,
+  build,
+  children,
+  viewBox = "0 0 400 300",
+}: {
+  label: string;
+  build: Build;
+  children: React.ReactNode;
+  viewBox?: string;
+}) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const anims = useRef<Animation[]>([]);
+  const want = useRef(true);
+  const inView = useRef(false);
+  const still = useRef(0);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const tl = build((sel) => svg.querySelector(sel));
+    still.current = tl.stillAt;
+    const list = startTimeline(tl);
+    anims.current = list;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    want.current = !reduce;
+    list.forEach((a) => (a.currentTime = reduce ? tl.stillAt : 0));
+    svg.dataset.ready = "true";
+
+    const sync = () => {
+      const run = want.current && inView.current;
+      list.forEach((a) => (run ? a.play() : a.pause()));
+      setPlaying(want.current);
+    };
+    const io = new IntersectionObserver(
+      ([e]) => {
+        inView.current = e.isIntersecting;
+        sync();
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(svg);
+    sync();
+    return () => {
+      io.disconnect();
+      list.forEach((a) => a.cancel());
+    };
+  }, [build]);
+
+  const apply = () => {
+    const run = want.current && inView.current;
+    anims.current.forEach((a) => (run ? a.play() : a.pause()));
+    setPlaying(want.current);
+  };
+
+  const toggle = () => {
+    want.current = !want.current;
+    apply();
+  };
+
+  const replay = () => {
+    anims.current.forEach((a) => (a.currentTime = 0));
+    want.current = true;
+    apply();
+  };
+
+  return (
+    <figure className="grid gap-2">
+      <div className="motion-frame rounded-sm border border-border bg-surface">
+        <svg ref={svgRef} viewBox={viewBox} role="img" aria-label={label} className="motion-svg block h-auto w-full">
+          {children}
+        </svg>
+      </div>
+      <div className="flex items-center justify-end gap-4 text-sm">
+        <button type="button" onClick={toggle} className="text-link tap">
+          {playing ? "Pause" : "Play"}
+        </button>
+        <button type="button" onClick={replay} className="text-link tap">
+          Replay
+        </button>
+      </div>
+    </figure>
+  );
+}

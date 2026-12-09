@@ -438,3 +438,33 @@
     outline-offset: 0;
   }
 }
+
+/* ---------- Motion studies ---------- */
+@layer components {
+  .motion-row {
+    display: grid;
+    gap: 1.5rem 3rem;
+    padding-block: 3rem;
+    border-top: var(--border-hairline);
+  }
+  .motion-row:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  @media (min-width: 64rem) {
+    .motion-row {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: center;
+    }
+  }
+  .motion-svg [data-m] {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* Hide the scene until its timeline takes over, so the first frame never flashes */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .motion-svg:not([data-ready]) .m-scene {
+      opacity: 0;
+    }
+  }
+}
