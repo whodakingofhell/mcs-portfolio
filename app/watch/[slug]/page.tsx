@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MEDIA, mediaBySlug } from "@/content/media";
+import { clip } from "@/lib/text";
 import { ReelPlayer } from "@/components/motion/ReelPlayer";
 import { StageRender } from "@/components/work/StageRender";
 
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const still = m.image?.src ?? m.video?.poster ?? (m.themed ? `/3d/${m.themed}-light.jpg` : undefined);
   return {
     title: m.title,
-    description: m.caption,
+    description: clip([m.caption, m.alt, `From ${m.home.label.toLowerCase()} on Mark Chester Santos's portfolio.`].filter(Boolean).map((t) => (/[.!?]$/.test(t) ? t : `${t}.`)).join(" ")),
     alternates: { canonical: `/watch/${m.slug}` },
     openGraph: still ? { images: [{ url: still }] } : undefined,
   };

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getProject, projects } from "@/content/projects";
 import { ArchitectureFlow } from "@/components/work/ArchitectureFlow";
 import { MediaSlot } from "@/components/work/MediaSlot";
+import { clip } from "@/lib/text";
 import { Tag } from "@/components/ui/Tag";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!project) return {};
   return {
     title: project.title,
-    description: project.teardown.summary,
+    description: clip(project.teardown.summary),
     alternates: { canonical: `/work/${project.slug}` },
   };
 }
