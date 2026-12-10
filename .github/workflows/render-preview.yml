@@ -1,0 +1,58 @@
+name: render-preview
+# Free, GPU-less Blender test render: before/after stills of the hero reel. Never deploys anything.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-wb6mxj]
+    paths: ['blender/**', '.github/workflows/render-preview.yml']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FR: '50,160,280'
+      RX: '1280'
+      RY: '720'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender LTS (CPU only)
+        run: |
+          set -e
+          sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin libxi6 libxkbcommon0 libsm6 libgl1 libxrender1 libxfixes3 libegl1 >/dev/null
+          FILE=$(curl -s https://download.blender.org/release/Blender4.5/ | grep -o 'blender-4\.5\.[0-9]*-linux-x64\.tar\.xz' | sort -uV | tail -1)
+          echo "Using $FILE"
+          mkdir -p "$HOME/bl" && curl -sL "https://download.blender.org/release/Blender4.5/$FILE" | tar -xJ -C "$HOME/bl"
+          sudo ln -sf "$HOME/bl/${FILE%.tar.xz}/blender" /usr/local/bin/blender
+          blender -v | head -1
+      - name: Assets (icons, font, HDRI)
+        run: |
+          set -e
+          mkdir -p /tmp/hr/glyph /tmp/si /tmp/fonts /tmp/hdri
+          cp blender/hero-reel/*.py /tmp/hr/
+          (cd /tmp/si && npm pack simple-icons --silent >/dev/null && tar -xzf simple-icons-*.tgz)
+          for s in claude googlegemini opencode n8n github vercel figma blender; do
+            if [ -f /tmp/si/package/icons/$s.svg ]; then
+              sed 's/<path /<path fill="#FFFFFF" /' /tmp/si/package/icons/$s.svg > /tmp/$s.svg
+              rsvg-convert -w 256 -h 256 /tmp/$s.svg -o /tmp/hr/glyph/$s.png
+            else
+              python3 -c "from PIL import Image; Image.new('RGBA',(256,256),(0,0,0,0)).save('/tmp/hr/glyph/$s.png')"
+            fi
+          done
+          (cd /tmp && npm pack @fontsource/instrument-sans --silent >/dev/null && tar -xzf fontsource-instrument-sans-*.tgz && cp package/files/instrument-sans-latin-700-normal.woff /tmp/fonts/instrument-sans.woff) || true
+          curl -sfL https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr -o /tmp/hdri/studio.hdr || echo "HDRI download failed"
+          ls -la /tmp/hdri /tmp/hr/glyph
+          python3 blender/skill_patch.py /tmp/hr/sky.py /tmp/hr
+      - name: Render before (shipped settings, 24 samples)
+        run: SAMPLES=24 blender -b --python /tmp/hr/sky_before.py -- still /tmp/hr/out/before 2>&1 | grep -E "Saved|Error|Traceback|rror:" || true
+      - name: Render after (skill rules, 64 samples)
+        run: SAMPLES=64 blender -b --python /tmp/hr/sky_after.py -- still /tmp/hr/out/after 2>&1 | grep -E "Saved|Error|Traceback|rror:" || true
+      - name: Board
+        run: |
+          pip install -q pillow numpy
+          python3 blender/board.py "$FR" preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-preview
+          path: preview/
