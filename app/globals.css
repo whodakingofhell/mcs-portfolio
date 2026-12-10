@@ -1068,3 +1068,8 @@ html[data-theme="dark"] {
   .boost-tape { animation: none; }
   .boost-bg { transform: none; transition: none; }
 }
+
+/* Theme-specific stills: show the light or dark version */
+.only-dark { display: none; }
+html[data-theme="dark"] .only-light { display: none; }
+html[data-theme="dark"] .only-dark { display: block; }
