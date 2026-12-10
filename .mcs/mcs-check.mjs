@@ -10,6 +10,8 @@ const here = new URL(".", import.meta.url).pathname;
 const load = (f) => JSON.parse(readFileSync(existsSync(join(here, f)) ? join(here, f) : join(root, ".mcs", f), "utf8"));
 const cfg = load("config.json");
 const rules = load("forbidden.json");
+// The weekly run passes mcs-system's private rules (never copied into public repos).
+if (process.env.MCS_EXTRA_RULES) rules.stale_claims.push(...JSON.parse(readFileSync(process.env.MCS_EXTRA_RULES, "utf8")).stale_claims);
 const disabled = new Set(cfg.disable ?? []);
 const allow = (cfg.allow ?? []).map((a) => ({ file: new RegExp(a.file), pattern: new RegExp(a.pattern, "i") }));
 const exts = new Set(cfg.extensions ?? [".ts", ".tsx", ".js", ".jsx", ".mdx", ".md", ".html", ".json"]);
