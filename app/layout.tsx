@@ -30,9 +30,8 @@ export const metadata: Metadata = {
   description: site.description,
   authors: [{ name: site.name }],
   alternates: { canonical: "/" },
-  verification: process.env.NEXT_PUBLIC_GSC_VERIFICATION
-    ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION }
-    : undefined,
+  // Search Console (URL-prefix property https://mcs-portfolio.vercel.app/). The token is public by design.
+  verification: { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION ?? "YcaeUuoo-kEFDwEuasEwqpO5Ihl06qTV3i_UCVUo3NI" },
   twitter: { card: "summary_large_image", title: site.name, description: site.description },
   openGraph: {
     type: "website",
