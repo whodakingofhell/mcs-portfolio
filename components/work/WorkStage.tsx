@@ -105,11 +105,11 @@ export function WorkStage() {
                   type="button"
                   onClick={() => goTo(i)}
                   aria-current={i === active ? "true" : undefined}
-                  aria-label={`${p.stageWord}: ${p.title}`}
                   className="work-stage-step tap"
                 >
-                  <span className="font-mono text-xs">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="font-mono text-xs" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                   <span className="text-sm font-medium">{p.stageWord}</span>
+                  <span className="sr-only">: {p.title}</span>
                 </button>
               </li>
             ))}

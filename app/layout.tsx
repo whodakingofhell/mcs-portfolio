@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { LensProvider } from "@/components/lens/LensProvider";
 import { Intro, introBootScript } from "@/components/intro/Intro";
 import { themeBootScript } from "@/components/layout/ThemeToggle";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -87,6 +88,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="main">{children}</main>
           <SiteFooter />
         </LensProvider>
+        <Analytics />
       </body>
     </html>
   );

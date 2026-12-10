@@ -1,0 +1,45 @@
+# Synced from whodakingofhell/mcs-system. Edit there, not here.
+name: mcs-gate
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  copy-and-facts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Slop, em-dash, stale claim and placeholder check
+        run: node .mcs/mcs-check.mjs
+  site:
+    runs-on: ubuntu-latest
+    needs: copy-and-facts
+    steps:
+      - uses: actions/checkout@v4
+      - id: has
+        name: Does this repo run the site check?
+        run: echo "site=$([ -f .mcs/site.sh ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.has.outputs.site == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.has.outputs.site == 'true'
+        run: npm ci
+      - if: steps.has.outputs.site == 'true'
+        name: Build and start
+        run: bash .mcs/site.sh
+      - if: steps.has.outputs.site == 'true'
+        name: Install checker
+        run: |
+          npm i --no-save playwright axe-core
+          npx playwright install --with-deps chromium
+      - if: steps.has.outputs.site == 'true'
+        name: Broken link and accessibility check
+        run: BASE_URL=http://localhost:3000 node .mcs/site-check.mjs

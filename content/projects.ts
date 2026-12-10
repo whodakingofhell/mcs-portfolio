@@ -6,17 +6,17 @@ export const projects: Project[] = [
     slug: "skyland-real-estate",
     title: "Philippine Skyland Real Estate Platform",
     stageWord: "Search",
-    bottleneck: "A licensed broker needed one place for listings, appraisals, and deals instead of scattered posts and spreadsheets.",
+    bottleneck: "Property listings, appraisals, and deals usually live in scattered posts and spreadsheets. I wanted one typed place for all three.",
     outcome: "Live property search with type and budget filters, plus broker profiles and deal tracking.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Vercel"],
     order: { all: 1, automation: 4, fullstack: 1, design: 2 },
     teardown: {
       summary:
-        "A property and appraisal platform for a licensed Philippine real estate broker: public listings with search, broker profiles, deal tracking, and appraisal work, all on one typed codebase.",
+        "A property and appraisal platform, live as a portfolio demo called Skyland Homes: public listings with search, broker profiles, deal tracking, and appraisal work, all on one typed codebase.",
       role: "Solo project, designed and built by me",
       year: "2026",
       bottleneck: [
-        "The broker's listings lived in different places and formats, so the same property could show up with different prices or sizes. Buyers on their phones had no quick way to narrow things down by type or budget.",
+        "Listings usually live in different places and formats, so the same property could show up with different prices or sizes. Buyers on their phones had no quick way to narrow things down by type or budget.",
         "Behind the scenes it was worse: deals, commissions, and appraisal reports were tracked by hand. The fix had to start with clean data, then build the search and the back office on top of it.",
       ],
       flow: [
@@ -29,13 +29,13 @@ export const projects: Project[] = [
       execution: [
         { title: "Typed end to end", detail: "Prisma generates the types, so a schema change shows up as a TypeScript error before it shows up as a bug." },
         { title: "Filters people actually use", detail: "Property type and peso budget bands match how Filipino buyers search, from lots under a million to commercial space." },
-        { title: "Built for phones", detail: "Listings, filters, and the broker's contact details work on a small screen, where most buyers browse." },
+        { title: "Built for phones", detail: "Listings, filters, and contact details work on a small screen, where most buyers browse." },
         { title: "Ready for more brokers", detail: "Company data is separated in the database, so another brokerage can be added without rebuilding." },
       ],
       outcomes: [
-        { label: "Status", value: "Live, used by one licensed broker" },
-        { label: "What works today", value: "Search, type and budget filters, profiles, sign-in" },
-        { label: "Next", value: "Visual rebuild, then measured page-speed scores" },
+        { label: "Status", value: "Live as a portfolio demo (Skyland Homes)" },
+        { label: "What works today", value: "Search, type and budget filters, profiles, sign-in, map flyover" },
+        { label: "Next", value: "Measured page-speed scores" },
       ],
     },
   },

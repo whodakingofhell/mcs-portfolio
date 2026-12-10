@@ -1,0 +1,82 @@
+{
+  "_about": "Machine-readable rules for mcs-check. Each pattern is a case-insensitive JavaScript regex.",
+  "banned_words": [
+    "delve",
+    "tapestry",
+    "testament",
+    "underscore",
+    "showcase",
+    "pivotal",
+    "crucial",
+    "landscape",
+    "foster",
+    "garner",
+    "vibrant",
+    "intricate",
+    "multifaceted",
+    "synergy",
+    "paradigm",
+    "holistic",
+    "spearhead",
+    "utilize",
+    "leverage"
+  ],
+  "banned_phrases": [
+    "\\bit is not\\b[^.]{1,60}\\bit is\\b",
+    "\\bit's not\\b[^.]{1,60}\\bit's\\b",
+    "\\bnot only\\b[^.]{1,80}\\bbut also\\b",
+    "\\bserves as\\b",
+    "\\bboasts\\b",
+    "\\bstands as\\b",
+    "\\bin today's\\b",
+    "\\bgame.?changer\\b",
+    "\\bseamless(ly)?\\b"
+  ],
+  "dashes": [
+    "—"
+  ],
+  "stale_claims": [
+    {
+      "pattern": "PPSMDO|PRC.licensed",
+      "why": "Skyland was rebranded to a portfolio demo. No license claims."
+    },
+    {
+      "pattern": "licensed (philippine )?(real estate )?broker",
+      "why": "Skyland has no real brokerage client. It's a portfolio demo."
+    },
+    {
+      "pattern": "used by one licensed broker",
+      "why": "Skyland is a portfolio demo now."
+    },
+    {
+      "pattern": "job.?locator|job application system",
+      "why": "Hidden project. Not on public sites, resumes or applications."
+    },
+    {
+      "pattern": "go outsourcing[^\\n]{0,60}(present|current)",
+      "why": "Go Outsourcing is not a current role (2024 to 2025)."
+    },
+    {
+      "pattern": "nov(ember)? 2023",
+      "why": "Old Go Outsourcing start date. Use 2024 to 2025."
+    },
+    {
+      "pattern": "automation specialist",
+      "why": "Not a job title Mark held."
+    },
+    {
+      "pattern": "\\b\\d+\\+? years? of experience\\b",
+      "why": "No years-of-experience claims."
+    },
+    {
+      "pattern": "playstation",
+      "why": "PlayVault rule: no PlayStation branding."
+    }
+  ],
+  "placeholders": [
+    "\\[ADD VERIFIED METRIC\\]",
+    "\\[CONFIRM[^\\]]*\\]",
+    "\\bTODO: copy\\b",
+    "lorem ipsum"
+  ]
+}

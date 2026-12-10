@@ -1,0 +1,18 @@
+{
+  "project": "portfolio",
+  "include": [
+    "content",
+    "app",
+    "components",
+    "lib",
+    "README.md"
+  ],
+  "exclude": [],
+  "disable": [],
+  "allow": [
+    {
+      "file": "^README\\.md$",
+      "pattern": "\\[(CONFIRM|ADD VERIFIED METRIC)"
+    }
+  ]
+}
