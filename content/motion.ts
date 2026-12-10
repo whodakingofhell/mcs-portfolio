@@ -81,13 +81,13 @@ export const motionReels: MotionReel[] = [
     label: "3D render made for this site. Original music.",
   },
   {
-    src: "/motion/playvault-case-open-16x9.mp4",
-    webm: "/motion/playvault-case-open-16x9.webm",
-    poster: "/motion/playvault-case-open-16x9-poster.webp",
+    src: "/motion/playvault-case-render.mp4",
+    webm: "/motion/playvault-case-render.webm",
+    poster: "/motion/playvault-case-render-poster.webp",
     title: "Game case opening",
     summary:
-      "A six-second loop for PlayVault, my game store rework: a plain case opens and settles. No covers or console branding, just the motion I want the store to have.",
-    tools: ["three.js", "WebGL", "FFmpeg"],
-    label: "Motion study",
+      "A five-second loop for PlayVault, my game store rework: the case opens, the disc lifts out and spins, then everything closes. Modelled and rendered in Blender. No covers or console branding.",
+    tools: ["Blender", "Cycles", "Python", "FFmpeg"],
+    label: "3D render made for this site",
   },
 ];

@@ -195,11 +195,11 @@ export const projects: Project[] = [
     stack: ["Next.js", "TypeScript", "Tailwind CSS", "Discord webhooks", "Python", "Vercel"],
     order: { all: 2.5, automation: 6, fullstack: 1.5, design: 1.5 },
     media: {
-      mp4: "/work/playvault-game-store/playvault-case-open-16x9.mp4",
-      webm: "/work/playvault-game-store/playvault-case-open-16x9.webm",
-      poster: "/work/playvault-game-store/playvault-case-open-16x9-poster.webp",
+      mp4: "/work/playvault-game-store/playvault-case-render.mp4",
+      webm: "/work/playvault-game-store/playvault-case-render.webm",
+      poster: "/work/playvault-game-store/playvault-case-render-poster.webp",
       label: "A PlayVault case opens and the disc lifts out",
-      caption: "Motion study: the PlayVault case, rendered in code with three.js. No game art or console branding.",
+      caption: "3D render made for this site in Blender: the PlayVault case and disc. No game art or console branding.",
     },
     teardown: {
       summary:
