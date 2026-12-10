@@ -23,6 +23,9 @@ export function SiteFooter() {
           ))}
         </ul>
       </div>
+      <p className="flash-wordmark" aria-hidden="true">
+        Mark Chester
+      </p>
     </footer>
   );
 }

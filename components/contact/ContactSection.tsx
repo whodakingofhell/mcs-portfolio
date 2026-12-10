@@ -11,14 +11,14 @@ const resumes = [
 
 export function ContactSection() {
   return (
-    <section id="contact" aria-labelledby="contact-title" className="section">
+    <section id="contact" aria-labelledby="contact-title" className="section flash-smoke">
       <div className="container-page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <div className="grid content-start gap-5">
           <h2 id="contact-title" className="reveal-up display-h2">
-            Hiring for one of these roles? Send me the brief.
+            Ready to hand off the busywork?
           </h2>
           <p className="prose-measure text-ink-muted">
-            Four fields, about a minute. Tell me the role and what you need fixed, and I&apos;ll reply with how I&apos;d
+            Send me the brief: four fields, about a minute. Tell me the role and what you need fixed, and I&apos;ll reply with how I&apos;d
             approach it. If you&apos;d rather skip the form, email me directly.
           </p>
           <ul className="grid gap-1 border-t border-border pt-4 text-sm">
