@@ -1,19 +1,75 @@
-// Design gallery. Add your exports to public/design/ and set `image` for each item.
-// Recommended: 1600x1200 WebP, under 300 KB each.
+// Design gallery. Each item is a looping piece; nothing here is client work.
+// render: Blender loop in public/3d/<render>-<light|dark>.{webm,mp4,jpg}
+// clip:   a single video (for footage with its own background)
 export interface GalleryItem {
   slug: string;
   title: string;
-  kind: "Interface redesign" | "Design system" | "Brand graphics";
+  kind: "Interface redesign" | "Design system" | "Brand graphics" | "Motion study";
   tools: string[];
-  image?: string;
-  alt?: string;
+  /** Accessible description of what the loop shows. */
+  label: string;
+  /** Honest source line shown under the loop. */
+  caption: string;
+  render?: string;
+  clip?: { mp4: string; webm?: string; poster: string };
 }
 
+/** Blender loops that exist in public/3d. Items waiting on a render stay hidden. */
+export const RENDERED = new Set<string>(["desktop", "mobile", "system", "components", "flow"]);
+
 export const gallery: GalleryItem[] = [
-  { slug: "redesign-1", title: "Interface redesign", kind: "Interface redesign", tools: ["Figma"] },
-  { slug: "system-1", title: "Design system", kind: "Design system", tools: ["Figma"] },
-  { slug: "brand-1", title: "Brand graphics", kind: "Brand graphics", tools: ["Figma"] },
-  { slug: "redesign-2", title: "Mobile screens", kind: "Interface redesign", tools: ["Figma"] },
-  { slug: "system-2", title: "Component library", kind: "Design system", tools: ["Figma"] },
-  { slug: "brand-2", title: "Social graphics", kind: "Brand graphics", tools: ["Figma"] },
+  {
+    slug: "playvault-desktop",
+    title: "PlayVault home, desktop",
+    kind: "Interface redesign",
+    tools: ["Next.js", "Blender"],
+    render: "desktop",
+    label: "3D render: the PlayVault store home page on a slowly turning monitor",
+    caption: "My PlayVault rework, shown in a 3D render made for this site",
+  },
+  {
+    slug: "playvault-mobile",
+    title: "PlayVault home, mobile",
+    kind: "Interface redesign",
+    tools: ["Next.js", "Blender"],
+    render: "mobile",
+    label: "3D render: the PlayVault store home page on a phone, gently turning",
+    caption: "My PlayVault rework, shown in a 3D render made for this site",
+  },
+  {
+    slug: "mcs-logo",
+    title: "M. logo in 3D",
+    kind: "Brand graphics",
+    tools: ["Blender"],
+    clip: { mp4: "/design/logo-3d.mp4", webm: "/design/logo-3d.webm", poster: "/design/logo-3d.jpg" },
+    label: "My M. logo as a glossy black tile with a white M and a cobalt dot, spinning in and landing on a cloud",
+    caption: "3D render made for this site",
+  },
+  {
+    slug: "portfolio-system",
+    title: "This site's design system",
+    kind: "Design system",
+    tools: ["Blender", "Design tokens"],
+    render: "system",
+    label: "3D render: the six colour tokens of this site as floating tiles, with an Aa type sample",
+    caption: "3D render made for this site",
+  },
+  {
+    slug: "components",
+    title: "Buttons, toggle, tags",
+    kind: "Design system",
+    tools: ["Blender"],
+    render: "components",
+    label: "3D render: a cobalt button presses, a toggle slides, and three tags sit beside them",
+    caption: "3D render made for this site",
+  },
+  {
+    slug: "workflow",
+    title: "Workflow in motion",
+    kind: "Motion study",
+    tools: ["Blender", "Python"],
+    render: "flow",
+    label: "3D render: four ceramic nodes linked by tubes, with cobalt pulses moving through them",
+    caption: "Motion study, 3D render made for this site",
+  },
 ];

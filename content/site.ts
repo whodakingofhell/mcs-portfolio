@@ -23,7 +23,6 @@ export function gmailCompose(subject = "Hello from your portfolio", body = "") {
 
 export const nav = [
   { href: "/#work", label: "Work" },
-  { href: "/#sandbox", label: "Sandbox" },
   { href: "/#about", label: "About" },
   { href: "/#design", label: "Design" },
   { href: "/motion", label: "Motion" },

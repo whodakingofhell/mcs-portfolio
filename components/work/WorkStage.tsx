@@ -10,7 +10,6 @@ import { Tag } from "@/components/ui/Tag";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PropertyFilterStudy } from "@/components/motion/studies/PropertyFilterStudy";
 import { BookingStudy } from "@/components/motion/studies/BookingStudy";
-import { JobMatchStudy } from "@/components/motion/studies/JobMatchStudy";
 import { TypeStudy } from "@/components/motion/studies/TypeStudy";
 import { ViewCursor } from "./ViewCursor";
 import { StageRender } from "./StageRender";
@@ -19,18 +18,16 @@ import { StageRender } from "./StageRender";
 const renders: Record<string, { name: string; label: string }> = {
   "skyland-real-estate": { name: "search", label: "3D render: small ceramic houses on a pedestal with a cobalt magnifier, slowly turning" },
   "ai-appointment-assistant": { name: "book", label: "3D render: a stack of ceramic calendar tiles with a cobalt marker, slowly turning" },
-  "job-locator-system": { name: "match", label: "3D render: a white ring and a cobalt ring linked together, slowly turning" },
   "ui-ux-brand-graphics": { name: "design", label: "3D render: a sculpted letter M with a cobalt dot, slowly turning" },
 };
 
 /** Loops that have been rendered into public/3d so far. */
-const READY = new Set(["search", "book", "match", "design"]);
+const READY = new Set(["search", "book", "design"]);
 
 /** The motion study that stands in for each project's visual until real renders exist. */
 const visuals: Record<string, ComponentType> = {
   "skyland-real-estate": PropertyFilterStudy,
   "ai-appointment-assistant": BookingStudy,
-  "job-locator-system": JobMatchStudy,
   "ui-ux-brand-graphics": TypeStudy,
 };
 
@@ -140,7 +137,13 @@ export function WorkStage() {
                 inert={i !== active}
                 onClick={(e) => openFromVisual(e, p.slug)}
               >
-                {render ? <StageRender name={render.name} label={render.label} /> : Visual ? <Visual /> : null}
+                {render ? (
+                  <StageRender name={render.name} label={render.label} />
+                ) : p.media ? (
+                  <StageRender clip={p.media} label={p.media.label} caption={p.media.caption} />
+                ) : Visual ? (
+                  <Visual />
+                ) : null}
               </div>
             );
           })}

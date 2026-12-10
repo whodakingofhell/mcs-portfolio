@@ -116,42 +116,6 @@ export const projects: Project[] = [
     },
   },
   {
-    slug: "job-locator-system",
-    title: "Automated Job-Locator & Application System",
-    stageWord: "Match",
-    bottleneck: "Finding relevant postings and tracking outreach ate hours every week.",
-    outcome: "AI agents gather and score postings. I set the rules and decide what gets sent.",
-    stack: ["n8n", "AI agents", "OnlineJobs.ph", "Indeed", "LinkedIn"],
-    order: { all: 4, automation: 3, fullstack: 2, design: 4 },
-    teardown: {
-      summary:
-        "My own job-search pipeline. AI agents do the repetitive legwork of finding, scoring, and drafting. I designed the system, set the criteria, and make every final call.",
-      role: "Designed and directed by me, with AI agents as assistants",
-      year: "2026",
-      bottleneck: [
-        "Job hunting meant opening the same boards every day, reading posts that didn't fit, and losing track of who I'd already contacted.",
-        "I didn't want a bot that applies to everything. I wanted assistants that do the boring parts while I keep the judgment.",
-      ],
-      flow: [
-        { label: "Collect", tool: "n8n", detail: "New posts are pulled from OnlineJobs.ph first, then Indeed and LinkedIn. Duplicates are dropped." },
-        { label: "Score", tool: "AI agent", detail: "Each post is scored against my skills, pay floor, and the roles I'm targeting." },
-        { label: "Shortlist", tool: "n8n", detail: "Only posts above my threshold move forward, with the reason they matched." },
-        { label: "Draft", tool: "AI agent", detail: "A tailored message and the matching resume are prepared for each shortlisted post." },
-        { label: "Decide", tool: "Me", detail: "I review every draft. Nothing is sent without my approval." },
-      ],
-      execution: [
-        { title: "Rules, not vibes", detail: "My skills, pay floor, and must-haves are written down as data, so the scoring stays consistent from day to day." },
-        { title: "Honest by design", detail: "If a post needs a tool I haven't used, the draft says so instead of pretending." },
-        { title: "Human in charge", detail: "The agents assist. The criteria, the final edit, and the send button are mine." },
-      ],
-      outcomes: [
-        { label: "Status", value: "In use for my own search" },
-        { label: "Boards covered", value: "OnlineJobs.ph first, then Indeed and LinkedIn" },
-        { label: "Next", value: "Weekly report of matches and replies" },
-      ],
-    },
-  },
-  {
     slug: "ui-ux-brand-graphics",
     title: "UI/UX & Brand Graphics Collection",
     stageWord: "Design",

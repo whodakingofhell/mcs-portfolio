@@ -3,7 +3,7 @@
  * These are personal studies, never client work. Each one draws on a real project.
  */
 export type MotionStudy = {
-  slug: "type" | "triage" | "booking" | "job-match" | "property-filter";
+  slug: "type" | "triage" | "booking" | "property-filter";
   title: string;
   summary: string;
   project?: { label: string; href: string };
@@ -24,14 +24,6 @@ export const motionStudies: MotionStudy[] = [
     summary:
       "A client picks a service and a time, the slot is checked, and the booking saves in UTC. Then the team hears about it on Discord, email, and in-app at once, so nobody waits on an inbox.",
     project: { label: "AI Appointment Assistant", href: "/work/ai-appointment-assistant" },
-    tools: ["SVG", "Web Animations API", "TypeScript"],
-  },
-  {
-    slug: "job-match",
-    title: "Matching skills to job posts",
-    summary:
-      "Skills on the left, posts on the right. Lines draw where they fit, and anything outside my rules gets skipped. Nothing is sent until I've read it.",
-    project: { label: "Job-Locator", href: "/work/job-locator-system" },
     tools: ["SVG", "Web Animations API", "TypeScript"],
   },
   {
