@@ -6,9 +6,11 @@ sys.path.insert(0, '/tmp/hr')
 from bgcomp import sky
 
 def warm(w, h):
+    # hybrid: a sky toned to the site cobalt (#1E40AF) fading to a pale cobalt tint
     y = np.linspace(0, 1, h)[:, None]
-    top = np.array([250, 249, 246]); bot = np.array([226, 223, 215])
-    c = top * (1 - y) + bot * y
+    top = np.array([30, 64, 175]); bot = np.array([221, 228, 245])
+    t = np.clip(y * 1.1, 0, 1) ** 0.85
+    c = top * (1 - t) + bot * t
     return Image.fromarray(np.repeat(c[:, None, :], w, axis=1).reshape(h, w, 3).astype('uint8'))
 
 frames = sys.argv[1].split(',')
@@ -29,7 +31,7 @@ d = ImageDraw.Draw(board)
 try: font = ImageFont.load_default(size=26)
 except TypeError: font = ImageFont.load_default()
 d.text((pad, 14), 'Before (shipped)', fill=(20, 20, 19), font=font)
-d.text((pad * 2 + w, 14), 'After (free-3d-pipeline rules)', fill=(30, 64, 175), font=font)
+d.text((pad * 2 + w, 14), 'After (hybrid: new light, cobalt sky)', fill=(30, 64, 175), font=font)
 for i, (a, b) in enumerate(rows):
     y = head + i * (h + pad)
     board.paste(a.resize((w, h)), (pad, y)); board.paste(b.resize((w, h)), (pad * 2 + w, y))
