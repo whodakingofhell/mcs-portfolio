@@ -61,7 +61,7 @@ export default async function TeardownPage({ params }: Params) {
         </dl>
       </header>
 
-      <MediaSlot title={project.title} stack={project.stack} media={project.media} />
+      <MediaSlot title={project.title} stack={project.stack} media={project.media} watch={project.media ? `/watch/${project.slug}-render` : undefined} />
 
       <section aria-labelledby="bottleneck" className={`${sectionCls} mt-16`}>
         <h2 id="bottleneck" className="text-xl font-semibold">

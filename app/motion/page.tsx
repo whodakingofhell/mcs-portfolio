@@ -54,7 +54,10 @@ export default function MotionPage() {
                 <h3 className="text-xl font-semibold">{r.title}</h3>
                 <p className="prose-measure text-ink-muted">{r.summary}</p>
               </div>
-              <ReelPlayer reel={r} />
+              <div className="grid gap-2">
+                <ReelPlayer reel={r} />
+                <Link href={`/watch/${r.title.split(":")[0].toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`} className="text-link tap w-fit text-sm">Open on its own page</Link>
+              </div>
             </div>
           ))}
         </section>

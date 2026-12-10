@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Project } from "@/lib/types";
 import { LoopVideo } from "./LoopVideo";
 
@@ -10,12 +11,15 @@ interface MediaSlotProps {
 /**
  * Project media: a looping clip when one exists (public/work/<slug>/), otherwise a quiet title panel.
  */
-export function MediaSlot({ title, stack, media }: MediaSlotProps) {
+export function MediaSlot({ title, stack, media, watch }: MediaSlotProps & { watch?: string }) {
   if (media) {
     return (
       <figure className="grid gap-3">
         <LoopVideo {...media} />
-        <figcaption className="font-mono text-xs text-ink-muted">{media.caption}</figcaption>
+        <figcaption className="flex flex-wrap items-baseline justify-between gap-3 font-mono text-xs text-ink-muted">
+          <span>{media.caption}</span>
+          {watch && <Link href={watch} className="text-link tap font-sans text-sm">Open on its own page</Link>}
+        </figcaption>
       </figure>
     );
   }
