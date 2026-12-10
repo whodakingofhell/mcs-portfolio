@@ -1,5 +1,6 @@
 import { Hero } from "@/components/hero/Hero";
 import { Statement } from "@/components/flash/Statement";
+import { RenderBand } from "@/components/band/RenderBand";
 import { WorkSection } from "@/components/work/WorkSection";
 import { FlyThrough } from "@/components/flash/FlyThrough";
 import { Services } from "@/components/flash/Services";
@@ -12,6 +13,7 @@ export default function HomePage() {
   return (
     <>
       <Hero />
+      <RenderBand />
       <Statement />
       <WorkSection />
       <FlyThrough />

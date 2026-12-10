@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GalleryGrid } from "@/components/design/GalleryGrid";
+import { GalleryGrid, HOME_GALLERY, readyGallery } from "@/components/design/GalleryGrid";
 
 export const metadata: Metadata = {
   title: "Design work",
@@ -21,7 +21,17 @@ export default function DesignPage() {
           see first, second, and third.
         </p>
       </div>
-      <GalleryGrid />
+      <p className="text-sm text-ink-muted">
+        Also in the set, shown on the home page:{" "}
+        {readyGallery().slice(0, HOME_GALLERY).map((g, i) => (
+          <span key={g.slug}>
+            {i > 0 && ", "}
+            <Link href={`/watch/design-${g.slug}`} className="text-link">{g.title}</Link>
+          </span>
+        ))}
+        .
+      </p>
+      <GalleryGrid part="rest" />
     </div>
   );
 }
