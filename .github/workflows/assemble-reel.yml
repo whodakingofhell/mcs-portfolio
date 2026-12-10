@@ -1,5 +1,5 @@
 name: assemble-reel
-# Re-assemble the hero reel from an earlier render-reel run's frame artifacts (no re-render).
+# Re-assemble (rerun 2) the hero reel from an earlier render-reel run's frame artifacts (no re-render).
 on:
   push:
     branches: [claude/project-thread-wb6mxj]

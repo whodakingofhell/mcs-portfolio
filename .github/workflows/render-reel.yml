@@ -1,10 +1,7 @@
 name: render-reel
 # Free, GPU-less Blender render of the hero reel on CPU runners (free-3d-pipeline skill).
-# push: quick test stills only. workflow_dispatch mode=full: full 15 s reel, committed to this branch for a Vercel preview.
+# workflow_dispatch mode=stills: quick test stills. mode=full: full 15 s reel, committed to this branch for a Vercel preview.
 on:
-  push:
-    branches: [claude/project-thread-wb6mxj]
-    paths: ['blender/**', '.github/workflows/render-reel.yml']
   workflow_dispatch:
     inputs:
       mode:
