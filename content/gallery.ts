@@ -12,6 +12,8 @@ export interface GalleryItem {
   caption: string;
   render?: string;
   clip?: { mp4: string; webm?: string; poster: string };
+  /** Still image in public/design/<image>-<light|dark>.jpg */
+  image?: string;
 }
 
 /** Blender loops that exist in public/3d. Items waiting on a render stay hidden. */
@@ -71,5 +73,32 @@ export const gallery: GalleryItem[] = [
     render: "flow",
     label: "3D render: four ceramic nodes linked by tubes, with cobalt pulses moving through them",
     caption: "Motion study, 3D render made for this site",
+  },
+  {
+    slug: "mascot",
+    title: "Halo knight mascot",
+    kind: "Motion study",
+    tools: ["3D", "Motion"],
+    clip: { mp4: "/design/mascot.mp4", webm: "/design/mascot.webm", poster: "/design/mascot.jpg" },
+    label: "An original 3D mascot in a cobalt hood with a golden halo and a glowing red blade spins in, bobs and swings on a cyan halftone backdrop",
+    caption: "Original character, 3D render made for this site",
+  },
+  {
+    slug: "interface-portfolio",
+    title: "This portfolio, desktop and phone",
+    kind: "Interface redesign",
+    tools: ["UI design"],
+    image: "interface",
+    label: "3D render: this portfolio's home page on a monitor and a phone",
+    caption: "3D render made for this site",
+  },
+  {
+    slug: "playvault-brand",
+    title: "PlayVault keyhole mark",
+    kind: "Brand graphics",
+    tools: ["Brand"],
+    image: "brand",
+    label: "3D render: the PlayVault keyhole tile in black and orange with three colour swatch chips",
+    caption: "My PlayVault logo, shown in a 3D render made for this site",
   },
 ];

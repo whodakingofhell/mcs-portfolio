@@ -72,7 +72,7 @@ export function HeroReel() {
         )}
       </div>
       <figcaption className="flex items-center justify-between gap-4">
-        <span className="font-mono text-xs text-ink-muted">3D reel made in Blender. AI voice (Kokoro)</span>
+        <span className="font-mono text-xs text-ink-muted">3D reel I made for this site. AI voice.</span>
         {!still && (
           <span className="flex items-center gap-4">
             <button type="button" onClick={toggleSound} className="text-link tap whitespace-nowrap text-sm" aria-pressed={sound}>
