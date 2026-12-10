@@ -1,6 +1,7 @@
 "use client";
 
 import { MotionStage } from "../MotionStage";
+import { Tile } from "../Tile3D";
 import { sceneFade, step, track, EASE_IN_OUT, type Timeline } from "../timeline";
 
 const D = 10000;
@@ -68,9 +69,9 @@ function build(q: (s: string) => Element | null): Timeline {
 
 export function TriageStudy({ aside }: { aside?: React.ReactNode }) {
   return (
-    <MotionStage label="Three support tickets enter an AI agent, get tagged, and are routed to billing, bug report, and how-to lanes. A reply is drafted for a person to send." build={build} aside={aside}>
+    <MotionStage label="Three support tickets reach an AI helper, get tagged, and are routed to billing, bug report, and how-to lanes. A reply is drafted for a person to send." build={build} aside={aside}>
       <g data-m="scene" className="m-scene">
-        <text x="20" y="30" className="fill-ink-muted font-mono" fontSize="12">support-triage.flow</text>
+        <text x="20" y="32" className="fill-ink font-sans" fontSize="14" fontWeight="600">Support triage</text>
 
         {lanes.map((_, i) => (
           <line
@@ -88,25 +89,25 @@ export function TriageStudy({ aside }: { aside?: React.ReactNode }) {
 
         {tickets.map((t, i) => (
           <g key={i} data-m={`t${i}`} opacity="0">
-            <rect x="20" y={t.y} width="112" height="38" rx="4" className="fill-bg stroke-border" />
+            <Tile x={20} y={t.y} w={112} h={38} />
             <text x="30" y={t.y + 24} className="fill-ink font-sans" fontSize="12.5" fontWeight="600">{t.title}</text>
           </g>
         ))}
 
         <g data-m="agent">
-          <rect x={AGENT.x - 34} y={AGENT.y - 24} width="68" height="48" rx="4" className="fill-bg stroke-accent" />
-          <text x={AGENT.x} y={AGENT.y + 4} textAnchor="middle" className="fill-accent font-mono" fontSize="12">AI agent</text>
+          <Tile x={AGENT.x - 36} y={AGENT.y - 26} w={72} h={52} r={8} tone="accent" depth={7} />
+          <text x={AGENT.x} y={AGENT.y + 4} textAnchor="middle" className="fill-bg font-sans" fontSize="12.5" fontWeight="700">AI helper</text>
         </g>
 
         {tickets.map((t, i) => (
           <text key={i} data-m={`tag${i}`} opacity="0" x={AGENT.x} y={AGENT.y + 46} textAnchor="middle" className="fill-ink-muted font-mono" fontSize="11.5">
-            tag: {t.tag}
+            sorted as {t.tag}
           </text>
         ))}
 
         {lanes.map((l, i) => (
           <g key={l} data-m={`l${i}`}>
-            <rect x="296" y={laneY[i]} width="88" height="44" rx="4" className="fill-bg stroke-border" />
+            <Tile x={296} y={laneY[i]} w={88} h={44} />
             <text x="306" y={laneY[i] + 19} className="fill-ink font-sans" fontSize="12.5" fontWeight="600">{l}</text>
             <text data-m={`c${i}a`} opacity="0" x="306" y={laneY[i] + 35} className="fill-ink-muted font-mono" fontSize="11">0 open</text>
             <text data-m={`c${i}b`} x="306" y={laneY[i] + 35} className="fill-accent font-mono" fontSize="11">1 open</text>
@@ -118,8 +119,8 @@ export function TriageStudy({ aside }: { aside?: React.ReactNode }) {
         ))}
 
         <g data-m="done">
-          <rect x="20" y="248" width="364" height="34" rx="4" className="fill-accent-tint stroke-accent" />
-          <text x="32" y="270" className="fill-accent font-sans" fontSize="12.5" fontWeight="600">Replies drafted. A person reviews and sends.</text>
+          <Tile x={20} y={244} w={364} h={34} tone="tint" />
+          <text x="32" y="266" className="fill-accent font-sans" fontSize="12.5" fontWeight="600">Replies drafted. A person reviews and sends.</text>
         </g>
       </g>
     </MotionStage>

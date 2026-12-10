@@ -1,13 +1,14 @@
 "use client";
 
 import { MotionStage } from "../MotionStage";
+import { Tile } from "../Tile3D";
 import { sceneFade, step, track, type Timeline } from "../timeline";
 
 const D = 8800;
 const fields = [
-  { y: 44, label: "service", value: "Consultation" },
-  { y: 86, label: "day", value: "Thursday" },
-  { y: 128, label: "time", value: "2:30 PM, Manila" },
+  { y: 44, label: "Service", value: "Consultation" },
+  { y: 86, label: "Day", value: "Thursday" },
+  { y: 128, label: "Time", value: "2:30 PM, Manila" },
 ];
 const days = ["M", "T", "W", "T", "F"];
 const COL = (i: number) => 224 + i * 33;
@@ -37,14 +38,14 @@ function build(q: (s: string) => Element | null): Timeline {
 
 export function BookingStudy() {
   return (
-    <MotionStage label="A client fills in service, day, and time. Two open Thursday slots are checked, 2:30 is booked and stored in UTC, and the team is alerted on Discord, email, and in-app." build={build}>
+    <MotionStage label="A client fills in service, day, and time. Two open Thursday slots are checked, 2:30 is booked at the right time for both sides, and the team is told by chat, email, and in-app notice." build={build}>
       <g data-m="scene" className="m-scene">
-        <text x="20" y="30" className="fill-ink-muted font-mono" fontSize="12">booking-assistant.flow</text>
+        <text x="20" y="30" className="fill-ink font-sans" fontSize="14" fontWeight="600">Booking assistant</text>
 
         {fields.map((f, i) => (
           <g key={f.label} data-m={`b${i}`}>
-            <rect x="20" y={f.y} width="184" height="32" rx="4" className={i === 2 ? "fill-bg stroke-accent" : "fill-bg stroke-border"} />
-            <text x="30" y={f.y + 20} className="fill-ink-muted font-mono" fontSize="11">{f.label}</text>
+            <Tile x={20} y={f.y} w={184} h={32} tone={i === 2 ? "tint" : "plain"} depth={4} />
+            <text x="30" y={f.y + 20} className="fill-ink-muted font-sans" fontSize="11.5">{f.label}</text>
             <text x="90" y={f.y + 20} className={i === 2 ? "fill-accent font-sans" : "fill-ink font-sans"} fontSize="12.5" fontWeight="600">{f.value}</text>
           </g>
         ))}
@@ -56,24 +57,24 @@ export function BookingStudy() {
           {days.map((_, c) =>
             [0, 1, 2].map((r) => {
               const isBusy = busy.some(([bc, br]) => bc === c && br === r);
-              return <rect key={`${c}${r}`} x={COL(c)} y={ROW(r)} width="28" height="26" rx="3" className={isBusy ? "fill-border" : "fill-bg stroke-border"} />;
+              return <Tile key={`${c}${r}`} x={COL(c)} y={ROW(r)} w={28} h={24} r={4} depth={3} tone={isBusy ? "muted" : "plain"} />;
             }),
           )}
         </g>
-        <rect data-m="opt0" opacity="0" x={COL(3)} y={ROW(0)} width="28" height="26" rx="3" fill="none" className="stroke-accent" strokeWidth="1.5" />
-        <rect data-m="opt1" x={COL(3)} y={ROW(2)} width="28" height="26" rx="3" fill="none" className="stroke-accent" strokeWidth="1.5" />
-        <rect data-m="pick" x={COL(3) + 3} y={ROW(2) + 3} width="22" height="20" rx="2" className="fill-accent" />
+        <rect data-m="opt0" opacity="0" x={COL(3)} y={ROW(0)} width="28" height="24" rx="4" fill="none" className="stroke-accent" strokeWidth="1.5" />
+        <rect data-m="opt1" x={COL(3)} y={ROW(2)} width="28" height="24" rx="4" fill="none" className="stroke-accent" strokeWidth="1.5" />
+        <g data-m="pick"><Tile x={COL(3) + 2} y={ROW(2) - 2} w={24} h={22} r={4} depth={4} tone="accent" /></g>
 
         <g data-m="ok">
-          <rect x="20" y="184" width="364" height="52" rx="4" className="fill-bg stroke-border" />
-          <text x="32" y="206" className="fill-ink font-sans" fontSize="14" fontWeight="600">Booked: Thursday, 2:30 PM</text>
-          <text data-m="r0" x="32" y="225" className="fill-ink-muted font-mono" fontSize="11">stored in UTC, shown in local time</text>
+          <Tile x={20} y={180} w={364} h={54} r={8} depth={6} />
+          <text x="32" y="202" className="fill-ink font-sans" fontSize="14" fontWeight="600">Booked: Thursday, 2:30 PM</text>
+          <text data-m="r0" x="32" y="221" className="fill-ink-muted font-sans" fontSize="11.5">Right time for you and your client, in any time zone</text>
         </g>
 
-        <text x="20" y="270" className="fill-ink-muted font-mono" fontSize="11">team alerted:</text>
-        {["Discord", "Email", "In-app"].map((c, i) => (
+        <text x="20" y="270" className="fill-ink-muted font-sans" fontSize="11.5">Team told on</text>
+        {["Chat", "Email", "In-app"].map((c, i) => (
           <g key={c} data-m={`a${i}`}>
-            <rect x={116 + i * 90} y="252" width="80" height="28" rx="14" className="fill-accent-tint stroke-accent" />
+            <Tile x={116 + i * 90} y={250} w={80} h={28} r={14} depth={4} tone="tint" />
             <text x={156 + i * 90} y="270" textAnchor="middle" className="fill-accent font-sans" fontSize="12" fontWeight="600">{c}</text>
           </g>
         ))}
