@@ -1,4 +1,6 @@
 import { site } from "@/content/site";
+import { CycleWord } from "@/components/studio/CycleWord";
+import { ShortcutHint } from "@/components/studio/Shortcuts";
 
 export function SiteFooter() {
   const links = [
@@ -9,6 +11,12 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border">
+      <div className="container-page flex flex-wrap items-center justify-between gap-4 pt-10">
+        <p className="footer-cycle">
+          I build <CycleWord words={["automations", "web apps", "dashboards", "interfaces", "booking flows"]} /> for teams that are tired of busywork.
+        </p>
+        <ShortcutHint />
+      </div>
       <div className="container-page flex flex-wrap items-center justify-between gap-4 py-10 text-sm text-ink-muted">
         <p>
           {site.name}. {site.location}.

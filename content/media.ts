@@ -27,18 +27,18 @@ const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").repla
 export const BAND: Media[] = [
   {
     slug: "band-monogram",
-    title: "M. on a plinth",
-    alt: "A glossy cobalt M. standing on a round plinth, with ivory clay spheres, chrome arches and a glass drop around it",
-    caption: "3D render made for this site in Blender. A product shot of my own mark, in this site's cobalt and ivory.",
-    home: { label: "Home page, under the hero", href: "/#renders" },
-    image: { src: "/band/monogram-1920.webp", small: "/band/monogram-1080.webp" },
+    title: "M. in the studio",
+    alt: "A slow 3D loop: a glossy cobalt M. turns on a round plinth in a studio with an arch, ivory clay spheres, stepped blocks and a drifting glass drop",
+    caption: "3D loop made for this site in Blender. It's the scene behind the home page hero, in light and dark versions.",
+    home: { label: "Home page, behind the hero", href: "/#top" },
+    themed: "bground",
   },
   {
     slug: "band-phone",
     title: "Skyland Homes on a phone",
     alt: "Close-up of a tilted phone showing the Skyland Homes search page with its gold-tagged headline",
     caption: "3D render made for this site in Blender. The screen is a real capture of the Skyland Homes demo.",
-    home: { label: "Home page, under the hero", href: "/#renders" },
+    home: { label: "Home page, after the hero", href: "/#renders" },
     image: { src: "/band/phone-1920.webp", small: "/band/phone-1080.webp" },
   },
 ];

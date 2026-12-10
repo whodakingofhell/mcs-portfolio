@@ -7,6 +7,8 @@ import { LensProvider } from "@/components/lens/LensProvider";
 import { Intro, introBootScript } from "@/components/intro/Intro";
 import { themeBootScript } from "@/components/layout/ThemeToggle";
 import { Analytics } from "@vercel/analytics/next";
+import { StairWipe } from "@/components/studio/StairWipe";
+import { Shortcuts } from "@/components/studio/Shortcuts";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -83,6 +85,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <Intro />
+        <StairWipe />
+        <Shortcuts />
         <LensProvider>
           <SiteHeader />
           <main id="main">{children}</main>
