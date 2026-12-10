@@ -137,7 +137,13 @@ export function WorkStage() {
                 inert={i !== active}
                 onClick={(e) => openFromVisual(e, p.slug)}
               >
-                {render ? <StageRender name={render.name} label={render.label} /> : Visual ? <Visual /> : null}
+                {render ? (
+                  <StageRender name={render.name} label={render.label} />
+                ) : p.media ? (
+                  <StageRender clip={p.media} label={p.media.label} caption={p.media.caption} />
+                ) : Visual ? (
+                  <Visual />
+                ) : null}
               </div>
             );
           })}

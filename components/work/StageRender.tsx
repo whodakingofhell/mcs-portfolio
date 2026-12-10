@@ -7,7 +7,25 @@ import { useEffect, useRef, useState } from "react";
  * Plays muted and inline while on screen; reduced motion shows the still frame.
  * Files: public/3d/<name>-<theme>.{webm,mp4,jpg}
  */
-export function StageRender({ name, label }: { name: string; label: string }) {
+type Clip = { mp4: string; webm?: string; poster: string };
+
+/**
+ * Theme-aware Blender loop (name) or a single clip (clip).
+ * plain: no page blending or edge mask, video fills its box (for footage with its own background).
+ */
+export function StageRender({
+  name,
+  clip,
+  label,
+  caption = "3D render made for this site",
+  plain = false,
+}: {
+  name?: string;
+  clip?: Clip;
+  label: string;
+  caption?: string;
+  plain?: boolean;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [still, setStill] = useState(false);
@@ -44,31 +62,33 @@ export function StageRender({ name, label }: { name: string; label: string }) {
   }
 
   const base = `/3d/${name}-${theme}`;
+  const src: Clip = clip ?? { mp4: `${base}.mp4`, webm: `${base}.webm`, poster: `${base}.jpg` };
+  const media = plain ? "block aspect-[4/3] h-auto w-full object-cover" : "block h-auto w-full";
   return (
-    <figure className="stage-render grid gap-2">
+    <figure className={plain ? "grid gap-2" : "stage-render grid gap-2"}>
       {still ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={`${base}.jpg`} alt={label} width={640} height={480} className="block h-auto w-full" />
+        <img src={src.poster} alt={label} width={640} height={480} className={media} />
       ) : (
         <video
-          key={theme}
+          key={clip ? "clip" : theme}
           ref={video}
           muted
           loop
           playsInline
           preload="metadata"
-          poster={`${base}.jpg`}
+          poster={src.poster}
           aria-label={label}
           width={640}
           height={480}
-          className="block h-auto w-full"
+          className={media}
         >
-          <source src={`${base}.webm`} type="video/webm" />
-          <source src={`${base}.mp4`} type="video/mp4" />
+          {src.webm && <source src={src.webm} type="video/webm" />}
+          <source src={src.mp4} type="video/mp4" />
         </video>
       )}
       <figcaption className="flex items-center justify-between gap-4">
-        <span className="font-mono text-xs text-ink-muted">3D render made for this site</span>
+        <span className="font-mono text-xs text-ink-muted">{caption}</span>
         {!still && (
           <button type="button" onClick={toggle} className="text-link tap text-sm">
             {paused ? "Play" : "Pause"}
