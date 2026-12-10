@@ -47,6 +47,13 @@ export const projects: Project[] = [
     outcome: "Requests are checked, timezones are handled, and the team is alerted on Discord, email, and in-app.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Discord webhooks", "Email"],
     order: { all: 2, automation: 2, fullstack: 3, design: 3 },
+    media: {
+      mp4: "/work/ai-appointment-assistant/booking-flow.mp4",
+      webm: "/work/ai-appointment-assistant/booking-flow.webm",
+      poster: "/work/ai-appointment-assistant/booking-flow-poster.webp",
+      label: "A booking moves through intake, check, timezone, save and alert, then pings chat, email and in-app",
+      caption: "3D render made for this site in Blender: the booking flow, one step at a time. Generic icons, no app logos.",
+    },
     teardown: {
       summary:
         "A booking system that takes an intake request, checks it, sorts out timezones, and alerts the team on three channels, so nobody has to chase anyone by message.",
