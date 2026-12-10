@@ -6,7 +6,7 @@ import { ReelPlayer } from "@/components/motion/ReelPlayer";
 
 export const metadata: Metadata = {
   title: "Motion studies",
-  description: "Hand-coded motion studies by Mark Chester Santos: workflows from real projects, animated with SVG and the Web Animations API.",
+  description: "Motion studies by Mark Chester Santos: real workflows from his projects, shown in a few seconds each.",
   alternates: { canonical: "/motion" },
 };
 
@@ -19,9 +19,9 @@ export default function MotionPage() {
         </Link>
         <h1 className="text-3xl font-semibold">Motion studies</h1>
         <p className="prose-measure text-lg text-ink-muted">
-          Small animated pieces I code by hand. There&apos;s no video file behind them: just SVG and the browser&apos;s own
-          animation engine, so they stay sharp at any size and load in a blink. Each one shows a workflow from my own
-          projects. They&apos;re personal studies, not client work.
+          Each piece shows, in a few seconds, a job that eats hours when people do it by hand, and what it looks like
+          once it runs on its own. The idea, the design and the motion are all mine. They come from my own projects,
+          not client work.
         </p>
       </div>
 
@@ -29,16 +29,9 @@ export default function MotionPage() {
         {motionStudies.map((s, i) => (
           <li key={s.slug} className="motion-row">
             <div className="grid content-start gap-3">
-              <span className="font-mono text-xs text-ink-muted">Motion study {String(i + 1).padStart(2, "0")}</span>
+              <span className="font-mono text-xs text-ink-muted">Study {String(i + 1).padStart(2, "0")}: idea, design and motion by Mark Chester Santos</span>
               <h2 className="text-2xl font-semibold">{s.title}</h2>
               <p className="prose-measure text-ink-muted">{s.summary}</p>
-              <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Built with">
-                {s.tools.map((t) => (
-                  <li key={t} className="font-mono text-xs text-ink-muted">
-                    {t}
-                  </li>
-                ))}
-              </ul>
               {s.project && (
                 <Link href={s.project.href} className="text-link tap w-fit text-sm font-medium">
                   Read the {s.project.label} teardown
@@ -60,13 +53,6 @@ export default function MotionPage() {
               <div className="grid content-start gap-3">
                 <h3 className="text-xl font-semibold">{r.title}</h3>
                 <p className="prose-measure text-ink-muted">{r.summary}</p>
-                <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Built with">
-                  {r.tools.map((t) => (
-                    <li key={t} className="font-mono text-xs text-ink-muted">
-                      {t}
-                    </li>
-                  ))}
-                </ul>
               </div>
               <ReelPlayer reel={r} />
             </div>

@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { MotionStage } from "../MotionStage";
+import { ExtrudedText, Tile } from "../Tile3D";
 import { sceneFade, step, track, EASE_IN_OUT, type Timeline } from "../timeline";
 
 const D = 9000;
@@ -29,27 +30,30 @@ export function TypeStudy() {
     <MotionStage label="Kinetic type: the name Mark Chester Santos rises into view, followed by three lines in turn: I build automations, I ship full-stack apps, I design interfaces." build={build}>
       <defs>
         <clipPath id={`${id}n`}>
-          <rect x="0" y="92" width="400" height="56" />
+          <rect x="0" y="80" width="400" height="76" />
         </clipPath>
         <clipPath id={`${id}r`}>
-          <rect x="0" y="160" width="400" height="38" />
+          <rect x="0" y="180" width="400" height="44" />
         </clipPath>
       </defs>
       <g data-m="scene" className="m-scene">
-        <text x="24" y="30" className="fill-ink-muted font-mono" fontSize="12">type.study</text>
+        <Tile x={16} y={72} w={368} h={92} r={10} depth={9} />
+        <Tile x={16} y={176} w={368} h={52} r={10} depth={6} tone="tint" />
         <g clipPath={`url(#${id}n)`}>
-          <text data-m="name" x="24" y="134" className="fill-ink font-sans" fontSize="34" fontWeight="600" letterSpacing="-0.6">
-            Mark Chester Santos
-          </text>
+          <g data-m="name">
+            <ExtrudedText x={32} y={132} depth={4} className="fill-ink font-sans" fontSize="33" fontWeight="700" letterSpacing="-0.6">
+              Mark Chester Santos
+            </ExtrudedText>
+          </g>
         </g>
-        <rect data-m="rule" x="24" y="150" width="96" height="2" className="fill-accent" style={{ transformOrigin: "left center" }} />
+        <rect data-m="rule" x="32" y="146" width="96" height="3" className="fill-accent" style={{ transformOrigin: "left center" }} />
         <g clipPath={`url(#${id}r)`}>
           {roles.map((r, i) => (
             <text
               key={r}
               data-m={`r${i}`}
-              x="24"
-              y="188"
+              x="32"
+              y="210"
               className={i === roles.length - 1 ? "fill-accent font-sans" : "fill-ink-muted font-sans"}
               fontSize="22"
               fontWeight="500"
@@ -59,7 +63,7 @@ export function TypeStudy() {
             </text>
           ))}
         </g>
-        <text data-m="where" x="24" y="270" className="fill-ink-muted font-mono" fontSize="12">Philippines. Open to remote work.</text>
+        <text data-m="where" x="24" y="266" className="fill-ink-muted font-sans" fontSize="12.5">Based in the Philippines. Open to remote work.</text>
       </g>
     </MotionStage>
   );

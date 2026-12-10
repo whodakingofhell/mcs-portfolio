@@ -1,5 +1,5 @@
 /**
- * Motion studies: animated pieces coded by hand (SVG + Web Animations API).
+ * Motion studies: animated pieces I designed and built myself.
  * These are personal studies, never client work. Each one draws on a real project.
  */
 export type MotionStudy = {
@@ -13,32 +13,32 @@ export type MotionStudy = {
 export const motionStudies: MotionStudy[] = [
   {
     slug: "triage",
-    title: "Support ticket triage",
+    title: "Support triage",
     summary:
-      "Tickets come in, an agent tags them, and each one lands in the right queue. I've sorted support queues by hand, so I wanted to see that sorting happen in one glance.",
-    tools: ["SVG", "Web Animations API", "TypeScript"],
+      "Customer messages arrive mixed together. An AI helper reads each one, sorts it into billing, bugs or how-to, and drafts a reply. A person still checks and sends it. Your team stops sorting the inbox by hand and answers customers sooner.",
+    tools: [],
   },
   {
     slug: "booking",
     title: "Booking without the back-and-forth",
     summary:
-      "A client picks a service and a time, the slot is checked, and the booking saves in UTC. Then the team hears about it on Discord, email, and in-app at once, so nobody waits on an inbox.",
+      "A client picks a service, a day and a time. The assistant checks what's free, books the right hour for both sides even across time zones, and tells your team by chat, email and in-app notice at once. No more five-message threads to set one meeting, and no missed bookings.",
     project: { label: "AI Appointment Assistant", href: "/work/ai-appointment-assistant" },
-    tools: ["SVG", "Web Animations API", "TypeScript"],
+    tools: [],
   },
   {
     slug: "property-filter",
-    title: "Filtering property listings",
+    title: "Finding the right listing fast",
     summary:
-      "Two filter taps cut six listings to three, and the survivors slide into place. It's the moment a search page should feel quick.",
+      "Two taps cut six homes down to the three that fit, and they slide into place. Buyers find what they want before they lose interest, which means more enquiries for the seller.",
     project: { label: "Philippine Skyland", href: "/work/skyland-real-estate" },
-    tools: ["SVG", "Web Animations API", "TypeScript"],
+    tools: [],
   },
   {
     slug: "type",
-    title: "Name and roles in type",
-    summary: "A kinetic type piece. Clean masks, one cobalt rule, and three short lines about the work I do.",
-    tools: ["SVG", "clipPath", "Web Animations API"],
+    title: "Who I am, in motion",
+    summary: "My name and the three things I do, set on raised tiles. Short lines, one accent color, nothing extra.",
+    tools: [],
   },
 ];
 
@@ -67,7 +67,7 @@ export const motionReels: MotionReel[] = [
     poster: "/motion/showreel-poster.jpg",
     title: "Showreel: four projects in 3D",
     summary:
-      "A 30-second cut of the four projects, each as a small ceramic object I modelled and rendered in Blender, with big type and an original track. It's the same set of loops you see on the home page.",
+      "A 30-second cut of the four projects, each as a small ceramic object I modelled and lit myself, with big type and an original track. It's the same set of loops you see on the home page.",
     tools: ["Blender", "Cycles", "Python", "FFmpeg"],
     audio: true,
     label: "3D render made for this site. Original music.",
@@ -78,8 +78,8 @@ export const motionReels: MotionReel[] = [
     poster: "/motion/playvault-case-render-poster.webp",
     title: "Game case opening",
     summary:
-      "A five-second loop for PlayVault, my game store rework: the case opens, the disc lifts out and spins, then everything closes. Modelled and rendered in Blender. No covers or console branding.",
+      "A five-second loop for PlayVault, my game store rework: the case opens, the disc lifts out and spins, then everything closes. I modelled, lit and animated it myself. No covers or console branding.",
     tools: ["Blender", "Cycles", "Python", "FFmpeg"],
-    label: "3D render made for this site",
+    label: "3D render I made for this site",
   },
 ];

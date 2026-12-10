@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { StageIdContext, TileDefs } from "./Tile3D";
 import { startTimeline, type Timeline } from "./timeline";
 
 type Build = (q: (sel: string) => Element | null) => Timeline;
@@ -30,6 +31,7 @@ export function MotionStage({
   const still = useRef(0);
   const held = useRef(false);
   const [playing, setPlaying] = useState(false);
+  const sid = "m" + useId().replace(/[^a-zA-Z0-9]/g, "");
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -94,9 +96,10 @@ export function MotionStage({
 
   return (
     <figure className="grid gap-2">
-      <div className="motion-frame rounded-sm border border-border bg-surface">
+      <div className="motion-frame motion-tilt rounded-sm border border-border bg-surface">
         <svg ref={svgRef} viewBox={viewBox} role="img" aria-label={label} className="motion-svg block h-auto w-full">
-          {children}
+          <TileDefs id={sid} />
+          <StageIdContext.Provider value={sid}>{children}</StageIdContext.Provider>
         </svg>
       </div>
       <div className="flex items-center justify-end gap-4 text-sm">
