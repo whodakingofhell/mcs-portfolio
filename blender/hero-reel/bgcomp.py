@@ -3,7 +3,7 @@ import sys; from PIL import Image
 import numpy as np
 def sky(w,h):
     y=np.linspace(0,1,h)[:,None]
-    top=np.array([42,120,220]); bot=np.array([214,234,250])
+    top=np.array([30,64,175]); bot=np.array([221,228,245])
     t=np.clip(y*1.15,0,1)**0.9
     c=top*(1-t)+bot*t
     a=np.repeat(c[:,None,:],w,axis=1).reshape(h,w,3)

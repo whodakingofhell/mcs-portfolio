@@ -8,9 +8,13 @@ s=reset(F); s.render.film_transparent=True
 w=s.world; nt=w.node_tree; bg=nt.nodes['Background']
 tc=nt.nodes.new('ShaderNodeTexCoord'); sep=nt.nodes.new('ShaderNodeSeparateXYZ'); ramp=nt.nodes.new('ShaderNodeValToRGB')
 nt.links.new(tc.outputs['Generated'],sep.inputs[0]); nt.links.new(sep.outputs['Z'],ramp.inputs['Fac'])
-ramp.color_ramp.elements[0].position=0.0; ramp.color_ramp.elements[0].color=lin('#CFE6FA')
-ramp.color_ramp.elements[1].position=0.32; ramp.color_ramp.elements[1].color=lin('#2A78DC')
+ramp.color_ramp.elements[0].position=0.0; ramp.color_ramp.elements[0].color=lin('#DDE4F5')
+ramp.color_ramp.elements[1].position=0.32; ramp.color_ramp.elements[1].color=lin('#1E40AF')
 nt.links.new(ramp.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=1.0
+# free-3d-pipeline: studio HDRI lighting (Poly Haven, CC0) when available
+if os.path.exists('/tmp/hdri/studio.hdr'):
+    _env=nt.nodes.new('ShaderNodeTexEnvironment'); _env.image=bpy.data.images.load('/tmp/hdri/studio.hdr')
+    nt.links.new(_env.outputs[0], bg.inputs[0]); bg.inputs[1].default_value=1.1
 
 def dif(name,hexc,rough=0.7,coat=0.0):
     m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']
@@ -50,9 +54,9 @@ def plane_mesh():
 pl=plane_mesh()
 
 # ---------- A: house island at origin ----------
-wall=clay('wall','#EEF1F8',0.25,0.6); trim=clay('trim','#9CB3E6',0.2,0.8); deep=clay('deep','#2F55C8',0.18,0.9)
+wall=clay('wall','#EEF1F8',0.25,0.6); trim=clay('trim','#9CB3E6',0.2,0.8); deep=clay('deep','#1E40AF',0.18,0.9)
 lawn=clay('lawn','#BFD7A8',0.5,0.2); pathm=clay('path','#F4F1EA',0.35,0.3)
-glass=dif('glass','#1A2A55',0.03,1.0); holo=emit('holo','#5FE4FF',5)
+glass=dif('glass','#1A2A55',0.03,1.0); holo=emit('holo','#1E40AF',5)
 bpy.ops.object.empty_add(location=(0,0,0)); H=bpy.context.active_object
 def prism(w,d,h,loc,mt,parent):
     me=bpy.data.meshes.new('pr'); bm=bmesh.new()
@@ -107,10 +111,16 @@ for (x,y,sz) in ((BX-5.5,2,1.6),(BX+5.5,1.5,1.6),(BX,4.5,1.8),(BX-3,-4.5,1.2),(B
     cloud(x,y,-1.9,sz,10)
 import addon_utils; addon_utils.enable('io_curve_svg')
 ICON='/tmp/si/package/icons/'
+# Tools Mark has used on his projects (confirmed by him 2026-12-10). Logo if simple-icons has it, else a text tile.
+# Two tiles are site visuals (lens switch, workflow nodes), not brands.
 tools=[('Claude','claude','#D97757'),('Gemini','googlegemini','#8E75B2'),('ChatGPT',None,'#10A37F'),('OpenCode','opencode','#1B1B1B'),
-       ('Z.ai',None,'#2D5BFF'),('n8n','n8n','#EA4B71'),('GitHub','github','#24292F'),('Vercel','vercel','#111111'),('Figma','figma','#F24E1E'),('Blender','blender','#E87D0D')]
+       ('Z.ai',None,'#2D5BFF'),('n8n','n8n','#EA4B71'),('GitHub','github','#24292F'),('Vercel','vercel','#111111'),
+       ('Figma','figma','#F24E1E'),('Blender','blender','#E87D0D'),('Supabase','supabase','#3ECF8E'),('Hugging Face','huggingface','#FFB000'),
+       ('Neon','neon','#00C79A'),('Postgres','postgresql','#336791'),('Prisma','prisma','#2D3748'),('Python','python','#3776AB'),
+       ('Next.js','nextdotjs','#000000'),('TypeScript','typescript','#3178C6'),('Make','make','#6D00CC'),('Zapier','zapier','#FF4F00'),
+       ('Hermes',None,'#4B5563'),('Flow',None,'#4285F4'),('Grok',None,'#141413'),('@lens',None,'#1E40AF'),('@nodes',None,'#FAF9F6')]
 white=dif('glyph','#FFFFFF',0.3,0.6)
-FB=bpy.data.fonts.load('/tmp/fonts/instrument-sans-latin-700-normal.ttf')
+FB=bpy.data.fonts.load('/tmp/fonts/instrument-sans-latin-700-normal.ttf') if os.path.exists('/tmp/fonts/instrument-sans-latin-700-normal.ttf') else None
 tiles=[]
 def glyph(slug,parent):
     m=bpy.data.materials.new('g'+slug); m.use_nodes=True; nt=m.node_tree
@@ -124,17 +134,27 @@ def glyph(slug,parent):
 for i,(name,slug,hexc) in enumerate(tools):
     bpy.ops.object.empty_add(location=(0,0,0)); e=bpy.context.active_object; e.name='tile_'+name
     t=add('cube',clay('t'+name,hexc,0.15,1.0),e,size=1,location=(0,0,0),scale=(1,1,0.3)); bevel(t,0.18,8)
-    if slug: glyph(slug,e)
+    if slug and not os.path.exists('/tmp/hr/glyph/'+slug+'.png'): slug=None
+    if name=='@lens':
+        pill=add('cube',white,e,size=1,location=(0,0,0.16),scale=(0.58,0.26,0.04)); bevel(pill,0.12,6)
+        add('uv_sphere',clay('knob','#1E40AF',0.15,1.0),e,radius=0.1,location=(0.15,0,0.21))
+    elif name=='@nodes':
+        nm=clay('node','#1E40AF',0.15,1.0)
+        for k in (-1,0,1): add('uv_sphere',nm,e,radius=0.09,location=(k*0.24,k*-0.1,0.2))
+        for k in (-0.5,0.5):
+            r=add('cylinder',nm,e,radius=0.025,depth=0.26,location=(k*0.24,k*-0.1,0.2)); r.rotation_euler=(0,math.radians(90),math.atan2(-0.1,0.24))
+    elif slug: glyph(slug,e)
     else:
-        bpy.ops.object.text_add(location=(0,0,0.155)); tx=bpy.context.active_object; tx.data.body=name; tx.data.font=FB
-        tx.data.size=0.27 if len(name)>4 else 0.36; tx.data.align_x='CENTER'; tx.data.align_y='CENTER'; tx.data.extrude=0.01
+        bpy.ops.object.text_add(location=(0,0,0.155)); tx=bpy.context.active_object; tx.data.body=name; tx.data.font=FB or tx.data.font
+        tx.data.size=0.2 if len(name)>6 else (0.27 if len(name)>4 else 0.36); tx.data.align_x='CENTER'; tx.data.align_y='CENTER'; tx.data.extrude=0.01
         tx.data.materials.append(white); tx.parent=e
     tiles.append(e)
-# landing layout: 2 rows of 5
+# landing layout: 5 rows of 5, tiles a bit smaller so they all fit the deck
 for i,e in enumerate(tiles):
     col=i%5; row=i//5
-    tx=BX-3.0+col*1.5+(0.35 if row else -0.35); ty=0.9-row*1.7; rz=math.radians(random.uniform(-14,14))
-    t0=112+i*6+random.randint(0,3)
+    e.scale=(0.82,0.82,0.82)
+    tx=BX-2.7+col*1.35+(0.25 if row%2 else -0.25); ty=2.6-row*1.25; rz=math.radians(random.uniform(-14,14))
+    t0=112+i*3+random.randint(0,2)
     h0=9+random.uniform(0,3)
     spin=(math.radians(random.uniform(-120,120)),math.radians(random.uniform(-90,90)),rz+math.radians(random.uniform(-90,90)))
     seq=[(t0-26,h0,spin,0.0),(t0,0.15,(0,0,rz),1),(t0+7,1.0,(math.radians(random.uniform(-12,12)),math.radians(random.uniform(-12,12)),rz),2),
@@ -143,7 +163,7 @@ for i,e in enumerate(tiles):
         e.location=(tx,ty,z); e.keyframe_insert('location',frame=fr)
         e.rotation_euler=rot; e.keyframe_insert('rotation_euler',frame=fr)
     # squash on impacts
-    for fr,sc in ((t0-1,(1,1,1)),(t0,(1.12,1.12,0.7)),(t0+3,(0.96,0.96,1.08)),(t0+6,(1,1,1))):
+    for fr,sc in ((t0-1,(0.82,0.82,0.82)),(t0,(0.92,0.92,0.57)),(t0+3,(0.79,0.79,0.89)),(t0+6,(0.82,0.82,0.82))):
         e.scale=sc; e.keyframe_insert('scale',frame=fr)
     # hide before the drop (keep out of view): start high
     e.location=(tx,ty,h0+20); e.keyframe_insert('location',frame=1); e.location=(tx,ty,h0); e.keyframe_insert('location',frame=t0-26)
@@ -151,7 +171,7 @@ for i,e in enumerate(tiles):
 # ---------- C: 3D logo at x=60 ----------
 CX=60
 bpy.ops.object.empty_add(location=(CX,0,2.2)); L=bpy.context.active_object
-inkm=clay('inkm','#141413',0.12,1.0); off=dif('offw','#FAF9F6',0.25,0.8); cobm=clay('cobm','#3B6AF0',0.1,1.0)
+inkm=clay('inkm','#141413',0.12,1.0); off=dif('offw','#FAF9F6',0.25,0.8); cobm=clay('cobm','#1E40AF',0.1,1.0)
 tile=add('cube',inkm,L,size=1,location=(0,0,0),scale=(3.2,0.7,3.2)); bevel(tile,0.55,10)
 pts=[(15,46),(15,18),(28,35),(41,18),(41,46)]
 P3=[Vector(((x-32)/20.0,-0.42,(32-y)/20.0)) for x,y in pts]
@@ -196,8 +216,8 @@ key(cA,'location',1,(-7,-12,5.5)); key(tA,'location',1,(-3,-2,2.5))
 key(cA,'location',40,(-2,-12.5,6.0)); key(tA,'location',40,(0,0,1.4))
 key(cA,'location',105,(4.5,-11.5,6.4)); key(tA,'location',105,(0.5,0,1.2))
 cB,tB=mkcam('camB',30)
-key(cB,'location',106,(BX-0.8,-6.6,4.4)); key(tB,'location',106,(BX+0.4,0,0.3))
-key(cB,'location',205,(BX+0.8,-5.9,3.9)); key(tB,'location',205,(BX+0.4,0,0.2))
+key(cB,'location',106,(BX-0.8,-9.4,6.6)); key(tB,'location',106,(BX+0.2,0.1,0.2))
+key(cB,'location',205,(BX+0.8,-8.6,6.0)); key(tB,'location',205,(BX+0.2,0.1,0.1))
 cC,tC=mkcam('camC',45)
 key(cC,'location',206,(CX-1.5,-11,3.4)); key(tC,'location',206,(CX,0,2.3))
 key(cC,'location',F,(CX+0.6,-9.6,3.0)); key(tC,'location',F,(CX,0,2.2))

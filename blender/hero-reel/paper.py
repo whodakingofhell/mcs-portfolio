@@ -11,8 +11,8 @@ def dif(name,hexc,rough=0.7):
     m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value=lin(hexc); b.inputs['Roughness'].default_value=rough; return m
 desk=dif('desk','#1B1B1E',0.55); paperm=dif('paper','#F3F1EA',0.8)
-ink=dif('ink','#141413',0.5); cob=dif('cob','#3B6AF0',0.5); mut=dif('mut','#77756F',0.6)
-ech={c:dif('e'+c,h,0.5) for c,h in dict(c='#29B8E0',m='#E8459C',y='#F4C431').items()}
+ink=dif('ink','#141413',0.5); cob=dif('cob','#1E40AF',0.5); mut=dif('mut','#77756F',0.6)
+ech={c:dif('e'+c,h,0.5) for c,h in dict(c='#6B8AE0',m='#1E40AF',y='#C7D2FE').items()}
 
 # desk
 bpy.ops.mesh.primitive_plane_add(size=40,location=(0,0,0)); d=bpy.context.active_object; d.data.materials.append(desk)

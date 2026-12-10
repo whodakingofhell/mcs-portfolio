@@ -1,0 +1,114 @@
+name: render-reel
+# Free, GPU-less Blender render of the hero reel on CPU runners (free-3d-pipeline skill).
+# push: quick test stills only. workflow_dispatch mode=full: full 15 s reel, committed to this branch for a Vercel preview.
+on:
+  push:
+    branches: [claude/project-thread-wb6mxj]
+    paths: ['blender/**', '.github/workflows/render-reel.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: stills or full
+        default: stills
+permissions:
+  contents: write
+env:
+  RX: '1280'
+  RY: '720'
+  SAMPLES: '48'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      mode: ${{ steps.m.outputs.mode }}
+    steps:
+      - id: m
+        run: |
+          MODE="${{ github.event.inputs.mode || 'stills' }}"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = full ]; then
+            python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          jobs=[]
+          for a in range(1,136,27): jobs.append({"scene":"paper","fs":a,"fe":min(a+26,135)})
+          for a in range(1,316,27): jobs.append({"scene":"sky","fs":a,"fe":min(a+26,315)})
+          print("matrix="+json.dumps({"include":jobs}))
+          PY
+          else
+            echo 'matrix={"include":[{"scene":"sky","fs":0,"fe":0}]}' >> "$GITHUB_OUTPUT"
+          fi
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blender and assets
+        run: bash blender/setup.sh
+      - name: Render
+        run: |
+          if [ "${{ matrix.fs }}" = 0 ]; then
+            FR=60,150,196,280 blender -b --python /tmp/hr/sky.py -- still /tmp/hr/out/test 2>&1 | grep -E "Saved|Traceback|Error" || true
+            mkdir -p out && cp /tmp/hr/out/test_*.png out/
+          else
+            mkdir -p /tmp/hr/out/${{ matrix.scene }}
+            FS=${{ matrix.fs }} FE=${{ matrix.fe }} blender -b --python /tmp/hr/${{ matrix.scene }}.py -- anim /tmp/hr/out/${{ matrix.scene }}/ 2>&1 | grep -E "Saved|Traceback|Error" | tail -3 || true
+            mkdir -p out/${{ matrix.scene }} && cp /tmp/hr/out/${{ matrix.scene }}/*.png out/${{ matrix.scene }}/
+            n=$(ls out/${{ matrix.scene }} | wc -l); echo "frames: $n"; [ "$n" -eq $(( ${{ matrix.fe }} - ${{ matrix.fs }} + 1 )) ]
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.scene }}-${{ matrix.fs }}
+          path: out/
+          retention-days: 3
+  assemble:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          merge-multiple: true
+      - name: Test stills to the branch
+        if: needs.plan.outputs.mode != 'full'
+        run: |
+          pip install -q pillow numpy
+          mkdir -p /tmp/hr && cp blender/hero-reel/*.py /tmp/hr/
+          rm -rf render-preview && mkdir render-preview
+          python3 - <<'PY'
+          import sys, glob; sys.path.insert(0,'/tmp/hr'); from bgcomp import sky
+          from PIL import Image
+          for f in sorted(glob.glob('art/test_*.png')):
+              fg=Image.open(f).convert('RGBA'); bg=sky(*fg.size).convert('RGBA'); bg.alpha_composite(fg)
+              bg.convert('RGB').save('render-preview/'+f.split('/')[-1].replace('.png','.jpg'),quality=86)
+          PY
+      - name: Composite, encode, and put the reel in public/hero
+        if: needs.plan.outputs.mode == 'full'
+        run: |
+          bash blender/setup.sh
+          pip install -q pillow numpy
+          mkdir -p /tmp/hr/out && cp -r art/paper art/sky /tmp/hr/out/
+          ls /tmp/hr/out/paper | wc -l; ls /tmp/hr/out/sky | wc -l
+          blender -b --python /tmp/hr/sky.py -- proj /tmp/hr/out/proj.json 2>&1 | tail -2
+          cd /tmp/hr && python3 composite.py paper && python3 composite.py sky && cd -
+          ls /tmp/hr/out/final | wc -l
+          ffmpeg -v error -y -i public/hero/reel.mp4 -vn -c:a copy /tmp/voice.m4a
+          ffmpeg -v error -y -framerate 30 -i /tmp/hr/out/final/%04d.png -i /tmp/voice.m4a -map 0:v -map 1:a \
+            -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 96k -shortest public/hero/reel.mp4
+          ffmpeg -v error -y -framerate 30 -i /tmp/hr/out/final/%04d.png -i /tmp/voice.m4a -map 0:v -map 1:a \
+            -c:v libvpx-vp9 -crf 38 -b:v 0 -row-mt 1 -c:a libopus -b:a 64k -shortest public/hero/reel.webm
+          ffmpeg -v error -y -i /tmp/hr/out/final/0430.png -q:v 4 public/hero/reel-poster.jpg
+          rm -rf render-preview && mkdir render-preview
+          for f in 0060 0200 0300 0430; do ffmpeg -v error -y -i /tmp/hr/out/final/$f.png -q:v 4 render-preview/final_$f.jpg; done
+          ls -la public/hero
+      - name: Commit to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A render-preview public/hero
+          git commit -m "Render: hero reel (${{ needs.plan.outputs.mode }})" && git push || echo "nothing to commit"
