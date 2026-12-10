@@ -1,5 +1,8 @@
 import { Hero } from "@/components/hero/Hero";
+import { Statement } from "@/components/flash/Statement";
 import { WorkSection } from "@/components/work/WorkSection";
+import { FlyThrough } from "@/components/flash/FlyThrough";
+import { Services } from "@/components/flash/Services";
 import { AutomationBoost } from "@/components/ticker/AutomationBoost";
 import { AboutSection } from "@/components/about/AboutSection";
 import { DesignSection } from "@/components/design/DesignSection";
@@ -9,7 +12,10 @@ export default function HomePage() {
   return (
     <>
       <Hero />
+      <Statement />
       <WorkSection />
+      <FlyThrough />
+      <Services />
       <AutomationBoost />
       <AboutSection />
       <DesignSection />
