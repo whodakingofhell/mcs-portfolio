@@ -1,0 +1,36 @@
+{
+  "_about": "Verified facts only. Every site, resume and application copies from here. Change a fact here first, then the weekly run syncs it everywhere. Unknown = null, never a guess.",
+  "updated": "2026-12-10",
+  "person": {
+    "name": "Mark Chester R. Santos",
+    "short_name": "Mark Chester Santos",
+    "location": "Based in the Philippines",
+    "availability": "Open to remote and local roles",
+    "email": "chesrakzxc@gmail.com",
+    "github": "https://github.com/whodakingofhell",
+    "linkedin": "https://www.linkedin.com/in/whodakingofhell",
+    "target_roles": ["AI and workflow automation", "Full-stack development", "UI/UX and graphics design"]
+  },
+  "experience": [
+    { "company": "IBEX Global Philippines", "role": "Customer Service Representative, Tier 2 Escalations and Retention", "client": "Walmart", "dates": "Sep 2025 to Jun 2026" },
+    { "company": "IGT Solutions", "role": "Travel Associate", "client": "Atain, American Airlines", "dates": "Mar 2025 to Sep 2025" },
+    { "company": "Go Outsourcing LLC", "role": "Technical Supporter", "client": "Battlelog.co", "dates": "2024 to 2025", "note": "About 11 months. Exact months unknown. Not a current role." }
+  ],
+  "never_claim": [
+    "Any job title not listed in experience (for example Automation Specialist, Developer, Designer as an employed role)",
+    "Years-of-experience numbers",
+    "Client names, testimonials, logos or user counts that are not listed here",
+    "Customer service experience outside support or CS applications"
+  ],
+  "projects": {
+    "portfolio": { "name": "Portfolio", "repo": "whodakingofhell/mcs-portfolio", "live": "https://mcs-portfolio.vercel.app", "production_branch": "main", "vercel_project": "prj_N7WXIAcIGqwbpAiGabOPPWMZXEa4" },
+    "skyland": { "name": "Skyland Homes", "portfolio_title": "Philippine Skyland Real Estate Platform", "repo": "whodakingofhell/markchestersantosrealestateproj", "live": "https://philippine-skyland.vercel.app", "production_branch": "main", "status": "Portfolio demo. Real listings data, demo broker account. No real brokerage client.", "stack": ["Next.js", "TypeScript", "PostgreSQL (Neon)", "Prisma"] },
+    "playvault": { "name": "PlayVault", "repo": "whodakingofhell/playvault", "live": null, "preview": "https://playvault-seven.vercel.app", "status": "Mark's own pre-owned game disc shop in Metro Manila. Next.js rebuild not merged yet.", "brand_rules": "No PlayStation name, logo or chime. No publisher trailers or covers on the portfolio." },
+    "paios": { "name": "PAIOS", "repo": "whodakingofhell/PAIOS", "live": null, "status": "Personal AI agent ops system (Obsidian vault + Hermes agents). Public repo. Live Hermes config is off limits.", "numbers": { "cron_runs_2026_09_15_to_12_09": 601, "completed": 47, "skill_files": 364, "bugs_fixed_with_tests": 15, "pytest_tests": 85 } },
+    "appointment": { "name": "AI Appointment Assistant", "repo": null, "live": null, "status": "Next.js, TypeScript, Postgres. Alerts by Discord, email and in-app. No live URL until reworked." }
+  },
+  "hidden": {
+    "_about": "Real, but must not appear on public sites, resumes or applications.",
+    "items": ["Job-Locator / job application system", "Live URLs for the appointment app until reworked"]
+  }
+}

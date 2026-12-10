@@ -30,13 +30,12 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-pressed={theme === null ? undefined : dark}
-      aria-label="Dark mode"
       className="theme-toggle tap"
     >
       <span className="theme-toggle-track" aria-hidden="true">
         <span className="theme-toggle-thumb" />
       </span>
-      <span className="font-mono text-xs">{dark ? "Dark" : "Light"}</span>
+      <span className="font-mono text-xs">Dark<span className="sr-only"> mode</span></span>
     </button>
   );
 }
