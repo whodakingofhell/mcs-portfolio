@@ -75,17 +75,13 @@ export const gallery: GalleryItem[] = [
     caption: "Motion study, 3D render made for this site",
   },
   {
-    slug: "booking-flow",
-    title: "Booking flow in 3D",
-    kind: "Motion study",
+    slug: "busywork",
+    title: "Busywork, piled up",
+    kind: "Brand graphics",
     tools: ["Blender", "Python"],
-    clip: {
-      mp4: "/work/ai-appointment-assistant/booking-flow-4x3.mp4",
-      webm: "/work/ai-appointment-assistant/booking-flow-4x3.webm",
-      poster: "/work/ai-appointment-assistant/booking-flow-4x3-poster.webp",
-    },
-    label: "3D render: a cobalt token hops through Intake, Check, UTC, Save and Alert blocks, then splits to Chat, Email and In-app tiles",
-    caption: "My AI Appointment Assistant flow, 3D render made for this site",
+    image: "busywork",
+    label: "3D render: a heap of glossy black, cobalt and ivory tokens labelled with workflow steps like Intake, Triage, Book, Alert and Reply",
+    caption: "3D render made for this site in Blender. The tokens are the steps I automate.",
   },
   {
     slug: "mascot",

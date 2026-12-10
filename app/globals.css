@@ -1288,3 +1288,26 @@ body { overflow-x: clip; }
   text-transform: uppercase;
   color: var(--color-ink);
 }
+
+/* Render band: full-width Blender stills under the hero (pinned wipe on desktop, stacked elsewhere) */
+.render-band { position: relative; background: #101012; }
+.render-band-pin { position: relative; display: grid; }
+.render-band-frame { position: relative; margin: 0; overflow: hidden; }
+.render-band-frame img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; will-change: transform; }
+.render-band-cap { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(1rem, 3vw, 2.5rem); display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.2rem; color: #FAF9F6; }
+.render-band-n { display: inline-grid; place-items: center; min-width: 2.4rem; height: 2.4rem; border: 1px solid rgb(250 249 246 / .35); border-radius: 999px; font-family: var(--font-mono); font-size: .75rem; }
+.render-band-open { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: rgb(250 249 246 / .12); font-size: .875rem; transition: background-color var(--duration-fast) var(--ease-out); }
+.render-band-open:hover { background: rgb(250 249 246 / .22); }
+.render-band-open:focus-visible { outline: 2px solid #7B9CFF; outline-offset: 3px; }
+@media (min-width: 64rem) and (min-height: 40rem) and (prefers-reduced-motion: no-preference) {
+  .render-band-pin { height: 100svh; }
+  .render-band-frame { position: absolute; inset: 0; }
+  .render-band-frame img { height: 100%; aspect-ratio: auto; }
+}
+@media (max-width: 47.99rem) {
+  .render-band-cap { position: static; padding: 1rem var(--gutter) 1.5rem; }
+  .render-band-open { margin-left: 0; }
+}
+.render-band-frame::after { content: ""; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(to top, rgb(10 10 12 / .72), rgb(10 10 12 / 0)); pointer-events: none; }
+.render-band-cap { z-index: 1; }
+@media (max-width: 47.99rem) { .render-band-frame::after { display: none; } .render-band-cap { background: #101012; } }

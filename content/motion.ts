@@ -67,19 +67,9 @@ export const motionReels: MotionReel[] = [
     poster: "/motion/showreel-poster.jpg",
     title: "Showreel: four projects in 3D",
     summary:
-      "A 30-second cut of the four projects, each as a small ceramic object I modelled and lit myself, with big type and an original track. It's the same set of loops you see on the home page.",
+      "A 30-second cut of the four projects, each as a small ceramic object I modelled and lit myself, with big type and an original track. It cuts together the 3D pieces made for the four projects.",
     tools: ["Blender", "Cycles", "Python", "FFmpeg"],
     audio: true,
     label: "3D render made for this site. Original music.",
-  },
-  {
-    src: "/motion/playvault-case-render.mp4",
-    webm: "/motion/playvault-case-render.webm",
-    poster: "/motion/playvault-case-render-poster.webp",
-    title: "Game case opening",
-    summary:
-      "A five-second loop for PlayVault, my game store rework: the case opens, the disc lifts out and spins, then everything closes. I modelled, lit and animated it myself. No covers or console branding.",
-    tools: ["Blender", "Cycles", "Python", "FFmpeg"],
-    label: "3D render I made for this site",
   },
 ];

@@ -19,7 +19,7 @@ export function DesignSection() {
             See all design work
           </Link>
         </div>
-        <GalleryGrid limit={3} />
+        <GalleryGrid part="home" />
       </div>
     </section>
   );
