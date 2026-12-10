@@ -1,0 +1,31 @@
+name: assemble-reel
+# Re-assemble the hero reel from an earlier render-reel run's frame artifacts (no re-render).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: render-reel run id with frames-* artifacts
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          pattern: frames-*
+          merge-multiple: true
+          run-id: ${{ github.event.inputs.run_id }}
+          github-token: ${{ github.token }}
+      - run: bash blender/assemble.sh
+      - name: Commit to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A render-preview public/hero
+          git commit -m "Render: hero reel (assembled from run ${{ github.event.inputs.run_id }})"
+          git pull --rebase origin "${GITHUB_REF_NAME}" && git push

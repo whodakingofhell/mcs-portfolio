@@ -90,26 +90,11 @@ jobs:
           PY
       - name: Composite, encode, and put the reel in public/hero
         if: needs.plan.outputs.mode == 'full'
-        run: |
-          bash blender/setup.sh
-          pip install -q pillow numpy
-          mkdir -p /tmp/hr/out && cp -r art/paper art/sky /tmp/hr/out/
-          ls /tmp/hr/out/paper | wc -l; ls /tmp/hr/out/sky | wc -l
-          blender -b --python /tmp/hr/sky.py -- proj /tmp/hr/out/proj.json 2>&1 | tail -2
-          cd /tmp/hr && python3 composite.py paper && python3 composite.py sky && cd -
-          ls /tmp/hr/out/final | wc -l
-          ffmpeg -v error -y -i public/hero/reel.mp4 -vn -c:a copy /tmp/voice.m4a
-          ffmpeg -v error -y -framerate 30 -i /tmp/hr/out/final/%04d.png -i /tmp/voice.m4a -map 0:v -map 1:a \
-            -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 96k -shortest public/hero/reel.mp4
-          ffmpeg -v error -y -framerate 30 -i /tmp/hr/out/final/%04d.png -i /tmp/voice.m4a -map 0:v -map 1:a \
-            -c:v libvpx-vp9 -crf 38 -b:v 0 -row-mt 1 -c:a libopus -b:a 64k -shortest public/hero/reel.webm
-          ffmpeg -v error -y -i /tmp/hr/out/final/0430.png -q:v 4 public/hero/reel-poster.jpg
-          rm -rf render-preview && mkdir render-preview
-          for f in 0060 0200 0300 0430; do ffmpeg -v error -y -i /tmp/hr/out/final/$f.png -q:v 4 render-preview/final_$f.jpg; done
-          ls -la public/hero
+        run: bash blender/assemble.sh
       - name: Commit to this branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add -A render-preview public/hero
-          git commit -m "Render: hero reel (${{ needs.plan.outputs.mode }})" && git push || echo "nothing to commit"
+          git commit -m "Render: hero reel (${{ needs.plan.outputs.mode }})" || exit 0
+          git pull --rebase origin "${GITHUB_REF_NAME}" && git push
