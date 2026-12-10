@@ -13,6 +13,7 @@ export function HeroReel() {
   const video = useRef<HTMLVideoElement>(null);
   const [still, setStill] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [sound, setSound] = useState(false);
 
   useEffect(() => {
     setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -35,6 +36,14 @@ export function HeroReel() {
     if (paused) v.play().catch(() => {});
     else v.pause();
     setPaused(!paused);
+  }
+
+  function toggleSound() {
+    const v = video.current;
+    if (!v) return;
+    v.muted = sound;
+    if (!sound) v.play().catch(() => {});
+    setSound(!sound);
   }
 
   const media = "block aspect-video h-auto w-full object-cover";
@@ -63,11 +72,16 @@ export function HeroReel() {
         )}
       </div>
       <figcaption className="flex items-center justify-between gap-4">
-        <span className="font-mono text-xs text-ink-muted">3D reel made in Blender for this site</span>
+        <span className="font-mono text-xs text-ink-muted">3D reel made in Blender. AI voice (Kokoro)</span>
         {!still && (
-          <button type="button" onClick={toggle} className="text-link tap text-sm" aria-pressed={paused}>
-            {paused ? "Play" : "Pause"}
-          </button>
+          <span className="flex items-center gap-4">
+            <button type="button" onClick={toggleSound} className="text-link tap whitespace-nowrap text-sm" aria-pressed={sound}>
+              {sound ? "Sound off" : "Sound on"}
+            </button>
+            <button type="button" onClick={toggle} className="text-link tap text-sm" aria-pressed={paused}>
+              {paused ? "Play" : "Pause"}
+            </button>
+          </span>
         )}
       </figcaption>
     </figure>
