@@ -1010,7 +1010,8 @@ html[data-theme="dark"] {
     gap: 2.5rem;
     animation: boost-tape 48s linear infinite;
   }
-  .boost-tape--rev { animation-direction: reverse; animation-duration: 60s; opacity: 0.6; }
+  /* 0.85 keeps the muted label above 4.5:1 on the light and dark backgrounds. */
+  .boost-tape--rev { animation-direction: reverse; animation-duration: 60s; opacity: 0.85; }
   .boost-tick {
     display: inline-flex;
     align-items: center;
