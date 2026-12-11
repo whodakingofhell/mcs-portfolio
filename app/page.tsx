@@ -9,6 +9,7 @@ import { AutomationBoost } from "@/components/ticker/AutomationBoost";
 import { AboutSection } from "@/components/about/AboutSection";
 import { DesignSection } from "@/components/design/DesignSection";
 import { ContactSection } from "@/components/contact/ContactSection";
+import { StageSection } from "@/components/stage/StageSection";
 
 export default function HomePage() {
   return (
@@ -17,6 +18,7 @@ export default function HomePage() {
         <Hero />
       </Backdrop>
       <Statement />
+      <StageSection />
       <WorkSection />
       <FlyThrough />
       <Services />
