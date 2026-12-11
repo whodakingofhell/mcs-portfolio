@@ -1297,6 +1297,7 @@ body { overflow-x: clip; }
 .bground-sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; background: #101012; }
 html[data-theme="light"] .bground-sticky { background: #F2F0EA; }
 .bground-scene { position: absolute; inset: 0; will-change: transform; }
+.bground-parallax { position: absolute; inset: -24px; will-change: transform; }
 .bground-scene img, .bground-scene video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
 .bground-scene img.only-dark { display: block; }
 html[data-theme="light"] .bground-scene img.only-dark { display: none; }

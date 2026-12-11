@@ -59,6 +59,16 @@ export function Backdrop({ children }: { children: React.ReactNode }) {
         .to(caps[0], { autoAlpha: 0, y: -16, duration: 0.15 }, 0.4)
         .to(caps[1], { autoAlpha: 1, y: 0, duration: 0.15 }, 0.75);
     });
+    // Slow depth parallax: the scene drifts a few pixels against the pointer (fine pointers only).
+    mm.add(`${MOTION_OK} and ${DESKTOP} and (pointer: fine)`, () => {
+      const layer = el.querySelector<HTMLElement>("[data-parallax]");
+      if (!layer) return;
+      const mx = gsap.quickTo(layer, "x", { duration: 1.2, ease: "power3.out" });
+      const my = gsap.quickTo(layer, "y", { duration: 1.2, ease: "power3.out" });
+      const move = (e: PointerEvent) => { mx((e.clientX / innerWidth - 0.5) * -24); my((e.clientY / innerHeight - 0.5) * -14); };
+      window.addEventListener("pointermove", move, { passive: true });
+      return () => window.removeEventListener("pointermove", move);
+    });
     const t = window.setTimeout(() => ScrollTrigger.refresh(), 400);
     return () => { window.clearTimeout(t); mm.revert(); };
   }, []);
@@ -69,6 +79,7 @@ export function Backdrop({ children }: { children: React.ReactNode }) {
       <div className="bground-layer" aria-hidden="true">
         <div className="bground-sticky">
         <div data-scene className="bground-scene">
+          <div data-parallax className="bground-parallax">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/3d/${SCENE.themed}-dark.jpg`} alt="" className="only-dark" fetchPriority="high" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -79,6 +90,7 @@ export function Backdrop({ children }: { children: React.ReactNode }) {
               <source src={`${base}.mp4`} type="video/mp4" />
             </video>
           )}
+          </div>
         </div>
         <div className="bground-phone">
           {Array.from({ length: STRIPS }, (_, i) => (
