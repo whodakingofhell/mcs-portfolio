@@ -9,6 +9,7 @@ import { themeBootScript } from "@/components/layout/ThemeToggle";
 import { Analytics } from "@vercel/analytics/next";
 import { StairWipe } from "@/components/studio/StairWipe";
 import { Shortcuts } from "@/components/studio/Shortcuts";
+import { ChromeGate } from "@/components/layout/ChromeGate";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -32,9 +33,8 @@ export const metadata: Metadata = {
   description: site.description,
   authors: [{ name: site.name }],
   alternates: { canonical: "/" },
-  verification: process.env.NEXT_PUBLIC_GSC_VERIFICATION
-    ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION }
-    : undefined,
+  // Search Console (URL-prefix property https://mcs-portfolio.vercel.app/). The token is public by design.
+  verification: { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION ?? "YcaeUuoo-kEFDwEuasEwqpO5Ihl06qTV3i_UCVUo3NI" },
   twitter: { card: "summary_large_image", title: site.name, description: site.description },
   openGraph: {
     type: "website",
@@ -84,13 +84,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <Intro />
-        <StairWipe />
-        <Shortcuts />
+        <ChromeGate>
+          <Intro />
+          <StairWipe />
+          <Shortcuts />
+        </ChromeGate>
         <LensProvider>
-          <SiteHeader />
+          <ChromeGate>
+            <SiteHeader />
+          </ChromeGate>
           <main id="main">{children}</main>
-          <SiteFooter />
+          <ChromeGate>
+            <SiteFooter />
+          </ChromeGate>
         </LensProvider>
         <Analytics />
       </body>
