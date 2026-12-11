@@ -46,21 +46,23 @@ def ease_keys(obj, path, a, b):
             for k in fc.keyframe_points:
                 k.interpolation = 'SINE'; k.easing = 'EASE_IN_OUT'
 
-wall_c, floor_c = ('#121214', '#0E0E10') if dark else ('#F2F0EA', '#E9E6DE')
+wall_c, floor_c = ('#121214', '#0E0E10') if dark else ('#D9D5CB', '#CFCABE')
 w.node_tree.nodes['Background'].inputs[0].default_value = lin('#101012' if dark else '#F6F4EF')
-w.node_tree.nodes['Background'].inputs[1].default_value = 0.25 if dark else 0.7
+w.node_tree.nodes['Background'].inputs[1].default_value = 0.25 if dark else 0.45
+if not dark:
+    s.view_settings.exposure = -0.45; s.view_settings.look = 'AgX - Medium High Contrast'
 ink = principled('wall', wall_c, 0.55)
 flo = principled('floor', floor_c, 0.35, 0.0, 0.3)
 cobalt = principled('cobalt', '#1E40AF', 0.12, 0.0, 1.0)
 chrome = principled('chrome', '#7B9CFF' if dark else '#AFC2FF', 0.08, 1.0)
-ivory = principled('ivory', '#EDE8DD', 0.35, 0.0, 0.6)
-stone = principled('stone', '#26262A' if dark else '#D9D4C8', 0.6)
+ivory = principled('ivory', '#EDE8DD' if dark else '#FAF8F3', 0.35, 0.0, 0.6)
+stone = principled('stone', '#26262A' if dark else '#B9B2A3', 0.6)
 glass = principled('glass', '#9DB4FF', 0.03, 0.0, 0.0, 1.0, 1.5)
 
 add('plane', flo, size=60, location=(0, 0, 0))
 wall = add('plane', ink, size=60, location=(0, 7, 12)); wall.rotation_euler = (math.radians(90), 0, 0)
 # a tall arch niche in the wall behind the mark
-nm = principled('niche', '#18181C' if dark else '#E8E4DA', 0.6)
+nm = principled('niche', '#18181C' if dark else '#CEC8BB', 0.6)
 bpy.ops.mesh.primitive_cylinder_add(radius=2.6, depth=0.2, location=(0, 6.56, 5.2), vertices=96, rotation=(math.radians(90), 0, 0))
 niche = bpy.context.active_object; niche.data.materials.append(nm)
 nb = add('cube', nm, size=1, location=(0, 6.5, 2.6)); nb.scale = (5.2, 0.2, 5.2)
@@ -94,9 +96,9 @@ ease_keys(f2, 'location', (-2.2, 0.8, 3.9), (-2.0, 0.9, 3.4))
 pill = add('uv_sphere', cobalt, radius=0.42, location=(3.6, 2.6, 4.6), segments=64, ring_count=32); pill.scale = (1, 1, 1.8)
 ease_keys(pill, 'rotation_euler', (0.3, 0.5, 0), (-0.2, 0.9, 0.4))
 
-area((-5, -6, 7), (math.radians(55), 0, math.radians(-40)), 9, 1400 if dark else 1100, '#FFF3E6')
+area((-5, -6, 7), (math.radians(55), 0, math.radians(-40)), 9, 1400 if dark else 1350, '#FFF3E6')
 area((6, -3, 4), (math.radians(70), 0, math.radians(60)), 6, 700, '#7B9CFF')
-area((0, 4, 9), (math.radians(-30), 0, 0), 10, 650 if dark else 950, '#FFFFFF')
+area((0, 4, 9), (math.radians(-30), 0, 0), 10, 650 if dark else 600, '#FFFFFF')
 sweep = area((-6, -4, 3.5), (math.radians(80), 0, math.radians(-60)), 1.2, 450, '#DCE4FB')
 ease_keys(sweep, 'location', (-6, -4, 3.5), (6, -4, 3.5))
 ease_keys(sweep, 'rotation_euler', (math.radians(80), 0, math.radians(-60)), (math.radians(80), 0, math.radians(60)))
