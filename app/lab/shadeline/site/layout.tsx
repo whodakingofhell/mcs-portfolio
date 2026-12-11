@@ -30,7 +30,7 @@ export default function ShadelineLayout({ children }: { children: React.ReactNod
         <Link href="/lab/shadeline">How it was built →</Link>
       </p>
       <header className="sl-nav sl-wrap">
-        <Link href="/lab/shadeline/site" aria-label="Shadeline Air Co. home">
+        <Link href="/lab/shadeline/site">
           <Logo />
         </Link>
         <nav aria-label="Shadeline">
