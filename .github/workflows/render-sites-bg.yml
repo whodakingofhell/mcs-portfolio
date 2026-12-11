@@ -57,7 +57,7 @@ jobs:
       - name: Render ${{ matrix.site }} ${{ matrix.theme }} ${{ matrix.fs }}
         run: |
           mkdir -p out/${{ matrix.theme }}
-          FS=${{ matrix.fs }} FE=$(( ${{ matrix.fs }} + 29 )) blender -b --python blender/bground/sites.py -- ${{ matrix.site }} ${{ matrix.theme }} "$PWD/out/${{ matrix.theme }}" 2>&1 | grep -E "Saved|Traceback|Error" | tail -3 || true
+          FS=${{ matrix.fs }} FE=$(( ${{ matrix.fs }} + 29 )) blender -b --python blender/sites/sites.py -- ${{ matrix.site }} ${{ matrix.theme }} "$PWD/out/${{ matrix.theme }}" 2>&1 | grep -E "Saved|Traceback|Error" | tail -3 || true
           n=$(ls out/${{ matrix.theme }}/f*.jpg | wc -l); echo "frames: $n"; [ "$n" -eq 30 ]
       - uses: actions/upload-artifact@v4
         with: { name: 'st-${{ matrix.site }}-${{ matrix.theme }}-${{ matrix.fs }}', path: out/, retention-days: 3 }
