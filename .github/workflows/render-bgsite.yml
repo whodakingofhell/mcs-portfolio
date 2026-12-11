@@ -40,7 +40,7 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        theme: [dark, light]
+        theme: [light]
         fs: [1, 31, 61, 91, 121, 151, 181, 211, 241, 271]
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +65,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        theme: [dark, light]
+        theme: [light]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -54,8 +54,8 @@ def smooth(o):
 
 # palette (BGround tokens)
 alab = '#F7F4EE'; linen = '#EFEAE0'; terra = '#B85D3B'; espresso = '#1F1B18'; sage = '#4A6B5D'; amber = '#C68B3C'
-sweep_c = '#211C19' if dark else '#E9E2D6'
-floor_c = '#1A1613' if dark else '#E2DBD0'
+sweep_c = '#211C19' if dark else '#B9C8BC'  # light: the 'Soft Sage' backdrop preset, so the white cup reads
+floor_c = '#1A1613' if dark else '#AEBDB1'
 
 # clean studio sweep: floor curving up into the back wall
 add('plane', mat('floor', floor_c, 0.5), size=80, location=(0, 0, 0))
