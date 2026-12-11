@@ -1,0 +1,91 @@
+name: render-sites-bg
+# Free CPU render of the Skyland and PlayVault 3D backgrounds (sites.py, 300 frames at 60 fps). PlayVault has no dark theme.
+# Frames are packed into a near-lossless mp4 per theme and committed to this branch for hand-off.
+on:
+  push:
+    branches: [claude/bground-render-17969631459014]
+    paths: ['.github/workflows/render-sites-bg.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  RX: '1920'
+  RY: '1080'
+  SAMPLES: '32'
+jobs:
+  blender:
+    runs-on: ubuntu-latest
+    outputs:
+      file: ${{ steps.f.outputs.file }}
+    steps:
+      - id: f
+        run: |
+          for i in 1 2 3 4 5; do
+            FILE=$(curl -sf https://download.blender.org/release/Blender4.5/ | grep -o 'blender-4\.5\.[0-9]*-linux-x64\.tar\.xz' | sort -uV | tail -1) && [ -n "$FILE" ] && break; sleep 20
+          done
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+      - id: c
+        uses: actions/cache/restore@v4
+        with: { path: bl.tar.xz, key: '${{ steps.f.outputs.file }}' }
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: curl -sfL --retry 5 "https://download.blender.org/release/Blender4.5/${{ steps.f.outputs.file }}" -o bl.tar.xz
+      - if: steps.c.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: bl.tar.xz, key: '${{ steps.f.outputs.file }}' }
+  render:
+    needs: blender
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        site: [skyland, playvault]
+        theme: [dark, light]
+        fs: [1, 31, 61, 91, 121, 151, 181, 211, 241, 271]
+        exclude:
+          - { site: playvault, theme: dark }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: bl.tar.xz, key: '${{ needs.blender.outputs.file }}', fail-on-cache-miss: true }
+      - name: Install
+        run: |
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libxrender1 libxfixes3 libegl1 >/dev/null && break; sleep 15; done
+          mkdir -p "$HOME/bl" && tar -xJf bl.tar.xz -C "$HOME/bl" && sudo ln -sf "$HOME"/bl/blender-*/blender /usr/local/bin/blender
+          sudo mkdir -p /mnt/project-files/3d/hero-reel && sudo cp blender/hero-reel/common.py /mnt/project-files/3d/hero-reel/
+      - name: Render ${{ matrix.site }} ${{ matrix.theme }} ${{ matrix.fs }}
+        run: |
+          mkdir -p out/${{ matrix.theme }}
+          FS=${{ matrix.fs }} FE=$(( ${{ matrix.fs }} + 29 )) blender -b --python blender/bground/sites.py -- ${{ matrix.site }} ${{ matrix.theme }} "$PWD/out/${{ matrix.theme }}" 2>&1 | grep -E "Saved|Traceback|Error" | tail -3 || true
+          n=$(ls out/${{ matrix.theme }}/f*.jpg | wc -l); echo "frames: $n"; [ "$n" -eq 30 ]
+      - uses: actions/upload-artifact@v4
+        with: { name: 'st-${{ matrix.site }}-${{ matrix.theme }}-${{ matrix.fs }}', path: out/, retention-days: 3 }
+  pack:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [skyland, playvault]
+        theme: [dark, light]
+        exclude:
+          - { site: playvault, theme: dark }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: art, pattern: 'st-${{ matrix.site }}-${{ matrix.theme }}-*', merge-multiple: true }
+      - name: Pack frames into a near-lossless mp4
+        run: |
+          n=$(ls art/${{ matrix.theme }}/f*.jpg | wc -l); echo "frames: $n"; [ "$n" -eq 300 ]
+          sudo apt-get install -y -qq ffmpeg >/dev/null || true
+          mkdir -p bground-out
+          ffmpeg -v error -y -framerate 60 -start_number 1 -i art/${{ matrix.theme }}/f%04d.jpg -c:v libx264 -preset slow -crf 12 -pix_fmt yuv420p bground-out/${{ matrix.site }}-${{ matrix.theme }}-frames.mp4
+          ls -la bground-out
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add bground-out && git commit -m "site bg frames: ${{ matrix.site }} ${{ matrix.theme }}"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push && break; sleep 10; done
