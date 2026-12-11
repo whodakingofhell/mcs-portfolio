@@ -11,7 +11,7 @@ export function SiteHeader() {
           <svg aria-hidden="true" viewBox="0 0 64 64" className="h-6 w-6 shrink-0">
             <rect width="64" height="64" rx="12" className="fill-ink" />
             <path d="M15 46V18l13 17 13-17v28" fill="none" className="stroke-bg" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="51" cy="44" r="4.5" fill="#3B6AF0" />
+            <circle cx="51" cy="44" r="4.5" fill="#4369D9" />
           </svg>
           <span className="logo-type">{site.shortName}</span>
           <span className="logo-caret" aria-hidden="true" />
