@@ -7,6 +7,8 @@ import { LensProvider } from "@/components/lens/LensProvider";
 import { Intro, introBootScript } from "@/components/intro/Intro";
 import { themeBootScript } from "@/components/layout/ThemeToggle";
 import { Analytics } from "@vercel/analytics/next";
+import { StairWipe } from "@/components/studio/StairWipe";
+import { Shortcuts } from "@/components/studio/Shortcuts";
 import { ChromeGate } from "@/components/layout/ChromeGate";
 import "./globals.css";
 
@@ -45,8 +47,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF9F6" },
-    { media: "(prefers-color-scheme: dark)", color: "#121211" },
+    { media: "(prefers-color-scheme: light)", color: "#FAF6F1" },
+    { media: "(prefers-color-scheme: dark)", color: "#120F0A" },
   ],
   colorScheme: "light dark",
 };
@@ -84,6 +86,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <ChromeGate>
           <Intro />
+          <StairWipe />
+          <Shortcuts />
         </ChromeGate>
         <LensProvider>
           <ChromeGate>

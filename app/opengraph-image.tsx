@@ -16,15 +16,15 @@ export default function OgImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "#FAF9F6",
-          color: "#141413",
-          borderBottom: "12px solid #1E40AF",
+          background: "#FAF6F1",
+          color: "#1C1915",
+          borderBottom: "12px solid #183898",
         }}
       >
-        <div style={{ fontSize: 28, color: "#575550", fontFamily: "monospace" }}>{site.availability}</div>
+        <div style={{ fontSize: 28, color: "#5F5A54", fontFamily: "monospace" }}>{site.availability}</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2 }}>{site.name}</div>
-          <div style={{ fontSize: 36, color: "#575550" }}>Automation & AI. Full-stack apps. UI/UX and graphics.</div>
+          <div style={{ fontSize: 36, color: "#5F5A54" }}>Automation & AI. Full-stack apps. UI/UX and graphics.</div>
         </div>
       </div>
     ),

@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...concepts.filter((c) => c.status === "live").map((c) => ({ url: `${site.url}/lab/${c.slug}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${site.url}/motion`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     ...MEDIA.map((m) => ({ url: `${site.url}/watch/${m.slug}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.4 })),
+    { url: `${site.url}/watch/live-stage`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.4 },
     ...projects.map((p) => ({
       url: `${site.url}/work/${p.slug}`,
       lastModified: now,
