@@ -71,6 +71,20 @@ export const concepts: Concept[] = [
     skills: ["Lighthouse", "axe", "Refactoring"],
     status: "next",
   },
+  {
+    slug: "sari-sari-rush",
+    number: "06",
+    title: "Sari-Sari Rush: a 30-second corner-store shift",
+    brand: "Sari-Sari Rush (original game)",
+    kind: "Playable ad + game hub",
+    summary:
+      "Serve your suki before the jeepney leaves. A pixel-art tap game built as an HTML5 playable ad, inside a hub that keeps your shifts on your device and installs like an app.",
+    skills: ["TypeScript", "Canvas pixel art", "Web Audio", "PWA (offline)", "Figma components"],
+    status: "live",
+    demo: "/play/sari-sari-rush/index.html",
+    figma: "https://www.figma.com/design/gYONsdAtwyX2CkBVowJ1Vn",
+    cover: "/lab/sari-sari-rush/play.webp",
+  },
 ];
 
 export const getConcept = (slug: string) => concepts.find((c) => c.slug === slug);
