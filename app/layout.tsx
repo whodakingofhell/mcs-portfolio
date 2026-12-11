@@ -7,6 +7,7 @@ import { LensProvider } from "@/components/lens/LensProvider";
 import { Intro, introBootScript } from "@/components/intro/Intro";
 import { themeBootScript } from "@/components/layout/ThemeToggle";
 import { Analytics } from "@vercel/analytics/next";
+import { ChromeGate } from "@/components/layout/ChromeGate";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -81,11 +82,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <Intro />
+        <ChromeGate>
+          <Intro />
+        </ChromeGate>
         <LensProvider>
-          <SiteHeader />
+          <ChromeGate>
+            <SiteHeader />
+          </ChromeGate>
           <main id="main">{children}</main>
-          <SiteFooter />
+          <ChromeGate>
+            <SiteFooter />
+          </ChromeGate>
         </LensProvider>
         <Analytics />
       </body>
