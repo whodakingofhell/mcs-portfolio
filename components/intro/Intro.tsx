@@ -53,4 +53,4 @@ export function Intro() {
 }
 
 /** Inline, runs before paint. Kept tiny and dependency-free. */
-export const introBootScript = `try{var d=document.documentElement;if(!sessionStorage.getItem("intro-seen")&&!navigator.webdriver){d.dataset.intro="play";sessionStorage.setItem("intro-seen","1")}}catch(e){}`;
+export const introBootScript = `try{var d=document.documentElement;if(!sessionStorage.getItem("intro-seen")&&!navigator.webdriver&&!/^\\/lab\\/[^\\/]+\\/site(\\/|$)/.test(location.pathname)){d.dataset.intro="play";sessionStorage.setItem("intro-seen","1")}}catch(e){}`;
