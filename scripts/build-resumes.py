@@ -36,6 +36,8 @@ P = {
  "site": ("This portfolio", "Next.js, TypeScript, Tailwind CSS, Vercel", None,
    "Designed and built by me: a role switcher, case-study pages, a contact form with a mail fallback, security headers, and a CI gate that blocks banned words and false claims before anything deploys."),
 }
+CERTS = [("Security Awareness Training", "ISC2 via Coursera", "Aug 2023"),
+         ("Python Programming: A Concise Introduction", "Wesleyan University via Coursera", "Apr 2023")]
 TOOLS_AI = "Claude, Claude Code, ChatGPT, Grok, Perplexity, Google AI Studio, Google Flow, Hermes Agent"
 V = {
  "automation": dict(title="Automation and AI Workflow Builder",
@@ -97,8 +99,9 @@ for key, v in V.items():
     h += [f"<tr><td class=k>{e(k)}</td><td>{e(s)}</td></tr>" for k, s in v["skills"]] + ["</table>"]
     body = [projects(v), experience(v, False)] if v["projects_first"] else [experience(v, True), projects(v)]
     h += body
-    h.append("<h2>Education</h2><div class=item><div class=row><span class=it>BS Information Technology, South Mansfield College</span><span class=mono>2017 to 2023</span></div>"
-             "<div>Coursera: Security Awareness Training (ISC2, 2023); Python Programming: A Concise Introduction (Wesleyan University, 2023)</div></div></body></html>")
+    h.append("<h2>Certifications</h2>")
+    h += [f"<div class=row><span><span class=it>{e(n)}</span>, {e(o)}</span><span class=mono>{e(d)}</span></div>" for n, o, d in CERTS]
+    h.append("<h2>Education</h2><div class=item><div class=row><span class=it>BS Information Technology, South Mansfield College</span><span class=mono>2017 to 2023</span></div></div></body></html>")
     hp = os.path.join(tmp, f"{key}.html"); open(hp, "w").write("".join(h))
     pdf = os.path.join(OUT, f"mark-chester-santos-resume-{key}.pdf")
     subprocess.run(["google-chrome", "--headless=new", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={pdf}", f"file://{hp}"], capture_output=True)
