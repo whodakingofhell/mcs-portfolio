@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sari-Sari Rush</title>
+<meta name="claude:search" content="A dark game hub for the pixel-art tap game Sari-Sari Rush. Glowing orb centerpiece with the daily route countdown, glass cards with your own shift stats, a shift history, game modes and cosmetic store upgrades earned by playing. Tabs slide with a spring, cards tilt on hover, and particles drift in the background. Opens the game in a frame.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05070E">
+<meta name="description" content="Run a Filipino corner store for one 30-second shift. A free pixel-art tap game you can install and play offline.">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+/*
+VOICE: night market arcade, calm and premium, the game's lobby after dark.
+IDEA: a glowing jar of fireflies on the sari-sari counter: the orb holds today's route.
+PICTURE: floating bioluminescent orb with orbit rings, glass cards suspended around it.
+COLOUR and TYPE: obsidian #05070E, cyan #00F5D4 lead, violet #9B5DE5 support, magenta #F15BB5 accent. Sora, JetBrains Mono for numbers, Pixelify Sans for the game's name.
+LAYOUT: left rail with spring indicator, orb plus stats first screen, bottom tab bar under 760px.
+*/
+:root{--void:#05070E;--cyan:#00F5D4;--violet:#9B5DE5;--mag:#F15BB5;--ink:#EAF2FF;--muted:#93A0B8;--glass:rgba(16,22,40,.46);--ease:cubic-bezier(.22,1,.36,1);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--void);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:12px}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.waves{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.waves i{position:absolute;left:58%;top:42%;width:60vmax;height:60vmax;margin:-30vmax;border-radius:50%;border:1px solid rgba(0,245,212,.18);animation:wave 9s var(--ease) infinite;opacity:0}
+.waves i:nth-child(2){animation-delay:3s;border-color:rgba(155,93,229,.18)}.waves i:nth-child(3){animation-delay:6s;border-color:rgba(241,91,181,.14)}
+@keyframes wave{0%{transform:scale(.15);opacity:.9}100%{transform:scale(1.3);opacity:0}}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+/* rail */
+.rail{position:sticky;top:0;height:100vh;padding:28px 18px;display:flex;flex-direction:column;gap:28px;border-right:1px solid rgba(155,93,229,.14)}
+.brand{font:700 22px/1.05 "Pixelify Sans",monospace;letter-spacing:.5px;color:#fff;text-shadow:0 0 18px rgba(241,91,181,.55)}
+.brand span{display:block;color:var(--cyan);text-shadow:0 0 18px rgba(0,245,212,.6)}
+.tabs{position:relative;display:flex;flex-direction:column;gap:6px}
+.tab{position:relative;z-index:2;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border:0;background:none;border-radius:14px;cursor:pointer;color:var(--muted);text-align:left;transition:color .3s var(--ease)}
+.tab svg{width:18px;height:18px;flex:none}
+.tab[aria-selected=true]{color:#fff}
+.ind,.trail{position:absolute;left:0;top:0;border-radius:14px;pointer-events:none;z-index:1}
+.ind{background:linear-gradient(120deg,rgba(0,245,212,.16),rgba(155,93,229,.18));box-shadow:inset 0 0 0 1px rgba(0,245,212,.35),0 0 24px rgba(0,245,212,.25)}
+.trail{background:rgba(0,245,212,.10);filter:blur(6px)}
+.wallet{margin-top:auto;padding:14px;border-radius:16px;background:var(--glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:inset 0 0 0 1px rgba(155,93,229,.25)}
+.wallet small{display:block;color:var(--muted);font-size:13px}
+.wallet b{font:500 22px "JetBrains Mono",monospace;color:var(--cyan)}
+/* main */
+main{padding:clamp(20px,3.5vw,48px);max-width:1240px;width:100%}
+.view{display:none}.view.on{display:block}
+h1{font-size:clamp(32px,4.2vw,48px);line-height:1.05;margin:0 0 8px;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0 0 6px;font-weight:600}
+.lede{color:var(--muted);max-width:60ch;margin:0 0 28px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+/* orb */
+.stage{position:relative;aspect-ratio:1;max-width:460px;width:100%;margin-inline:auto;perspective:900px}
+.halo{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,rgba(0,245,212,.35),rgba(155,93,229,.22) 45%,rgba(241,91,181,.10) 62%,transparent 72%);animation:breathe 6s ease-in-out infinite}
+.orb{position:absolute;inset:20%;border-radius:50%;animation:float 7s ease-in-out infinite;
+background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85),rgba(255,255,255,0) 14%),radial-gradient(circle at 70% 78%,rgba(241,91,181,.55),transparent 42%),radial-gradient(circle at 30% 70%,rgba(155,93,229,.65),transparent 48%),radial-gradient(circle at 50% 45%,rgba(0,245,212,.85),rgba(0,80,90,.6) 58%,rgba(5,7,14,.9) 78%);
+box-shadow:0 0 40px rgba(0,245,212,.45),0 0 110px rgba(155,93,229,.35),0 0 180px rgba(241,91,181,.2),inset -18px -26px 50px rgba(5,7,14,.75),inset 10px 12px 30px rgba(255,255,255,.12)}
+.orb::before{content:"";position:absolute;inset:6%;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(0,245,212,.35),transparent 30%,rgba(241,91,181,.3),transparent 60%,rgba(155,93,229,.35),transparent);mix-blend-mode:screen;filter:blur(10px);animation:spin 14s linear infinite}
+.orb::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 3px 3px 0 rgba(255,255,255,.08)}
+.ring{position:absolute;inset:6%;border-radius:50%;border:1px solid rgba(0,245,212,.35);transform:rotateX(72deg);animation:ring 12s linear infinite;box-shadow:0 0 18px rgba(0,245,212,.25)}
+.ring.b{inset:12%;border-color:rgba(241,91,181,.3);animation-duration:18s;animation-direction:reverse;transform:rotateX(72deg) rotateY(18deg)}
+.ring::after{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+.ring.b::after{background:var(--mag);box-shadow:0 0 14px var(--mag)}
+.orbtxt{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;animation:float 7s ease-in-out infinite}
+.orbtxt small{font:500 13px "JetBrains Mono",monospace;color:rgba(234,242,255,.8)}
+.orbtxt b{font:500 clamp(26px,3.4vw,36px) "JetBrains Mono",monospace;color:#fff;text-shadow:0 0 18px rgba(0,245,212,.8);white-space:nowrap}
+@keyframes float{0%,100%{transform:translateY(-8px)}50%{transform:translateY(8px)}}
+@keyframes breathe{0%,100%{opacity:.75;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ring{from{transform:rotateX(72deg) rotateZ(0)}to{transform:rotateX(72deg) rotateZ(360deg)}}
+.cta{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border:0;border-radius:999px;cursor:pointer;font-weight:700;color:#04110f;background:linear-gradient(120deg,var(--cyan),#7af7e6);box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 0 30px rgba(0,245,212,.45),0 0 70px rgba(0,245,212,.2);transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.cta:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 0 40px rgba(0,245,212,.65),0 0 100px rgba(0,245,212,.3)}
+.ghost{min-height:44px;padding:0 18px;border-radius:999px;border:0;cursor:pointer;background:rgba(155,93,229,.14);box-shadow:inset 0 0 0 1px rgba(155,93,229,.4);color:#e7dbff}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:32px}
+.card{position:relative;padding:20px;border-radius:20px;background:var(--glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);overflow:hidden;transform-style:preserve-3d;transition:transform .6s var(--ease),box-shadow .6s var(--ease);
+box-shadow:inset 0 0 0 1px rgba(0,245,212,.14),inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.45),0 0 0 rgba(0,245,212,0)}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(0,245,212,.45),rgba(155,93,229,.15) 40%,rgba(241,91,181,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.5;pointer-events:none}
+.card::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.12),transparent);transform:skewX(-18deg);opacity:0;pointer-events:none}
+.card.hot{box-shadow:inset 0 0 0 1px rgba(0,245,212,.3),inset 0 1px 0 rgba(255,255,255,.1),0 24px 50px rgba(0,0,0,.5),0 0 36px rgba(0,245,212,.22),0 0 80px rgba(155,93,229,.18)}
+.card.hot::after{animation:sweep 1.1s var(--ease)}
+@keyframes sweep{0%{left:-60%;opacity:1}100%{left:130%;opacity:0}}
+.card .k{color:var(--muted);font-size:13px}
+.card .v{font:500 clamp(26px,2.6vw,34px)/1.1 "JetBrains Mono",monospace;margin-top:6px;white-space:nowrap}
+.card .s{color:var(--muted);font-size:13px;margin-top:4px}
+.c1 .v{color:var(--cyan);text-shadow:0 0 16px rgba(0,245,212,.45)}.c2 .v{color:#c9a8ff;text-shadow:0 0 16px rgba(155,93,229,.5)}.c3 .v{color:#ff9fd4;text-shadow:0 0 16px rgba(241,91,181,.5)}
+.wide{grid-column:span 2}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:14px}
+.bars span{flex:1;border-radius:6px 6px 2px 2px;background:linear-gradient(to top,rgba(155,93,229,.5),var(--cyan));box-shadow:0 0 14px rgba(0,245,212,.35);min-height:4px}
+.empty{color:var(--muted);font-size:14px;margin-top:12px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.modes .card h2{margin-top:10px}.modes p{color:var(--muted);margin:0 0 16px;font-size:15px}
+.tag{display:inline-block;font:500 12px "JetBrains Mono",monospace;padding:4px 10px;border-radius:999px;background:rgba(0,245,212,.12);color:var(--cyan)}
+.tag.soon{background:rgba(241,91,181,.12);color:#ff9fd4}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:12px 10px;border-bottom:1px solid rgba(155,93,229,.16);text-align:left}
+th{color:var(--muted);font-weight:400;font-size:13px}
+td.n,th.n{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.ups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.up{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:16px;align-items:center}
+.ico{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(0,245,212,.08);box-shadow:inset 0 0 0 1px rgba(0,245,212,.25),0 0 20px rgba(0,245,212,.15)}
+.ico svg{width:26px;height:26px}
+.up p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.price{font:500 15px "JetBrains Mono",monospace;white-space:nowrap}
+.up .ghost[disabled]{opacity:.45;cursor:not-allowed}
+.note{color:var(--muted);font-size:13px;margin-top:18px}
+/* entrance */
+.rev{opacity:0;transform:translateY(18px) scale(.98)}
+.rev.in{opacity:1;transform:none;transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:var(--d,0s)}
+/* game modal */
+.modal{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(3,4,10,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.modal.on{display:grid}
+.frame{position:relative;height:min(88vh,860px);aspect-ratio:9/16;max-width:94vw;border-radius:26px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,245,212,.4),0 0 60px rgba(0,245,212,.35),0 0 140px rgba(155,93,229,.3);animation:pop .7s var(--ease)}
+@keyframes pop{from{transform:scale(.92) translateY(20px);opacity:0}}
+.frame iframe{width:100%;height:100%;border:0;display:block;background:#0e0a0c}
+.close{position:absolute;top:14px;right:14px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;background:rgba(5,7,14,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);font-size:20px}
+@media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.modes{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .rail{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;z-index:10;padding:8px 10px calc(8px + env(safe-area-inset-bottom));flex-direction:row;border-right:0;border-top:1px solid rgba(155,93,229,.2);background:rgba(5,7,14,.82);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+ .brand,.wallet{display:none}
+ .tabs{flex-direction:row;width:100%}
+ .tab{flex:1;flex-direction:column;gap:2px;justify-content:center;font-size:12px;padding:6px 4px;min-height:54px}
+ main{padding-bottom:100px}
+ .hero{grid-template-columns:minmax(0,1fr)}
+ .stage{max-width:250px;order:-1;margin-top:-8px}
+ .ups{grid-template-columns:minmax(0,1fr)}
+ .wide{grid-column:span 2}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rev{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="app">
+  <nav class="rail" aria-label="Hub">
+    <div class="brand">Sari-Sari<span>Rush</span></div>
+    <div class="tabs" role="tablist" id="tabs">
+      <div class="trail" id="tr2"></div><div class="trail" id="tr1"></div><div class="ind" id="ind"></div>
+      <button class="tab" role="tab" id="t-home" aria-controls="home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Home</button>
+      <button class="tab" role="tab" id="t-modes" aria-controls="modes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>Modes</button>
+      <button class="tab" role="tab" id="t-shifts" aria-controls="shifts" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Shifts</button>
+      <button class="tab" role="tab" id="t-store" aria-controls="store" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9h18"/></svg>Store</button>
+    </div>
+    <div class="wallet"><small>Tips earned, all shifts</small><b id="wal">₱0</b></div>
+  </nav>
+
+  <main>
+    <section class="view on" id="home" role="tabpanel" aria-labelledby="t-home">
+      <div class="hero">
+        <div>
+          <h1 class="rev" style="--d:.05s">Tonight's shift is waiting.</h1>
+          <p class="lede rev" style="--d:.15s">Serve your suki before the jeepney leaves. Every shift you play here is saved on this device, so the numbers below are yours alone.</p>
+          <div class="row rev" style="--d:.25s"><button class="cta" data-play>Open the store</button><button class="ghost" data-go="modes">See modes</button></div>
+        </div>
+        <div class="stage rev" style="--d:.2s" aria-label="Daily route countdown">
+          <div class="halo"></div><div class="ring"></div><div class="ring b"></div><div class="orb"></div>
+          <div class="orbtxt"><small>Next daily route in</small><b id="cd">00:00:00</b></div>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card c1 rev" style="--d:.3s"><div class="k">Best shift</div><div class="v" id="s-best">₱0</div><div class="s">tips in 30 seconds</div></article>
+        <article class="card c2 rev" style="--d:.36s"><div class="k">Customers served</div><div class="v" id="s-served">0</div><div class="s">across all shifts</div></article>
+        <article class="card c3 rev" style="--d:.42s"><div class="k">Longest streak</div><div class="v" id="s-streak">0</div><div class="s">right orders in a row</div></article>
+        <article class="card rev" style="--d:.48s"><div class="k">Shifts played</div><div class="v" id="s-count">0</div><div class="s" id="s-miss">0 missed jeepneys</div></article>
+        <article class="card wide rev" style="--d:.54s"><div class="k">Tips per shift, latest 12</div><div class="bars" id="bars"></div><div class="empty" id="bars-empty">Play your first shift and it shows up here.</div></article>
+        <article class="card wide rev" style="--d:.6s"><div class="k">How tips work</div><p class="s" style="margin:8px 0 0;font-size:15px;color:#c8d2e6">Fast service tips more. A streak of 3 doubles tips and 6 triples them. Suki tips double, and the Fiesta doubles everything for 6 seconds.</p></article>
+      </div>
+    </section>
+
+    <section class="view" id="modes" role="tabpanel" aria-labelledby="t-modes">
+      <h1 class="rev">Modes</h1>
+      <p class="lede rev" style="--d:.08s">One store, three ways to run it.</p>
+      <div class="modes">
+        <article class="card c1 rev" style="--d:.12s"><span class="tag">Playable now</span><h2>Shift</h2><p>30 seconds from golden hour to night. Serve as many as you can.</p><button class="cta" data-play>Play a shift</button></article>
+        <article class="card rev" style="--d:.2s"><span class="tag soon">Coming next</span><h2>Daily Route</h2><p>Same customers for everyone, once a day. One try counts.</p><button class="ghost" disabled>In the works</button></article>
+        <article class="card rev" style="--d:.28s"><span class="tag soon">Coming next</span><h2>Fiesta Weekend</h2><p>A weekend event with bunting, karaoke and double tips all night.</p><button class="ghost" disabled>In the works</button></article>
+      </div>
+    </section>
+
+    <section class="view" id="shifts" role="tabpanel" aria-labelledby="t-shifts">
+      <h1 class="rev">Your shifts</h1>
+      <p class="lede rev" style="--d:.08s">Every run you finish, newest first. Stored only in this browser.</p>
+      <article class="card rev" style="--d:.14s">
+        <table><thead><tr><th>When</th><th class="n">Tips</th><th class="n">Served</th><th class="n">Streak</th><th class="n">Missed</th></tr></thead><tbody id="rows"></tbody></table>
+        <div class="empty" id="rows-empty">No shifts yet. Open the store to play one.</div>
+      </article>
+    </section>
+
+    <section class="view" id="store" role="tabpanel" aria-labelledby="t-store">
+      <h1 class="rev">Store upgrades</h1>
+      <p class="lede rev" style="--d:.08s">Cosmetic only, unlocked with tips you earn by playing. Nothing here is sold for real money, and nothing makes the game easier.</p>
+      <div class="ups" id="ups"></div>
+      <p class="note">Unlocks are a preview. They appear in your store in the full game.</p>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Sari-Sari Rush game">
+  <div class="frame"><button class="close" id="close" aria-label="Close game">×</button><iframe id="game" title="Sari-Sari Rush" allow="autoplay"></iframe></div>
+</div>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const peso = (n) => "₱" + Math.round(n).toLocaleString();
+
+// ---------- spring ----------
+function spring(from, to, onUpdate, k = 300, c = 25, done) {
+  if (reduce) { onUpdate(to); done && done(); return; }
+  let x = from.slice(), v = from.map(() => 0), last = performance.now();
+  const step = (now) => {
+    const dt = Math.min(0.032, (now - last) / 1000); last = now;
+    let settled = true;
+    for (let i = 0; i < x.length; i++) {
+      const a = -k * (x[i] - to[i]) - c * v[i];
+      v[i] += a * dt; x[i] += v[i] * dt;
+      if (Math.abs(v[i]) > 0.05 || Math.abs(x[i] - to[i]) > 0.05) settled = false;
+    }
+    onUpdate(x);
+    if (!settled) requestAnimationFrame(step); else { onUpdate(to); done && done(); }
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------- tabs with spring indicator and glowing trail ----------
+const tabs = [...document.querySelectorAll(".tab")];
+const ind = $("#ind"), tr1 = $("#tr1"), tr2 = $("#tr2");
+const box = (el) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
+let cur = { ind: null, tr1: null, tr2: null };
+const place = (el, b) => { el.style.transform = `translate(${b[0]}px,${b[1]}px)`; el.style.width = b[2] + "px"; el.style.height = b[3] + "px"; };
+function moveTo(tab, instant) {
+  const t = box(tab);
+  [["ind", ind, 300, 25], ["tr1", tr1, 170, 20], ["tr2", tr2, 90, 15]].forEach(([key, el, k, c]) => {
+    if (instant || !cur[key]) { cur[key] = t; place(el, t); return; }
+    spring(cur[key], t, (b) => { cur[key] = b.slice(); place(el, b); }, k, c);
+  });
+}
+function show(id) {
+  const tab = $("#t-" + id);
+  tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+  moveTo(tab);
+  const next = $("#" + id), prev = document.querySelector(".view.on");
+  if (prev === next) return;
+  prev.classList.remove("on");
+  next.classList.add("on");
+  const items = next.querySelectorAll(".rev");
+  items.forEach((e) => e.classList.remove("in"));
+  spring([24], [0], ([y]) => { next.style.transform = `translateY(${y}px)`; next.style.opacity = String(1 - y / 24); });
+  requestAnimationFrame(() => items.forEach((e) => e.classList.add("in")));
+  if (location.hash !== "#" + id) history.replaceState(null, "", id === "home" ? location.pathname : "#" + id);
+}
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => show(t.getAttribute("aria-controls")));
+  t.addEventListener("keydown", (e) => {
+    const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return; e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); n.click();
+  });
+});
+document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => show(b.dataset.go)));
+
+// ---------- tilt + aura + shimmer ----------
+function bindTilt(card) {
+  if (reduce || matchMedia("(pointer: coarse)").matches) return;
+  card.addEventListener("pointerenter", () => card.classList.add("hot"));
+  card.addEventListener("pointermove", (e) => {
+    const r = card.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+    card.style.transform = `perspective(800px) rotateX(${(-py * 8).toFixed(2)}deg) rotateY(${(px * 10).toFixed(2)}deg) translateZ(6px)`;
+  });
+  card.addEventListener("pointerleave", () => { card.classList.remove("hot"); card.style.transform = ""; });
+}
+
+// ---------- data ----------
+let runs = store.get("ssr.runs", []);
+let owned = store.get("ssr.owned", []);
+const UPS = [
+  { id: "fan", name: "Electric fan", desc: "A stand fan that sways by the counter.", price: 300, icon: '<path d="M12 12c0-4 2-7 5-7 1 3-1 6-5 7zm0 0c4 0 7 2 7 5-3 1-6-1-7-5zm0 0c0 4-2 7-5 7-1-3 1-6 5-7zm0 0c-4 0-7-2-7-5 3-1 6 1 7 5z"/>' },
+  { id: "sign", name: "Neon store sign", desc: "Your store's name glows above the window.", price: 800, icon: '<rect x="3" y="6" width="18" height="10" rx="2"/><path d="M7 16v3M17 16v3"/>' },
+  { id: "karaoke", name: "Karaoke corner", desc: "A videoke machine for the regulars.", price: 1500, icon: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="14" r="3"/><path d="M9 7h6"/>' },
+  { id: "plants", name: "Rooftop plants", desc: "Potted plants and a little herb garden.", price: 2500, icon: '<path d="M12 21v-8M12 13c-4 0-6-3-6-7 4 0 6 3 6 7zm0 0c4 0 6-3 6-7-4 0-6 3-6 7z"/><path d="M8 21h8"/>' },
+];
+const total = () => runs.reduce((s, r) => s + r.tips, 0);
+const spent = () => UPS.filter((u) => owned.includes(u.id)).reduce((s, u) => s + u.price, 0);
+function countUp(el, to, fmt) {
+  const from = Number(el.dataset.v || 0); el.dataset.v = to;
+  if (reduce || from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const tick = (now) => { const k = Math.min(1, (now - t0) / 900); const e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function render() {
+  const best = runs.reduce((m, r) => Math.max(m, r.tips), 0);
+  countUp($("#s-best"), best, peso);
+  countUp($("#s-served"), runs.reduce((s, r) => s + r.served, 0), (n) => Math.round(n).toLocaleString());
+  countUp($("#s-streak"), runs.reduce((m, r) => Math.max(m, r.best), 0), (n) => String(Math.round(n)));
+  countUp($("#s-count"), runs.length, (n) => String(Math.round(n)));
+  const missed = runs.reduce((s, r) => s + r.missed, 0);
+  $("#s-miss").textContent = missed + (missed === 1 ? " missed jeepney" : " missed jeepneys");
+  countUp($("#wal"), total() - spent(), peso);
+  const recent = runs.slice(-12), mx = Math.max(1, ...recent.map((r) => r.tips));
+  $("#bars").innerHTML = recent.map((r) => `<span style="height:${Math.max(4, (r.tips / mx) * 100)}%" title="${peso(r.tips)}"></span>`).join("");
+  $("#bars-empty").style.display = recent.length ? "none" : "block";
+  const fmtDate = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  $("#rows").innerHTML = runs.slice().reverse().map((r) => `<tr><td>${fmtDate(r.at)}</td><td class="n">${peso(r.tips)}</td><td class="n">${r.served}</td><td class="n">${r.best}</td><td class="n">${r.missed}</td></tr>`).join("");
+  $("#rows-empty").style.display = runs.length ? "none" : "block";
+  const wallet = total() - spent();
+  $("#ups").innerHTML = UPS.map((u, i) => {
+    const has = owned.includes(u.id), can = wallet >= u.price;
+    return `<article class="card up rev in" style="--d:${0.1 + i * 0.06}s"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#00F5D4" stroke-width="1.6">${u.icon}</svg></div><div><h2>${u.name}</h2><p>${u.desc}</p></div><div style="text-align:right"><div class="price">${has ? "Unlocked" : peso(u.price)}</div>${has ? "" : `<button class="ghost" data-buy="${u.id}" ${can ? "" : "disabled"} style="margin-top:8px">${can ? "Unlock" : "Keep playing"}</button>`}</div></article>`;
+  }).join("");
+  document.querySelectorAll("#ups .card").forEach(bindTilt);
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-buy]"); if (!b) return;
+  const u = UPS.find((x) => x.id === b.dataset.buy);
+  if (u && total() - spent() >= u.price && !owned.includes(u.id)) { owned.push(u.id); store.set("ssr.owned", owned); render(); }
+});
+
+// ---------- game modal ----------
+const modal = $("#modal"), frame = $("#game");
+let opener = null;
+function openGame() { opener = document.activeElement; frame.src = "game.html"; modal.classList.add("on"); setTimeout(() => frame.focus(), 300); }
+function closeGame() { modal.classList.remove("on"); frame.src = "about:blank"; opener && opener.focus(); }
+document.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", openGame));
+$("#close").addEventListener("click", closeGame);
+addEventListener("keydown", (e) => { if (e.key === "Escape" && modal.classList.contains("on")) closeGame(); });
+addEventListener("message", (e) => {
+  const d = e.data;
+  if (!d || d.type !== "ssr:end" || !d.run || e.source !== frame.contentWindow) return;
+  const r = d.run, num = (v) => (typeof v === "number" && isFinite(v) ? Math.max(0, Math.round(v)) : 0);
+  runs.push({ tips: num(r.tips), served: num(r.served), best: num(r.best), missed: num(r.missed), sukis: num(r.sukis), at: Date.now() });
+  runs = runs.slice(-50); store.set("ssr.runs", runs); render();
+});
+
+// ---------- countdown to local midnight ----------
+function tickCd() {
+  const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0);
+  const s = Math.floor((m - n) / 1000), p = (v) => String(v).padStart(2, "0");
+  $("#cd").textContent = `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+}
+tickCd(); setInterval(tickCd, 1000);
+
+// ---------- particles ----------
+const cv = $("#fx"), cx = cv.getContext("2d");
+let W = 0, H = 0, parts = [];
+function size() {
+  const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+  const n = reduce ? 0 : Math.round(Math.min(70, (W * H) / 18000));
+  const cols = ["0,245,212", "155,93,229", "241,91,181"];
+  parts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 0.6 + Math.random() * 1.8, v: 6 + Math.random() * 16, p: Math.random() * 6.28, c: cols[Math.floor(Math.random() * 3)] }));
+}
+const ro = new ResizeObserver(size); ro.observe(document.body); size();
+let lt = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lt) / 1000); lt = now;
+  cx.clearRect(0, 0, W, H);
+  cx.globalCompositeOperation = "lighter";
+  for (const q of parts) {
+    q.y -= q.v * dt; q.x += Math.sin(now / 2400 + q.p) * 6 * dt;
+    if (q.y < -10) { q.y = H + 10; q.x = Math.random() * W; }
+    const a = 0.35 + 0.35 * Math.sin(now / 900 + q.p);
+    const g = cx.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r * 6);
+    g.addColorStop(0, `rgba(${q.c},${a})`); g.addColorStop(1, `rgba(${q.c},0)`);
+    cx.fillStyle = g; cx.fillRect(q.x - q.r * 6, q.y - q.r * 6, q.r * 12, q.r * 12);
+  }
+  cx.globalCompositeOperation = "source-over";
+  if (parts.length) requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------- boot ----------
+render();
+document.querySelectorAll(".card").forEach(bindTilt);
+const start = (location.hash || "#home").slice(1);
+const valid = ["home", "modes", "shifts", "store"].includes(start) ? start : "home";
+requestAnimationFrame(() => {
+  moveTo($("#t-" + valid), true);
+  if (valid !== "home") show(valid);
+  document.querySelectorAll(".view.on .rev").forEach((e) => e.classList.add("in"));
+});
+addEventListener("resize", () => moveTo(document.querySelector('.tab[aria-selected="true"]'), true));
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["home", "modes", "shifts", "store"].includes(h)) show(h); });
+}
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script>
+</body>
+</html>

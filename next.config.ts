@@ -18,6 +18,11 @@ const csp = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+// The Sari-Sari Rush hub embeds its game page in a same-origin iframe, so its folder may be framed by this origin only.
+const gameCsp = csp
+  .replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+  .replace("font-src 'self'", "font-src 'self' data:"); // the game inlines its pixel font
+
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
@@ -36,6 +41,20 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      {
+        source: "/play/sari-sari-rush/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: gameCsp },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
+      { source: "/play/sari-sari-rush/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+    ];
+  },
+  async redirects() {
+    return [
+      { source: "/play/sari-sari-rush", destination: "/play/sari-sari-rush/index.html", permanent: false },
+      { source: "/play/sari-sari-rush/", destination: "/play/sari-sari-rush/index.html", permanent: false },
     ];
   },
 };

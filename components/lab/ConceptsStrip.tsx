@@ -30,11 +30,16 @@ export function ConceptsStrip() {
                 <Link className="text-link tap" href={`/lab/${c.slug}`}>
                   Read the write-up
                 </Link>
-                {c.demo && (
-                  <Link className="text-link tap" href={c.demo}>
-                    Open the demo
-                  </Link>
-                )}
+                {c.demo &&
+                  (c.demo.endsWith(".html") ? (
+                    <a className="text-link tap" href={c.demo}>
+                      Play the demo
+                    </a>
+                  ) : (
+                    <Link className="text-link tap" href={c.demo}>
+                      Open the demo
+                    </Link>
+                  ))}
               </div>
             </li>
           ))}
