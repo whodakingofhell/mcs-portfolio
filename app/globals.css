@@ -16,7 +16,7 @@
   --color-border: #E0DCD6;
   --color-accent: #183898;
   --color-accent-hover: #122863;
-  --color-accent-tint: color-mix(in srgb, var(--color-accent) 8%, var(--color-bg));
+  --color-accent-tint: #D7DCE8;
 
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.4;
@@ -799,6 +799,7 @@ html[data-theme="dark"] {
   --color-border: #48433D;
   --color-accent: #6A8ADD;
   --color-accent-hover: #93A8DE;
+  --color-accent-tint: #192545;
 }
 html[data-theme="dark"] ::selection {
   color: #120F0A;
@@ -1130,6 +1131,7 @@ body { overflow-x: clip; }
 
 /* Light band: the work scroller flips to light tokens in either theme */
 .band-light {
+  --color-accent-tint: #D7DCE8;
   --color-bg: #FAF6F1;
   --color-surface: #F1EDE8;
   --color-ink: #1C1915;
