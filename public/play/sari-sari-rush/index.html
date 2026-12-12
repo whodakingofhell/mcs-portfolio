@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c1420">
-<meta name="description" content="Run a Filipino corner store for one 30-second shift. A free pixel-art tap game you can install and play offline.">
+<meta name="description" content="Run a Filipino corner store from dusk to night. A free pixel-art game with three modes and earned perks that you can install and play offline.">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -154,12 +154,12 @@ th.n{font:400 13px Sora,sans-serif}
         </figure>
       </div>
       <div class="grid">
-        <article class="card c1 rev" style="--d:.3s"><div class="k">Best shift</div><div class="v" id="s-best">₱0</div><div class="s">tips in 30 seconds</div></article>
+        <article class="card c1 rev" style="--d:.3s"><div class="k">Best shift</div><div class="v" id="s-best">₱0</div><div class="s">tips in one shift</div></article>
         <article class="card c2 rev" style="--d:.36s"><div class="k">Customers served</div><div class="v" id="s-served">0</div><div class="s">across all shifts</div></article>
         <article class="card c3 rev" style="--d:.42s"><div class="k">Longest streak</div><div class="v" id="s-streak">0</div><div class="s">right orders in a row</div></article>
         <article class="card rev" style="--d:.48s"><div class="k">Shifts played</div><div class="v" id="s-count">0</div><div class="s" id="s-miss">0 missed jeepneys</div></article>
         <article class="card wide rev" style="--d:.54s"><div class="k">Tips per shift, latest 12</div><div class="bars" id="bars"></div><div class="empty" id="bars-empty">Play your first shift and it shows up here.</div></article>
-        <article class="card wide rev" style="--d:.6s"><div class="k">How tips work</div><p class="s" style="margin:8px 0 0;font-size:15px;color:var(--ink)">Fast service tips more. A streak of 3 doubles tips and 6 triples them. Suki tips double, and the Fiesta doubles everything for 6 seconds.</p></article>
+        <article class="card wide rev" style="--d:.6s"><div class="k">How tips work</div><p class="s" style="margin:8px 0 0;font-size:15px;color:var(--ink)">Fast service tips more. A streak of 3 doubles tips and 6 triples them. Suki tip double, two-item orders add a bonus, and the Fiesta doubles everything. Lend on utang and most people pay you back with extra. Some never do.</p></article>
       </div>
     </section>
 
@@ -167,9 +167,9 @@ th.n{font:400 13px Sora,sans-serif}
       <h1 class="rev">Modes</h1>
       <p class="lede rev" style="--d:.08s">One store, three ways to run it.</p>
       <div class="modes">
-        <article class="card c1 rev" style="--d:.12s"><span class="tag">Playable now</span><h2>Shift</h2><p>30 seconds from golden hour to night. Serve as many as you can.</p><button class="cta" data-play>Play a shift</button></article>
-        <article class="card rev" style="--d:.2s"><span class="tag soon">Coming next</span><h2>Daily Route</h2><p>Same customers for everyone, once a day. One try counts.</p><button class="ghost" disabled>In the works</button></article>
-        <article class="card rev" style="--d:.28s"><span class="tag soon">Coming next</span><h2>Fiesta Weekend</h2><p>A weekend event with bunting, karaoke and double tips all night.</p><button class="ghost" disabled>In the works</button></article>
+        <article class="card c1 rev" style="--d:.12s"><span class="tag">Playable now</span><h2>Shift</h2><p>30 seconds from golden hour to night. Pick a perk, serve as many as you can.</p><button class="cta" data-play="shift">Play a shift</button></article>
+        <article class="card rev" style="--d:.2s"><span class="tag">New</span><h2>Daily Route</h2><p>Same customers for everyone today, no perks. One try counts, the rest are practice.</p><p class="daily" id="daily-state"></p><button class="cta" data-play="daily">Run today's route</button></article>
+        <article class="card rev" style="--d:.28s"><span class="tag">New</span><h2>Fiesta Weekend</h2><p>45 seconds with the bunting up, the band playing and double tips all night. Busier, and more two-item orders.</p><button class="cta" data-play="fiesta">Join the fiesta</button></article>
       </div>
     </section>
 
@@ -187,6 +187,9 @@ th.n{font:400 13px Sora,sans-serif}
       <p class="lede rev" style="--d:.08s">Cosmetic only, unlocked with tips you earn by playing. Nothing here is sold for real money, and nothing makes the game easier.</p>
       <div class="ups" id="ups"></div>
       <p class="note">Unlocks are a preview. They appear in your store in the full game.</p>
+      <h2 class="rev" style="margin-top:40px">Perks</h2>
+      <p class="lede rev">Earned, never bought: each one opens up as your lifetime tips grow, and spending tips above never takes one away. Pick one before each shift.</p>
+      <div class="ups" id="perks"></div>
     </section>
   </main>
 </div>
@@ -275,6 +278,14 @@ const UPS = [
   { id: "karaoke", name: "Karaoke corner", desc: "A videoke machine for the regulars.", price: 1500, icon: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="14" r="3"/><path d="M9 7h6"/>' },
   { id: "plants", name: "Rooftop plants", desc: "Potted plants and a little herb garden.", price: 2500, icon: '<path d="M12 21v-8M12 13c-4 0-6-3-6-7 4 0 6 3 6 7zm0 0c4 0 6-3 6-7-4 0-6 3-6 7z"/><path d="M8 21h8"/>' },
 ];
+const PERKS = [
+  { id: "fan", name: "Bentilador", desc: "Customers wait 25% longer.", need: 0 },
+  { id: "radyo", name: "Radyo", desc: "Suki come twice as often.", need: 0 },
+  { id: "shelf", name: "Big shelf", desc: "Shelves hold 9 and refill faster.", need: 300 },
+  { id: "kuya", name: "Si Kuya", desc: "Kuya refills empty shelves for you.", need: 800 },
+  { id: "agimat", name: "Agimat", desc: "Your first wrong tap is forgiven.", need: 1500 },
+];
+const MODES = { shift: "Shift", daily: "Daily Route", practice: "Daily practice", fiesta: "Fiesta" };
 const total = () => runs.reduce((s, r) => s + r.tips, 0);
 const spent = () => UPS.filter((u) => owned.includes(u.id)).reduce((s, u) => s + u.price, 0);
 function countUp(el, to, fmt) {
@@ -297,7 +308,7 @@ function render() {
   $("#bars").innerHTML = recent.map((r) => `<span style="height:${Math.max(4, (r.tips / mx) * 100)}%" title="${peso(r.tips)}"></span>`).join("");
   $("#bars-empty").style.display = recent.length ? "none" : "block";
   const fmtDate = (t) => barrioStamp(t);
-  $("#rows").innerHTML = runs.slice().reverse().map((r) => `<tr><td>${fmtDate(r.at)}</td><td class="n">${peso(r.tips)}</td><td class="n">${r.served}</td><td class="n">${r.best}</td><td class="n">${r.missed}</td></tr>`).join("");
+  $("#rows").innerHTML = runs.slice().reverse().map((r) => `<tr><td>${fmtDate(r.at)}<br><small>${MODES[r.mode] || "Shift"}</small></td><td class="n">${peso(r.tips)}</td><td class="n">${r.served}</td><td class="n">${r.best}</td><td class="n">${r.missed}</td></tr>`).join("");
   $("#rows-empty").style.display = runs.length ? "none" : "block";
   const wallet = total() - spent();
   $("#ups").innerHTML = UPS.map((u, i) => {
@@ -305,6 +316,13 @@ function render() {
     return `<article class="card up rev in" style="--d:${0.1 + i * 0.06}s"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9c3420" stroke-width="2" stroke-linecap="square">${u.icon}</svg></div><div><h2>${u.name}</h2><p>${u.desc}</p></div><div style="text-align:right"><div class="price">${has ? "Unlocked" : peso(u.price)}</div>${has ? "" : `<button class="ghost" data-buy="${u.id}" ${can ? "" : "disabled"} style="margin-top:8px">${can ? "Unlock" : "Keep playing"}</button>`}</div></article>`;
   }).join("");
   document.querySelectorAll("#ups .card").forEach(bindTilt);
+  const life = total();
+  $("#perks").innerHTML = PERKS.map((p) => {
+    const on = life >= p.need;
+    return `<article class="card up"><div><h2>${p.name}</h2><p>${p.desc}</p></div><div style="text-align:right"><div class="price">${on ? "Ready" : peso(p.need)}</div>${on ? "" : `<p class="s" style="margin:6px 0 0">${peso(p.need - life)} to go</p>`}</div></article>`;
+  }).join("");
+  const dd = store.get("ssr.daily", null), today = Math.floor(Date.now() / 86400000);
+  $("#daily-state").textContent = dd && dd.day === today ? `Today's route: ${peso(Number(dd.tips) || 0)}. New route tomorrow.` : "Today's route is still open.";
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-buy]"); if (!b) return;
@@ -315,16 +333,23 @@ document.addEventListener("click", (e) => {
 // ---------- game modal ----------
 const modal = $("#modal"), frame = $("#game");
 let opener = null;
-function openGame() { opener = document.activeElement; frame.src = "game.html"; modal.classList.add("on"); setTimeout(() => frame.focus(), 300); }
+function openGame(e) {
+  const m = e && e.currentTarget && e.currentTarget.dataset.play;
+  opener = document.activeElement;
+  frame.src = "game.html" + (m === "daily" || m === "fiesta" ? "?mode=" + m : "");
+  modal.classList.add("on"); setTimeout(() => frame.focus(), 300);
+}
 function closeGame() { modal.classList.remove("on"); frame.src = "about:blank"; opener && opener.focus(); }
 document.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", openGame));
 $("#close").addEventListener("click", closeGame);
 addEventListener("keydown", (e) => { if (e.key === "Escape" && modal.classList.contains("on")) closeGame(); });
 addEventListener("message", (e) => {
   const d = e.data;
-  if (!d || d.type !== "ssr:end" || !d.run || e.source !== frame.contentWindow) return;
+  if (!d || d.type !== "ssr:end" || !d.run || e.source !== frame.contentWindow || e.origin !== location.origin) return;
   const r = d.run, num = (v) => (typeof v === "number" && isFinite(v) ? Math.max(0, Math.round(v)) : 0);
-  runs.push({ tips: num(r.tips), served: num(r.served), best: num(r.best), missed: num(r.missed), sukis: num(r.sukis), at: Date.now() });
+  const mode = Object.prototype.hasOwnProperty.call(MODES, r.mode) ? r.mode : "shift";
+  const perk = PERKS.some((p) => p.id === r.perk) ? r.perk : "none";
+  runs.push({ tips: num(r.tips), served: num(r.served), best: num(r.best), missed: num(r.missed), sukis: num(r.sukis), at: Date.now(), mode, perk });
   runs = runs.slice(-50); store.set("ssr.runs", runs); render();
 });
 

@@ -4,22 +4,24 @@ import Link from "next/link";
 import { getConcept } from "@/content/concepts";
 import { ConceptBadge } from "@/components/lab/ConceptBadge";
 import { Tag } from "@/components/ui/Tag";
+import { ConceptReel } from "@/components/lab/ConceptReel";
 
 const c = getConcept("sari-sari-rush")!;
 
 export const metadata: Metadata = {
   title: "Sari-Sari Rush (concept game)",
   description:
-    "Concept project: a 30-second pixel-art corner-store game built as an HTML5 playable ad, with a game hub that works offline and installs like an app.",
+    "Concept project: a pixel-art corner-store game with three modes, earned perks, utang choices and restocking, built light enough to run as an HTML5 playable ad, inside a hub that works offline and installs like an app.",
   alternates: { canonical: "/lab/sari-sari-rush" },
 };
 
 const DECISIONS = [
-  ["Thirty seconds, one verb", "Playable ads get a few seconds of attention, so the whole game is one action: tap the item the customer asks for. A shift lasts 30 seconds and ends on a receipt."],
-  ["A real place, not a cartoon", "Pixel people at real proportions, string lights, sachets on a wire, a passing jeepney and a hand-lettered \"Bawal ang utang\" sign. The sky moves from dusk to night as the shift runs."],
-  ["Sound made in the browser", "The lo-fi soundtrack is generated live with Web Audio: keys, bass, swung drums and crickets once night falls. No audio files to download."],
-  ["Small enough for an ad network", "The game is one HTML file under 60 KB with its pixel font inlined, far under the size limits ad networks set for playables."],
-  ["Fair by design", "Tips are earned only by playing. The store in the hub is a cosmetic preview with no real payments, no loot boxes and no timers that pressure you to pay."],
+  ["One verb first, choices later", "The first customer teaches the game: tap what they want. Everything else arrives while you play. Pandesal and kape are delivered mid-shift, shelves empty and need a refill tap, and later customers order two things at once."],
+  ["Customers who talk back", "People say \"Pabili po!\" when they arrive and get impatient when you are slow. Some ask for utang, and you decide: lend it, and most pay you back later with a little extra, or point at the \"Bawal ang utang\" sign. The receipt shows who still owes you."],
+  ["Perks you earn, never buy", "Before each shift you pick one perk: a fan that keeps customers patient, a radio that brings more suki, a bigger shelf, a helper who refills, or a charm that forgives one wrong tap. They unlock with lifetime tips and are never sold."],
+  ["Three ways to play", "Shift is the 30-second classic. Daily Route gives everyone the same customers each day, with no perks, and only your first try counts. Fiesta Weekend runs 45 seconds with double tips and a busier crowd."],
+  ["A real place, not a cartoon", "Pixel people at real proportions, string lights, sachets on a wire, a passing jeepney and a hand-lettered \"Bawal ang utang\" sign. The sky moves from dusk to night as the shift runs, and the soundtrack is made live in the browser."],
+  ["Small enough for an ad network", "The whole game is one HTML file of about 70 KB with its pixel font inlined, far under the size limits ad networks set for playables."],
 ] as const;
 
 const sectionCls = "grid gap-6 border-t border-border py-14 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] md:gap-12";
@@ -62,17 +64,22 @@ export default function SariSariCase() {
         </div>
       </header>
 
-      <figure className="grid gap-3">
-        <Image
-          src="/lab/sari-sari-rush/play.webp"
-          alt="Pixel-art sari-sari store at night: three customers at the counter asking for ice and phone load, a Fiesta tips x2 banner and a jeepney passing behind."
-          width={1170}
-          height={996}
-          className="w-full max-w-3xl border border-border"
-          priority
-        />
-        <figcaption className="font-mono text-xs text-ink-muted">Mid-shift, during a Fiesta bonus. Drawn at 180 × 320 and scaled up pixel for pixel.</figcaption>
-      </figure>
+      {c.reel && (
+        <div className="grid items-center gap-8 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+          <ConceptReel {...c.reel} />
+          <div className="prose-measure grid gap-3 text-ink-muted">
+            <h2 className="text-xl font-semibold text-ink">What you&apos;re watching</h2>
+            <ul className="grid list-disc gap-2 pl-5">
+              <li>A perk picked before the shift, here Si Kuya, who refills empty shelves.</li>
+              <li>Orders for one or two items, with a check mark as each one is handed over.</li>
+              <li>A shelf that runs out (&quot;Ubos!&quot;) and fills back up.</li>
+              <li>Pandesal and kape arriving partway through the shift.</li>
+              <li>A customer asking for utang, and the choice to lend.</li>
+              <li>The fiesta bonus, nightfall and the printed receipt at the end.</li>
+            </ul>
+          </div>
+        </div>
+      )}
 
       <section aria-labelledby="brief" className={`${sectionCls} mt-16`}>
         <h2 id="brief" className="text-xl font-semibold">

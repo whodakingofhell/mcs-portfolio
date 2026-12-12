@@ -21,7 +21,7 @@ export function ConceptsStrip() {
         </div>
         <ul className="grid gap-4 md:grid-cols-2">
           {live.map((c) => (
-            <li key={c.slug} className={`grid content-start gap-3 border border-border p-6 ${c.reel ? "md:col-span-2 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-x-8" : ""}`}>
+            <li key={c.slug} className={`grid content-start gap-3 border border-border p-6 ${c.reel ? `md:col-span-2 md:gap-x-8 ${c.reel.height > c.reel.width ? "md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]" : "md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"}` : ""}`}>
               {c.reel && (
                 <div className="md:row-span-6">
                   <ConceptReel {...c.reel} />
