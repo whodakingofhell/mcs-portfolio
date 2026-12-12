@@ -23,6 +23,10 @@ const gameCsp = csp
   .replace("frame-ancestors 'none'", "frame-ancestors 'self'")
   .replace("font-src 'self'", "font-src 'self' data:"); // the game inlines its pixel font
 
+// Kanto Lights talks to its Supabase Realtime project for online rooms (websocket only, no database).
+const kantoCsp = csp
+  .replace("connect-src 'self'", "connect-src 'self' wss://kwlkbxznyecufazlfydw.supabase.co https://kwlkbxznyecufazlfydw.supabase.co");
+
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
@@ -49,12 +53,17 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/play/sari-sari-rush/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+      { source: "/play/kanto-lights/:path*", headers: [{ key: "Content-Security-Policy", value: kantoCsp }] },
+      { source: "/play/kanto-lights/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+      { source: "/play/kanto-lights/index.html", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];
   },
   async redirects() {
     return [
       { source: "/play/sari-sari-rush", destination: "/play/sari-sari-rush/index.html", permanent: false },
       { source: "/play/sari-sari-rush/", destination: "/play/sari-sari-rush/index.html", permanent: false },
+      { source: "/play/kanto-lights", destination: "/play/kanto-lights/index.html", permanent: false },
+      { source: "/play/kanto-lights/", destination: "/play/kanto-lights/index.html", permanent: false },
     ];
   },
 };

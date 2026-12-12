@@ -1,0 +1,1 @@
+{ "compilerOptions": { "target": "ES2020", "lib": ["dom", "dom.iterable", "es2021"], "strict": true, "noEmit": true, "module": "esnext", "moduleResolution": "bundler", "skipLibCheck": true, "noUnusedLocals": true, "types": [] }, "include": ["src"] }

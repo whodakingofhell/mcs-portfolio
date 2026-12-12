@@ -207,7 +207,7 @@ export const gallery: GalleryItem[] = [
     tools: ["Pixel art", "TypeScript"],
     shot: { name: "kanto-street", frame: "desktop" },
     label: "Kanto Lights: a barrio street at dusk where each house is a game, with signboards for Sungka, Parolan, Tiangge and Tumbang Preso under string lights",
-    caption: "Screen capture of my cozy game collection, Kanto Lights (in preview)",
+    caption: "Screen capture of my cozy game collection, Kanto Lights",
   },
   {
     slug: "kanto-phone",
@@ -216,7 +216,7 @@ export const gallery: GalleryItem[] = [
     tools: ["Pixel art", "Mobile"],
     shot: { name: "kanto-phone", frame: "phone" },
     label: "Kanto Lights on a phone: one house fills the screen, with arrows to walk the street and a Play with friends button",
-    caption: "Screen capture of Kanto Lights, phone width (in preview)",
+    caption: "Screen capture of Kanto Lights, phone width",
   },
   {
     slug: "sari-gameplay",
@@ -261,7 +261,7 @@ export const gallery: GalleryItem[] = [
     tools: ["Next.js", "Automation"],
     shot: { name: "leaddesk-board", frame: "desktop" },
     label: "Shadeline Lead Desk: a board with Missed, Texted back, Talking and Booked columns while a missed call is being rescued by text",
-    caption: "Concept project, not a client (in preview). All leads are sample data.",
+    caption: "Concept project, not a client. All leads are sample data.",
   },
   {
     slug: "colorways",

@@ -1535,6 +1535,19 @@ html[data-theme="light"] .bground-scene img.only-light { display: block; }
 .live-stage.is-calm .ls-card { transform: none; }
 .live-stage.is-calm .ls-prism-wrap { transform: none; }
 
+/* Way home from full-screen concept demos (portfolio chrome is hidden there). Fixed colours so it reads on any demo brand. */
+.demo-back {
+  position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 60;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border-radius: 999px; background: #1C1915; color: #FAF6F1; font: 500 14px/1 system-ui, sans-serif; text-decoration: none;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+.demo-back:hover { background: #2E2924; transform: translateY(-1px); }
+.demo-back:focus-visible { outline: 3px solid #E8A33C; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .demo-back, .demo-back:hover { transition: none; transform: none; } }
+@media print { .demo-back { display: none; } }
+
 /* Design gallery: hairline cells, 3D device frames, pointer tilt (transform and opacity only). */
 @property --pan { syntax: "<number>"; inherits: true; initial-value: 0.5; }
 .gx {
