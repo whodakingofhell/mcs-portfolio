@@ -88,16 +88,24 @@ export const concepts: Concept[] = [
   {
     slug: "sari-sari-rush",
     number: "06",
-    title: "Sari-Sari Rush: a 30-second corner-store shift",
+    title: "Sari-Sari Rush: run a corner store from dusk to night",
     brand: "Sari-Sari Rush (original game)",
-    kind: "Playable ad + game hub",
+    kind: "Pixel-art game + game hub",
     summary:
-      "Serve your suki before the jeepney leaves. A pixel-art tap game built as an HTML5 playable ad, inside a hub that keeps your shifts on your device and installs like an app.",
-    skills: ["TypeScript", "Canvas pixel art", "Web Audio", "PWA (offline)", "Figma components"],
+      "Serve your suki before the jeepney leaves. Goods arrive during the shift, shelves run out, some customers order two things and some ask for utang. Three modes and perks you earn by playing, inside a hub that keeps your shifts on your device and installs like an app.",
+    skills: ["TypeScript", "Game design", "Canvas pixel art", "Web Audio", "PWA (offline)", "Figma components"],
     status: "live",
     demo: "/play/sari-sari-rush/index.html",
     figma: "https://www.figma.com/design/gYONsdAtwyX2CkBVowJ1Vn",
     cover: "/lab/sari-sari-rush/play.webp",
+    reel: {
+      src: "/lab/sari-sari-rush/reel",
+      label:
+        "Gameplay recording of Sari-Sari Rush: picking the Si Kuya perk, then a full shift from golden hour to night. Customers ask for one or two items, a shelf runs out and gets refilled, pandesal and kape arrive mid-shift, one customer borrows on utang, a fiesta doubles tips, and the shift ends on a printed receipt.",
+      caption: "Gameplay, one full shift. Played by a test script at human speed.",
+      width: 405,
+      height: 720,
+    },
   },
   {
     slug: "kanto-lights",
