@@ -4,6 +4,7 @@ import { save, persist, cleanName, displayName, earn, buy, equip, equipped, ITEM
 import * as S from "./sungka";
 import * as P from "./parol";
 import * as Net from "./net";
+import { QUESTIONS, pickQuestions } from "./trivia";
 import { initAudio, setMuted, setNight, sfx } from "./audio";
 import { draw, resize, toScreen, focusHouse, setCam, camTarget, HOUSES, darkness } from "./scene";
 import * as scene from "./scene";
@@ -153,6 +154,7 @@ function showPanel(title: string, ...kids: Node[]) {
   hideGames();
   panel.replaceChildren(h("div", { class: "notice" }, h("h2", { text: title, id: "ptitle" }), ...kids));
   panel.setAttribute("aria-labelledby", "ptitle");
+  panel.removeAttribute("aria-label");
   panel.hidden = false;
   current = "panel";
   document.body.classList.add("away");
@@ -167,6 +169,7 @@ function showPanel(title: string, ...kids: Node[]) {
 
 function goStreet() {
   leaveRoom();
+  leaveNight();
   hideGames();
   panel.hidden = true;
   backBtn.hidden = true;
@@ -448,7 +451,7 @@ function openSungkaSetup() {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ======================= PAROL =======================
-type PrMode = { kind: "solo" } | { kind: "pass" } | { kind: "online"; myTurnFirst: boolean };
+type PrMode = { kind: "solo" } | { kind: "pass" } | { kind: "online"; myTurnFirst: boolean } | { kind: "night"; round: number };
 const pr = {
   root: h("section", { class: "game", hidden: true, "aria-label": "Parol Workshop" }),
   lv: P.level(0),
@@ -583,6 +586,7 @@ function renderParolStatus() {
   let who = "Match the order card.";
   if (pr.mode.kind === "pass") who = `Player ${(pr.moves % 2) + 1}'s move. Work together.`;
   if (pr.mode.kind === "online") who = parolTurnIsMine() ? "Your move. Work together." : `${peerName || "Friend"}'s move.`;
+  if (pr.mode.kind === "night") who = nightRaceLine();
   if (!solved) pr.status.replaceChildren(who, h("small", { text: left }));
   const lock = pr.done || !parolTurnIsMine();
   [...flipBtns, turnBtn, backTurnBtn].forEach((b) => (b.disabled = lock));
@@ -602,8 +606,8 @@ function startParol(n: number, mode: PrMode) {
   current = "parol";
   document.body.classList.add("away");
   backBtn.hidden = false;
-  backBtn.textContent = mode.kind === "online" ? "Leave room" : "Back";
-  onBack = () => { backBtn.textContent = "Back"; if (mode.kind === "online") goStreet(); else openParolSetup(); };
+  backBtn.textContent = mode.kind === "online" ? "Leave room" : mode.kind === "night" ? "Leave night" : "Back";
+  onBack = () => { if (mode.kind === "online" || mode.kind === "night") goStreet(); else openParolSetup(); };
   pr.toolbar.replaceChildren(backTurnBtn, turnBtn, undoBtn, parolHelp());
   layoutParol();
   renderParolStatus();
@@ -650,6 +654,15 @@ function finishParol() {
   save.stats.lanterns++;
   persist();
   sfx("win");
+  if (pr.mode.kind === "night") {
+    const round = pr.mode.round;
+    night?.room.send({ t: "gn-solved", r: round, lv: pr.n, stars: st });
+    pr.status.replaceChildren(`Lit! ${st} star${st === 1 ? "" : "s"} for your team.`, h("small", { text: "Next lantern coming up." }));
+    pr.toolbar.replaceChildren();
+    const nextN = (pr.n + 1) % P.LEVEL_COUNT;
+    setTimeout(() => { if (current === "parol" && pr.mode.kind === "night" && pr.mode.round === round && nightRaceOn(round)) startParol(nextN, pr.mode); }, 1200);
+    return;
+  }
   pr.status.replaceChildren(`Lit! ${"*".repeat(st)}${".".repeat(3 - st)} in ${pr.moves} moves.`, h("small", { text: st === 3 ? "Right on target. Beautiful work." : `The target was ${pr.lv.par} moves. Try again for more stars.` }));
   reward(coins, `Lantern ${pr.n + 1}`);
   const next = h("button", { class: "btn", type: "button", text: pr.n + 1 < P.LEVEL_COUNT ? "Next lantern" : "Back to the workshop" });
@@ -751,13 +764,15 @@ function openRoom(game?: "sungka" | "parol", code?: string) {
   form.onsubmit = (e) => {
     e.preventDefault();
     const c = input.value.toUpperCase().trim();
-    if (!Net.validCode(c)) return toast("Codes are 4 letters, like KPTR.");
+    if (Net.validNightCode(c)) return joinNight(c);
+    if (!Net.validCode(c)) return toast("Room codes have 4 letters. Game Night codes have 5.");
     joinRoom(c, false);
   };
   showPanel(
     "Play with friends",
     h("p", { text: "Make a room, then send the code or link to one friend. No accounts. Rooms close when you both leave." }),
     choice("Make a room", roomGame === "sungka" ? "You'll start with Sungka." : "You'll start with lantern co-op.", () => joinRoom(Net.newCode(), true)),
+    choice("Host a Game Night", "Up to 30 phones in teams. Put this screen on a TV or laptop.", () => hostNight()),
     form,
   );
 }
@@ -853,6 +868,388 @@ function onRoomMsg(m: Net.Msg, from: string, isHost: boolean) {
   }
 }
 
+// ======================= GAME NIGHT =======================
+// One host screen (TV or laptop) and up to 30 phones in 2 to 4 teams. The host holds all state and
+// broadcasts a snapshot; phones only send answers and solved lanterns. Nothing is stored after the night.
+const TEAMS = [
+  { name: "Parol", color: "#e8574a" },
+  { name: "Sampaguita", color: "#f4ead4" },
+  { name: "Kalamansi", color: "#7fc98a" },
+  { name: "Bibingka", color: "#f3c65a" },
+];
+const MAX_PLAYERS = 30;
+const Q_SECONDS = 20;
+const QS_PER_ROUND = 8;
+const RACE_SECONDS = 180;
+
+type NightPhase = "lobby" | "q" | "reveal" | "race" | "results";
+interface NightState {
+  phase: NightPhase;
+  teams: number; // how many teams are in play
+  roster: Record<string, { name: string; team: number }>;
+  points: Record<string, number>;
+  round: number; // bumps on each new question or race, so late messages can be ignored
+  q?: { n: number; of: number; i: number; left: number; answered: number };
+  reveal?: { i: number; gained: Record<string, number> };
+  race?: { left: number; lit: number[] };
+  last?: "trivia" | "race";
+}
+
+interface Night {
+  code: string;
+  host: boolean;
+  room: Net.Room;
+  s: NightState;
+  hostId: string;
+  // host only
+  answers: Map<string, { c: number; left: number }>;
+  qList: number[];
+  qPos: number;
+  timer: number;
+  removed: Set<string>;
+  view: HTMLElement;
+}
+let night: Night | null = null;
+
+function teamScores(s: NightState) {
+  const tot = new Array(s.teams).fill(0), cnt = new Array(s.teams).fill(0);
+  for (const [id, p] of Object.entries(s.roster)) { if (p.team < s.teams) { tot[p.team] += s.points[id] || 0; cnt[p.team]++; } }
+  // Average per player, so a bigger team doesn't win just by being bigger.
+  return tot.map((t, i) => (cnt[i] ? Math.round(t / cnt[i]) : 0));
+}
+
+function leaveNight() {
+  if (!night) return;
+  clearInterval(night.timer);
+  night.room.leave();
+  night = null;
+  document.body.classList.remove("night-host");
+  panel.classList.remove("wide");
+}
+
+function nightRaceOn(round: number) { return !!night && night.s.phase === "race" && night.s.round === round; }
+function nightRaceLine() {
+  if (!night) return "";
+  const me = night.s.roster[night.room.me];
+  const left = night.s.race?.left ?? 0;
+  return `Team ${me ? TEAMS[me.team].name : ""}: light as many as you can. ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left.`;
+}
+
+function swatch(team: number) {
+  return h("i", { class: "teamdot", style: `background:${TEAMS[team].color}`, "aria-hidden": "true" });
+}
+
+// ---------- host ----------
+function hostNight() {
+  if (!save.name) return askName(() => hostNight());
+  leaveRoom();
+  leaveNight();
+  const code = Net.newNightCode();
+  const view = h("div", { class: "stage" });
+  const s: NightState = { phase: "lobby", teams: 2, roster: {}, points: {}, round: 0 };
+  panel.replaceChildren(view);
+  panel.removeAttribute("aria-labelledby");
+  panel.setAttribute("aria-label", "Game Night host screen");
+  panel.hidden = false;
+  panel.classList.add("wide");
+  current = "panel";
+  document.body.classList.add("away", "night-host");
+  backBtn.hidden = false;
+  backBtn.textContent = "End night";
+  onBack = () => { panel.classList.remove("wide"); goStreet(); };
+  const room = Net.join(code, displayName() + " (host)", true, {
+    status: (st) => { if (st === "error") toast("Couldn't reach the room server. Check the connection."); },
+    peers: (list) => hostPeers(list),
+    msg: (m, from) => hostMsg(m, from),
+  }, "kanto-night-");
+  night = { code, host: true, room, s, hostId: room.me, answers: new Map(), qList: [], qPos: 0, timer: 0, removed: new Set(), view };
+  renderHost();
+}
+
+function hostPeers(list: Net.Peer[]) {
+  const n = night;
+  if (!n || !n.host) return;
+  const present = new Set(list.map((p) => p.id));
+  // drop players who left, keep their points out of the averages
+  for (const id of Object.keys(n.s.roster)) if (!present.has(id)) delete n.s.roster[id];
+  for (const p of list) {
+    if (p.id === n.room.me || n.removed.has(p.id) || n.s.roster[p.id]) continue;
+    if (Object.keys(n.s.roster).length >= MAX_PLAYERS) { n.room.send({ t: "full", to: p.id }); continue; }
+    const counts = new Array(n.s.teams).fill(0);
+    Object.values(n.s.roster).forEach((r) => counts[r.team]++);
+    n.s.roster[p.id] = { name: cleanName(p.name) || "Guest", team: counts.indexOf(Math.min(...counts)) };
+  }
+  broadcastNight();
+  renderHost();
+}
+
+function hostMsg(m: Net.Msg, from: string) {
+  const n = night;
+  if (!n || !n.host || !n.s.roster[from]) return;
+  if (m.t === "gn-answer" && n.s.phase === "q" && n.s.q && m.q === n.s.round) {
+    const c = Number(m.c);
+    if (!n.answers.has(from) && c >= 0 && c < 4) {
+      n.answers.set(from, { c, left: n.s.q.left });
+      n.s.q.answered = n.answers.size;
+      if (n.answers.size >= Object.keys(n.s.roster).length) revealQuestion();
+      else { broadcastNight(); renderHost(); }
+    }
+  } else if (m.t === "gn-solved" && n.s.phase === "race" && n.s.race && m.r === n.s.round) {
+    const stars = Math.max(1, Math.min(3, Number(m.stars) || 1));
+    n.s.points[from] = (n.s.points[from] || 0) + stars * 100;
+    n.s.race.lit[n.s.roster[from].team]++;
+    broadcastNight();
+    renderHost();
+  }
+}
+
+function broadcastNight() { if (night?.host) night.room.send({ t: "gn", s: night.s }); }
+
+function startTrivia() {
+  const n = night!;
+  n.qList = pickQuestions(QS_PER_ROUND, Date.now() & 0xffff);
+  n.qPos = 0;
+  n.s.last = "trivia";
+  nextQuestion();
+}
+
+function nextQuestion() {
+  const n = night!;
+  clearInterval(n.timer);
+  if (n.qPos >= n.qList.length) return showResults();
+  n.answers.clear();
+  n.s.round++;
+  n.s.phase = "q";
+  n.s.q = { n: n.qPos + 1, of: n.qList.length, i: n.qList[n.qPos], left: Q_SECONDS, answered: 0 };
+  n.s.reveal = undefined;
+  n.qPos++;
+  n.timer = window.setInterval(() => {
+    if (!night || night.s.phase !== "q" || !night.s.q) return;
+    night.s.q.left--;
+    if (night.s.q.left <= 0) revealQuestion();
+    else { broadcastNight(); renderHost(); }
+  }, 1000);
+  broadcastNight();
+  renderHost();
+}
+
+function revealQuestion() {
+  const n = night!;
+  clearInterval(n.timer);
+  const q = QUESTIONS[n.s.q!.i];
+  const gained: Record<string, number> = {};
+  n.answers.forEach((a, id) => {
+    if (a.c === q.a) { gained[id] = 100 + Math.round((50 * a.left) / Q_SECONDS); n.s.points[id] = (n.s.points[id] || 0) + gained[id]; }
+  });
+  n.s.phase = "reveal";
+  n.s.reveal = { i: n.s.q!.i, gained };
+  sfx("capture");
+  broadcastNight();
+  renderHost();
+}
+
+function startRace() {
+  const n = night!;
+  clearInterval(n.timer);
+  n.s.round++;
+  n.s.phase = "race";
+  n.s.last = "race";
+  n.s.race = { left: RACE_SECONDS, lit: new Array(n.s.teams).fill(0) };
+  n.timer = window.setInterval(() => {
+    if (!night || night.s.phase !== "race" || !night.s.race) return;
+    night.s.race.left--;
+    if (night.s.race.left <= 0) showResults();
+    else { broadcastNight(); renderHost(); }
+  }, 1000);
+  broadcastNight();
+  renderHost();
+}
+
+function showResults() {
+  const n = night!;
+  clearInterval(n.timer);
+  n.s.phase = "results";
+  sfx("win");
+  broadcastNight();
+  renderHost();
+}
+
+function renderHost() {
+  const n = night;
+  if (!n || !n.host) return;
+  const s = n.s;
+  const scores = teamScores(s);
+  const v = n.view;
+  const link = `${location.origin}${location.pathname}?night=${n.code}`;
+  const teamCols = h("div", { class: "teams" });
+  for (let t = 0; t < s.teams; t++) {
+    const members = Object.entries(s.roster).filter(([, p]) => p.team === t);
+    const ul = h("ul", { class: "who" });
+    members.forEach(([id, p]) => {
+      const li = h("li", {}, h("span", { text: p.name }));
+      if (s.phase === "lobby") {
+        const rm = h("button", { class: "link", type: "button", "aria-label": `Remove ${p.name}`, text: "Remove" });
+        rm.onclick = () => { n.removed.add(id); delete s.roster[id]; n.room.send({ t: "gn-kick", to: id }); broadcastNight(); renderHost(); };
+        li.append(rm);
+      } else li.append(h("span", { class: "small", text: String(s.points[id] || 0) }));
+      ul.append(li);
+    });
+    teamCols.append(h("section", { class: "team", "aria-label": `Team ${TEAMS[t].name}` }, h("h3", {}, swatch(t), ` ${TEAMS[t].name}`, h("span", { class: "score", text: s.phase === "lobby" ? `${members.length}` : `${scores[t]}` })), ul));
+  }
+  const count = Object.keys(s.roster).length;
+
+  if (s.phase === "lobby") {
+    const teamBtns = h("div", { class: "row" }, h("span", { class: "small", text: "Teams:" }));
+    [2, 3, 4].forEach((k) => {
+      const b = h("button", { class: s.teams === k ? "btn" : "ghost", type: "button", "aria-pressed": String(s.teams === k), text: String(k) });
+      b.onclick = () => { s.teams = k; reshuffle(); };
+      teamBtns.append(b);
+    });
+    const shuffle = h("button", { class: "ghost", type: "button", text: "Shuffle teams" });
+    shuffle.onclick = () => reshuffle(true);
+    teamBtns.append(shuffle);
+    const trivia = h("button", { class: "btn", type: "button", text: "Start Barrio Trivia", disabled: count < 1 });
+    const race = h("button", { class: "btn", type: "button", text: "Start lantern race", disabled: count < 1 });
+    trivia.onclick = () => startTrivia();
+    race.onclick = () => startRace();
+    v.replaceChildren(
+      h("h2", { text: "Game Night" }),
+      h("p", { class: "small", text: "On your phone: open Kanto Lights, tap Play with friends, and type this code. Or open the link." }),
+      h("p", { class: "code", text: n.code }),
+      h("p", { class: "small linkline", text: link }),
+      h("p", { "aria-live": "polite", text: `${count} of ${MAX_PLAYERS} players in. First names only. Nothing is saved after tonight.` }),
+      teamBtns, teamCols, h("div", { class: "row" }, trivia, race),
+    );
+  } else if (s.phase === "q" || s.phase === "reveal") {
+    const i = s.phase === "q" ? s.q!.i : s.reveal!.i;
+    const q = QUESTIONS[i];
+    const opts = h("ol", { class: "opts" });
+    q.o.forEach((o, k) => opts.append(h("li", { "data-right": String(s.phase === "reveal" && k === q.a) }, h("b", { text: "ABCD"[k] }), ` ${o}`)));
+    const top = s.phase === "q"
+      ? h("p", { class: "small", "aria-live": "off", text: `Question ${s.q!.n} of ${s.q!.of}. ${s.q!.left} s left. ${s.q!.answered} of ${count} answered.` })
+      : h("p", { class: "small", text: `Answer: ${"ABCD"[q.a]}, ${q.o[q.a]}.` });
+    const nextB = h("button", { class: "btn", type: "button", text: s.phase === "q" ? "Show the answer" : night!.qPos >= night!.qList.length ? "See the scores" : "Next question" });
+    nextB.onclick = () => (s.phase === "q" ? revealQuestion() : nextQuestion());
+    v.replaceChildren(h("h2", { class: "bigq", text: q.q }), top, opts, h("div", { class: "row" }, nextB), teamCols);
+  } else if (s.phase === "race") {
+    const left = s.race!.left;
+    const bars = h("div", { class: "bars" });
+    for (let t = 0; t < s.teams; t++) bars.append(h("p", {}, swatch(t), ` ${TEAMS[t].name}: ${s.race!.lit[t]} lantern${s.race!.lit[t] === 1 ? "" : "s"} lit, ${scores[t]} points`));
+    const stop = h("button", { class: "ghost", type: "button", text: "End the race now" });
+    stop.onclick = () => showResults();
+    v.replaceChildren(h("h2", { text: "Lantern race" }), h("p", { class: "code", text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` }), h("p", { class: "small", text: "Every phone builds the same lanterns in order. Three stars is worth 300 points." }), bars, h("div", { class: "row" }, stop), teamCols);
+  } else {
+    const order = scores.map((sc, t) => ({ sc, t })).sort((a, b) => b.sc - a.sc);
+    const best = Object.entries(s.points).filter(([id]) => s.roster[id]).sort((a, b) => b[1] - a[1])[0];
+    const list = h("ol", { class: "podium" });
+    order.forEach(({ sc, t }) => list.append(h("li", {}, swatch(t), ` Team ${TEAMS[t].name}`, h("span", { class: "score", text: String(sc) }))));
+    const again = h("button", { class: "btn", type: "button", text: "Back to the lobby" });
+    again.onclick = () => { s.phase = "lobby"; broadcastNight(); renderHost(); };
+    const tri = h("button", { class: "ghost", type: "button", text: "Another trivia round" });
+    tri.onclick = () => startTrivia();
+    const race = h("button", { class: "ghost", type: "button", text: "Another lantern race" });
+    race.onclick = () => startRace();
+    v.replaceChildren(
+      h("h2", { text: order.length ? `Team ${TEAMS[order[0].t].name} takes it` : "Scores" }),
+      h("p", { class: "small", text: best ? `Top player: ${s.roster[best[0]].name}, ${best[1]} points. Team scores are averages, so team size doesn't decide it.` : "Team scores are averages, so team size doesn't decide it." }),
+      list, h("div", { class: "row" }, again, tri, race),
+    );
+  }
+}
+
+function reshuffle(random = false) {
+  const n = night!;
+  const ids = Object.keys(n.s.roster);
+  if (random) for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  ids.forEach((id, k) => (n.s.roster[id].team = k % n.s.teams));
+  broadcastNight();
+  renderHost();
+}
+
+// ---------- player ----------
+function joinNight(code: string) {
+  if (!save.name) return askName(() => joinNight(code));
+  leaveRoom();
+  leaveNight();
+  const view = h("div", {});
+  showPanel("Game Night", view);
+  view.replaceChildren(h("p", { "aria-live": "polite", text: "Joining..." }));
+  const room = Net.join(code, displayName(), false, {
+    status: (st) => { if (st === "error") view.replaceChildren(h("p", { text: "Couldn't reach the room server. Check your connection and the code." })); },
+    peers: (list) => { if (night && !night.hostId) { const host = list.find((p) => p.at === 0); if (host) night.hostId = host.id; } },
+    msg: (m, from) => playerMsg(m, from),
+  }, "kanto-night-");
+  night = { code, host: false, room, s: { phase: "lobby", teams: 2, roster: {}, points: {}, round: 0 }, hostId: "", answers: new Map(), qList: [], qPos: 0, timer: 0, removed: new Set(), view };
+  onBack = () => goStreet();
+  backBtn.textContent = "Leave night";
+}
+
+let lastAnswered = -1;
+function playerMsg(m: Net.Msg, from: string) {
+  const n = night;
+  if (!n || n.host) return;
+  if ((m.t === "gn-kick" || m.t === "full") && m.to === n.room.me) {
+    leaveNight();
+    showPanel(m.t === "full" ? "This night is full" : "You were removed", h("p", { text: m.t === "full" ? "Game Night rooms take up to 30 players." : "The host removed you from this Game Night." }));
+    return;
+  }
+  if (m.t !== "gn" || (n.hostId && from !== n.hostId)) return;
+  if (!n.hostId) n.hostId = from;
+  const s = m.s as NightState;
+  if (!s || typeof s !== "object" || !s.roster || !s.phase) return;
+  const prevPhase = n.s.phase, prevRound = n.s.round;
+  n.s = s;
+  if (s.phase === "race") {
+    if (current !== "parol" || pr.mode.kind !== "night" || pr.mode.round !== s.round) startParol(0, { kind: "night", round: s.round });
+    else renderParolStatus();
+    return;
+  }
+  if (current === "parol" && pr.mode.kind === "night") { pr.root.hidden = true; panel.hidden = false; current = "panel"; }
+  if (prevPhase !== s.phase || prevRound !== s.round || s.phase === "q") renderPlayer();
+}
+
+function renderPlayer() {
+  const n = night;
+  if (!n) return;
+  const s = n.s, me = s.roster[n.room.me], v = n.view;
+  backBtn.textContent = "Leave night";
+  onBack = () => goStreet();
+  const myTeam = me ? h("p", { class: "teamline" }, swatch(me.team), ` You're on Team ${TEAMS[me.team].name}`) : h("p", { text: "Waiting for the host to add you..." });
+  if (s.phase === "lobby") {
+    v.replaceChildren(myTeam, h("p", { text: "Watch the big screen. The host starts the first game." }));
+  } else if (s.phase === "q" && s.q) {
+    const q = QUESTIONS[s.q.i];
+    if (lastAnswered === s.round) {
+      v.replaceChildren(myTeam, h("p", { class: "bigq", text: q.q }), h("p", { "aria-live": "polite", text: `Locked in. ${s.q.left} s left.` }));
+      return;
+    }
+    const grid = h("div", { class: "answers" });
+    q.o.forEach((o, k) => {
+      const b = h("button", { class: "ans", type: "button" }, h("b", { text: "ABCD"[k] }), h("span", { text: o }));
+      b.onclick = () => { lastAnswered = s.round; n.room.send({ t: "gn-answer", q: s.round, c: k }); sfx("tap"); renderPlayer(); };
+      grid.append(b);
+    });
+    const prev = v.querySelector(".answers");
+    if (prev && v.dataset.round === String(s.round)) { const t = v.querySelector(".qleft"); if (t) t.textContent = `${s.q.left} s left`; return; }
+    v.dataset.round = String(s.round);
+    v.replaceChildren(myTeam, h("p", { class: "bigq", text: q.q }), h("p", { class: "small qleft", text: `${s.q.left} s left` }), grid);
+    (grid.firstChild as HTMLElement)?.focus();
+  } else if (s.phase === "reveal" && s.reveal) {
+    const q = QUESTIONS[s.reveal.i];
+    const got = s.reveal.gained[n.room.me];
+    v.dataset.round = "";
+    v.replaceChildren(myTeam, h("p", { class: "bigq", text: got ? `Correct! +${got}` : "Not this time." }), h("p", { text: `Answer: ${q.o[q.a]}.` }), h("p", { class: "small", text: `Your total: ${s.points[n.room.me] || 0}` }));
+    if (got) sfx("coin");
+  } else if (s.phase === "results") {
+    const scores = teamScores(s);
+    const order = scores.map((sc, t) => ({ sc, t })).sort((a, b) => b.sc - a.sc);
+    const list = h("ol", { class: "podium" });
+    order.forEach(({ sc, t }) => list.append(h("li", {}, swatch(t), ` Team ${TEAMS[t].name}`, h("span", { class: "score", text: String(sc) }))));
+    v.replaceChildren(myTeam, h("p", { class: "bigq", text: "Final scores" }), list, h("p", { class: "small", text: `You scored ${s.points[n.room.me] || 0}.` }));
+    reward(REWARD.sungkaDraw, "Game Night");
+  }
+}
+
 // ======================= main loop =======================
 let last = performance.now();
 let acc = 0;
@@ -876,7 +1273,7 @@ addEventListener("resize", () => {
   if (current === "sungka") layoutBoard();
   if (current === "parol") layoutParol();
 });
-addEventListener("beforeunload", () => { persist(); leaveRoom(); });
+addEventListener("beforeunload", () => { persist(); leaveRoom(); leaveNight(); });
 
 // start
 resize();
@@ -885,7 +1282,9 @@ setCam(camTarget(), true);
 requestAnimationFrame(frame);
 const params = new URLSearchParams(location.search);
 const invite = (params.get("room") || "").toUpperCase();
-if (Net.validCode(invite)) openRoom(undefined, invite);
+const nightInvite = (params.get("night") || "").toUpperCase();
+if (Net.validNightCode(nightInvite)) joinNight(nightInvite);
+else if (Net.validCode(invite)) openRoom(undefined, invite);
 else if (!save.name) askName(() => goStreet());
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
