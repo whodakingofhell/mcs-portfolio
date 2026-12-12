@@ -9,7 +9,7 @@ import { themeBootScript } from "@/components/layout/ThemeToggle";
 import { Analytics } from "@vercel/analytics/next";
 import { StairWipe } from "@/components/studio/StairWipe";
 import { Shortcuts } from "@/components/studio/Shortcuts";
-import { ChromeGate } from "@/components/layout/ChromeGate";
+import { ChromeGate, DemoBackGate } from "@/components/layout/ChromeGate";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -94,6 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SiteHeader />
           </ChromeGate>
           <main id="main">{children}</main>
+          <DemoBackGate />
           <ChromeGate>
             <SiteFooter />
           </ChromeGate>

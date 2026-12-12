@@ -173,8 +173,11 @@ export default function ShadelineCase() {
             symptom check, where people leave the three-step form, calls from the phone dock, and which symptoms come up most each month.
           </p>
           <p>
-            Quotes booked in the demo are saved in your own browser only. The next concept, a missed-lead desk, will pick them up and show
-            them on a dashboard.
+            Quotes booked in the demo are saved in your own browser only, and the{" "}
+            <Link className="text-link" href="/lab/missed-lead-desk">
+              Lead Desk
+            </Link>{" "}
+            picks them up and shows them on its board.
           </p>
         </div>
       </section>

@@ -14,6 +14,8 @@ export type Concept = {
   demo?: string;
   figma?: string;
   cover?: string;
+  /** Short muted screen recording of the demo: path without extension (.webm, .mp4, -poster.webp). */
+  reel?: { src: string; label: string; caption: string; width: number; height: number };
 };
 
 export const concepts: Concept[] = [
@@ -34,12 +36,24 @@ export const concepts: Concept[] = [
   {
     slug: "missed-lead-desk",
     number: "02",
-    title: "Missed-lead desk",
-    brand: "Automation + dashboard",
-    kind: "Automation",
-    summary: "Texts back a missed call, logs the lead and shows it on a dashboard. Quotes sent from Shadeline land here.",
-    skills: ["n8n", "Webhooks", "Dashboard UI"],
-    status: "next",
+    title: "Shadeline Lead Desk: no missed call goes unanswered",
+    brand: "Shadeline Air Co. back office (fictional)",
+    kind: "Automation + dashboard",
+    summary:
+      "When nobody picks up, the caller gets a text from a real person's name within a minute, the lead is logged and the team is pinged. Quotes booked on the Shadeline site land on the same board.",
+    skills: ["Workflow automation", "Webhooks", "Dashboard UI", "React", "Accessible live updates"],
+    status: "live",
+    demo: "/lab/missed-lead-desk/site",
+    cover: "/lab/missed-lead-desk/board.webp",
+    figma: "https://www.figma.com/design/AzihcedzXba3eyX3cDgtpX",
+    reel: {
+      src: "/lab/missed-lead-desk/reel",
+      label:
+        "Screen recording of the Lead Desk: pressing Ring the line adds a missed call, which moves from Missed to Texted back, Talking and Booked while the text thread fills in.",
+      caption: "Screen recording of the demo, 15 seconds. Sample data.",
+      width: 1280,
+      height: 800,
+    },
   },
   {
     slug: "booking-app",
