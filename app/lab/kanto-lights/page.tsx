@@ -20,6 +20,7 @@ const DECISIONS = [
   ["Bots with personalities", "Lola looks one move ahead and is sometimes generous. Tito Ben searches several moves deep with minimax and alpha-beta pruning, and still answers in about a tenth of a second."],
   ["A puzzle that is always solvable", "Every lantern is built by scrambling a finished design with legal moves, then a breadth-first search finds the shortest fix. That number is the target you see, so three stars always means you matched the best answer."],
   ["Friends without accounts", "A room is a 4-letter code over Supabase Realtime on the free plan. Moves are checked on both phones before they're applied, so the two boards can't drift apart."],
+  ["Game Night for a whole group", "One laptop or TV hosts with a 5-letter code and up to 30 phones join in 2 to 4 teams for Barrio Trivia and a lantern race. Team scores are averages, so a bigger team doesn't win by size. Only first names are used, the host can remove anyone, and nothing is kept after the night."],
   ["A fair shop", "Coins come only from finishing games, prices are printed on every item, and nothing changes the odds of winning. No real money, no loot boxes, no energy timers, no ads."],
 ] as const;
 
@@ -124,7 +125,7 @@ export default function KantoLightsCase() {
         </h2>
         <div className="prose-measure grid gap-4 text-ink-muted">
           <p>
-            There are no player numbers yet. The first test is simple: how many rooms get a second player, and how many games get finished.
+            There are no player numbers yet. The first test is simple: how many rooms get a second player, how many games get finished, and whether a group that tries Game Night asks for another one.
             Coins, lanterns and settings stay in your own browser. Online rooms pass moves between two phones and store nothing.
           </p>
         </div>

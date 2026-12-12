@@ -15,7 +15,13 @@ export type Msg =
   | { t: "pmove"; n: number; m: string }
   | { t: "again" }
   | { t: "full"; to: string }
-  | { t: "bye" };
+  | { t: "bye" }
+  // Game Night (host is the only source of truth)
+  | { t: "gn"; s: unknown }
+  | { t: "gn-hi"; name: string }
+  | { t: "gn-answer"; q: number; c: number }
+  | { t: "gn-solved"; r: number; lv: number; stars: number }
+  | { t: "gn-kick"; to: string };
 
 export interface Peer { id: string; name: string; at: number }
 
@@ -40,6 +46,16 @@ export function validCode(c: string) {
   return new RegExp(`^[${LETTERS}]{4}$`).test(c);
 }
 
+// Game Night codes are 5 letters so one join box can tell a night from a 1-on-1 room.
+export function newNightCode() {
+  const a = new Uint32Array(5);
+  crypto.getRandomValues(a);
+  return Array.from(a, (n) => LETTERS[n % LETTERS.length]).join("");
+}
+export function validNightCode(c: string) {
+  return new RegExp(`^[${LETTERS}]{5}$`).test(c);
+}
+
 export function myId() {
   let id = sessionStorage.getItem("kanto.id");
   if (!id) {
@@ -56,10 +72,11 @@ export function join(
   name: string,
   isHost: boolean,
   on: { msg: (m: Msg, from: string) => void; peers: (p: Peer[]) => void; status: (s: "connecting" | "live" | "error") => void },
+  prefix = "kanto-",
 ): Room {
   if (!client) client = new RealtimeClient(URL, { params: { apikey: KEY } });
   const me = myId();
-  const ch: RealtimeChannel = client.channel("kanto-" + code, {
+  const ch: RealtimeChannel = client.channel(prefix + code, {
     config: { broadcast: { self: false, ack: false }, presence: { key: me } },
   });
   let list: Peer[] = [];
