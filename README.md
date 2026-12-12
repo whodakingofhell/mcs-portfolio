@@ -16,7 +16,7 @@ npm run build      # production build check
 |---|---|
 | Name, email, links, availability | `content/site.ts` |
 | Projects and teardowns (`[CONFIRM]` / `[ADD VERIFIED METRIC]`) | `content/projects.ts` |
-| Work history | `content/experience.ts` |
+| Work history (resume PDFs only, not shown on the site) | `content/experience.ts` |
 | Role lenses and tools | `content/lenses.ts` |
 | Design gallery (images in `public/design/`) | `content/gallery.ts` |
 | Colours, type, motion tokens | `app/globals.css` |

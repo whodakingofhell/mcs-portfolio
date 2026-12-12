@@ -10,6 +10,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { StairWipe } from "@/components/studio/StairWipe";
 import { Shortcuts } from "@/components/studio/Shortcuts";
 import { ChromeGate } from "@/components/layout/ChromeGate";
+import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -68,7 +69,7 @@ const personJsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <script dangerouslySetInnerHTML={{ __html: introBootScript }} />
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
+        <ScrollToTop />
         <ChromeGate>
           <Intro />
           <StairWipe />

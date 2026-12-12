@@ -19,7 +19,9 @@ export type Media = {
   video?: { mp4: string; webm?: string; poster: string; audio?: boolean };
   /** Light and dark versions of the same loop (gallery renders). */
   themed?: string;
-  image?: { src: string; small: string };
+  image?: { src: string; small: string; width?: number; height?: number };
+  /** Phone-shaped media: shown narrow on its /watch page. */
+  tall?: boolean;
 };
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -75,11 +77,14 @@ export const MEDIA: Media[] = [
     alt: g.label,
     caption: g.caption,
     home: i < HOME_GALLERY ? { label: "Home page, design section", href: "/#design" } : { label: "Design gallery", href: `/design#${g.slug}` },
+    tall: g.clip?.phone || g.shot?.frame === "phone",
     ...(g.clip
       ? { video: { mp4: g.clip.mp4, webm: g.clip.webm, poster: g.clip.poster } }
       : g.render
         ? { themed: g.render }
-        : { image: { src: `/design/${g.image}-light.jpg`, small: `/design/${g.image}-light.jpg` } }),
+        : g.shot
+          ? { image: { src: `/design/ui/${g.shot.name}${g.shot.themed ? "-light" : ""}.webp`, small: `/design/ui/${g.shot.name}${g.shot.themed ? "-light" : ""}-sm.webp` } }
+          : { image: { src: `/design/${g.image}-light.jpg`, small: `/design/${g.image}-light.jpg` } }),
   })),
 ];
 
