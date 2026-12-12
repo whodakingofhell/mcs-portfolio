@@ -29,7 +29,7 @@ export function resize() {
   const vw = innerWidth, vh = innerHeight;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   // Phones show one house big; wide screens show most of the street. The ground sits at the bottom, sky fills the rest.
-  scale = Math.min(vh / LH, Math.max(vh / 320, vw / 560));
+  scale = Math.min(vh / LH, Math.max(vh / (vw < vh ? 240 : 320), vw / 560));
   LW = Math.ceil(vw / scale);
   LHV = Math.ceil(vh / scale);
   yOff = LHV - LH;

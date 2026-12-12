@@ -85,6 +85,19 @@ export const concepts: Concept[] = [
     figma: "https://www.figma.com/design/gYONsdAtwyX2CkBVowJ1Vn",
     cover: "/lab/sari-sari-rush/play.webp",
   },
+  {
+    slug: "kanto-lights",
+    number: "07",
+    title: "Kanto Lights: a barrio street where every house is a game",
+    brand: "Kanto Lights (original game)",
+    kind: "Multiplayer mini-game collection",
+    summary:
+      "A cozy street at dusk with a clock that ticks into night. Play Sungka against two bots or a friend, and build Christmas lanterns alone or in co-op. Online rooms need no account, and the shop sells looks only, earned by playing.",
+    skills: ["TypeScript", "Game AI (minimax)", "Realtime multiplayer", "Canvas pixel art", "PWA (offline)"],
+    status: "live",
+    demo: "/play/kanto-lights/index.html",
+    cover: "/lab/kanto-lights/street.webp",
+  },
 ];
 
 export const getConcept = (slug: string) => concepts.find((c) => c.slug === slug);

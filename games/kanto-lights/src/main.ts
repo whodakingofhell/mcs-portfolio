@@ -47,12 +47,15 @@ const hud = h("header", { class: "hud" });
 const clock = h("div", { class: "clock", role: "timer", "aria-live": "off", "aria-label": "Time on the street" }, h("span", { class: "day" }), h("span", { class: "time" }));
 const coinsEl = h("span", { class: "coins", "aria-live": "polite" }, h("i", { class: "coin", "aria-hidden": "true" }), h("span", { class: "n" }), h("span", { class: "sr", text: " coins" }));
 const muteBtn = h("button", { class: "iconbtn", type: "button" });
-hud.append(clock, h("div", { class: "hud-right" }, coinsEl, muteBtn));
+const hudLeft = h("div", { class: "hud-left" }, clock);
+hud.append(hudLeft, h("div", { class: "hud-right" }, coinsEl, muteBtn));
+const h1 = document.querySelector("h1");
+if (h1) hud.prepend(h1);
 document.body.append(hud);
 
 function renderCoins() { $(".n", coinsEl).textContent = String(save.coins); }
 function renderMute() {
-  muteBtn.textContent = save.muted ? "Sound off" : "Sound on";
+  muteBtn.replaceChildren(h("span", { class: "long", text: save.muted ? "Sound off" : "Sound on" }), h("span", { class: "short", "aria-hidden": "true", text: save.muted ? "Off" : "On" }));
   muteBtn.setAttribute("aria-pressed", String(!save.muted));
 }
 muteBtn.onclick = () => { save.muted = !save.muted; persist(); setMuted(save.muted); renderMute(); };
@@ -139,8 +142,9 @@ function layoutStreet() {
 type ScreenName = "street" | "panel" | "sungka" | "parol";
 let current: ScreenName = "street";
 const panel = h("section", { class: "screen", hidden: true, role: "dialog", "aria-modal": "true" });
-const backBtn = h("button", { class: "iconbtn back", type: "button", text: "Back to street", hidden: true });
-document.body.append(panel, backBtn);
+const backBtn = h("button", { class: "iconbtn back", type: "button", text: "Back", hidden: true });
+document.body.append(panel);
+hudLeft.prepend(backBtn);
 let onBack: () => void = () => goStreet();
 backBtn.onclick = () => onBack();
 addEventListener("keydown", (e) => { if (e.key === "Escape" && current !== "street") onBack(); });
@@ -152,7 +156,7 @@ function showPanel(title: string, ...kids: Node[]) {
   panel.hidden = false;
   current = "panel";
   document.body.classList.add("away");
-  backBtn.textContent = "Back to street";
+  backBtn.textContent = "Back";
   street.setAttribute("aria-hidden", "true");
   friendsBtn.hidden = true;
   backBtn.hidden = false;
@@ -235,7 +239,7 @@ function rot(r: { x: number; y: number; w: number; h: number }) {
 
 function layoutBoard() {
   const narrow = innerWidth < 560;
-  const availW = innerWidth - 20, availH = innerHeight - (narrow ? 230 : 260);
+  const availW = innerWidth - 20, availH = innerHeight - (narrow ? 310 : 290);
   sk.vertical = innerHeight > innerWidth * 1.1;
   const W = sk.vertical ? BH : BW, H = sk.vertical ? BW : BH;
   const sc = Math.max(1, Math.min(availW / W, availH / H, 5));
@@ -329,9 +333,11 @@ function renderSkStatus() {
 }
 
 let botTimer = 0;
-function stopBot() { clearTimeout(botTimer); }
+let gameToken = 0; // bumps whenever a game starts or the player leaves, so old animations stop quietly
+function stopBot() { clearTimeout(botTimer); gameToken++; }
 
 function startSungka(mode: SkMode) {
+  stopBot();
   sk.mode = mode;
   sk.state = S.start();
   sk.shown = sk.state.b.slice();
@@ -343,8 +349,8 @@ function startSungka(mode: SkMode) {
   current = "sungka";
   document.body.classList.add("away");
   backBtn.hidden = false;
-  backBtn.textContent = mode.kind === "online" ? "Leave room" : "Back to street";
-  onBack = () => { backBtn.textContent = "Back to street"; goStreet(); };
+  backBtn.textContent = mode.kind === "online" ? "Leave room" : "Back";
+  onBack = () => { backBtn.textContent = "Back"; goStreet(); };
   sk.toolbar.replaceChildren(rulesBtn());
   layoutBoard();
   renderSkStatus();
@@ -365,6 +371,7 @@ function humanMove(i: number) {
 }
 
 async function runMove(i: number) {
+  const token = gameToken;
   const before = sk.state;
   const r = S.play(before, i);
   sk.busy = true;
@@ -376,6 +383,7 @@ async function runMove(i: number) {
     else { sk.shown[st.to] += st.n; sk.shown[st.from] = 0; sfx("capture"); }
     drawBoard();
     await wait(st.k === "drop" ? delay : delay * 2.5);
+    if (token !== gameToken) return;
   }
   sk.state = r.s;
   sk.shown = r.s.b.slice();
@@ -391,9 +399,9 @@ async function runMove(i: number) {
 }
 
 function maybeBot() {
-  if (sk.mode.kind !== "bot" || sk.state.turn !== 1 || sk.state.over) return;
+  if (sk.mode.kind !== "bot" || sk.state.turn !== 1 || sk.state.over || current !== "sungka") return;
   const level = sk.mode.level;
-  botTimer = window.setTimeout(() => runMove(S.botMove(sk.state, level)), reduce ? 300 : 750);
+  botTimer = window.setTimeout(() => { if (current === "sungka") runMove(S.botMove(sk.state, level)); }, reduce ? 300 : 750);
 }
 
 function endSungka() {
@@ -460,6 +468,7 @@ const pr = {
 };
 const orderBox = h("div", { class: "order" }, h("span", { text: "Order card" }), pr.target);
 const lanternBox = h("div", { class: "lantern" }, pr.canvas);
+queueMicrotask(() => lanternBox.append(...tipLabels));
 pr.root.append(pr.status, h("div", { class: "workbench" }, lanternBox, orderBox), pr.flips, pr.toolbar);
 document.body.append(pr.root);
 
@@ -481,6 +490,14 @@ undoBtn.onclick = () => {
   pr.cur = pr.history.pop()!; pr.moves++; drawParol(); renderParolStatus();
 };
 pr.flips.append(...flipBtns);
+// Numbers next to each point so "Flip 3" is easy to find on the lantern.
+const tipLabels = [0, 1, 2, 3, 4].map((i) => {
+  const a = ((-90 + 72 * i) * Math.PI) / 180;
+  const el = h("span", { class: "tipnum", "aria-hidden": "true", text: String(i + 1) });
+  el.style.left = ((48 + 50 * Math.cos(a)) / 96) * 100 + "%";
+  el.style.top = ((50 + 50 * Math.sin(a)) / 104) * 100 + "%";
+  return el;
+});
 
 // geometry, in the 96x104 low-res canvas
 const CX = 48, CY = 50, RO = 44, RI = 18;
@@ -585,8 +602,8 @@ function startParol(n: number, mode: PrMode) {
   current = "parol";
   document.body.classList.add("away");
   backBtn.hidden = false;
-  backBtn.textContent = mode.kind === "online" ? "Leave room" : "Back to street";
-  onBack = () => { backBtn.textContent = "Back to street"; if (mode.kind === "online") goStreet(); else openParolSetup(); };
+  backBtn.textContent = mode.kind === "online" ? "Leave room" : "Back";
+  onBack = () => { backBtn.textContent = "Back"; if (mode.kind === "online") goStreet(); else openParolSetup(); };
   pr.toolbar.replaceChildren(backTurnBtn, turnBtn, undoBtn, parolHelp());
   layoutParol();
   renderParolStatus();
