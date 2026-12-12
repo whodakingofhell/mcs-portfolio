@@ -1547,3 +1547,111 @@ html[data-theme="light"] .bground-scene img.only-light { display: block; }
 .demo-back:focus-visible { outline: 3px solid #E8A33C; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .demo-back, .demo-back:hover { transition: none; transform: none; } }
 @media print { .demo-back { display: none; } }
+
+/* Design gallery: hairline cells, 3D device frames, pointer tilt (transform and opacity only). */
+@property --pan { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+.gx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+}
+.gx-cell {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+/* The last cell spans whatever columns are left, so a row never ends in an empty box. */
+@media (min-width: 40rem) and (max-width: 63.999rem) {
+  .gx { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gx > .gx-cell:last-child:nth-child(odd) { grid-column: 1 / -1; --gx-aspect: 16 / 7; }
+}
+@media (min-width: 64rem) {
+  .gx { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gx > .gx-cell:last-child:nth-child(3n + 1) { grid-column: 1 / -1; --gx-aspect: 21 / 8; }
+  .gx > .gx-cell:last-child:nth-child(3n + 2) { grid-column: span 2; --gx-aspect: 16 / 7.4; }
+}
+.gx-tilt { position: relative; perspective: 1100px; }
+.gx-stage:not(.gx-media) {
+  aspect-ratio: var(--gx-aspect, 4 / 3);
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-surface);
+  display: grid;
+  place-items: center;
+}
+.gx-float { width: 100%; height: 100%; display: grid; place-items: center; transform-style: preserve-3d; }
+.gx-obj {
+  transform: rotateX(var(--rx, var(--rx0, 0deg))) rotateY(var(--ry, var(--ry0, 0deg)));
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.gx-tilt[data-active] .gx-obj { transition-duration: 0.18s; }
+.gx-media .gx-obj { --rx0: 0deg; --ry0: 0deg; }
+.gx-desktop .gx-obj { --rx0: 7deg; --ry0: -13deg; width: 90%; }
+.gx-phone .gx-obj { --rx0: 6deg; --ry0: 16deg; height: 86%; display: grid; place-items: center; position: relative; }
+.gx-desk {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  box-shadow: 0 28px 50px -28px rgb(20 16 10 / 0.5);
+}
+.gx-bar { display: block; height: 0.9rem; border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.gx-screen { display: block; width: 100%; height: auto; }
+.gx-handset {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 9 / 19.5;
+  overflow: hidden;
+  border: 5px solid var(--color-ink);
+  border-radius: 1.4rem;
+  background: var(--color-ink);
+  box-shadow: 0 28px 50px -24px rgb(20 16 10 / 0.55);
+}
+.gx-handset .gx-screen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.gx-clip-btn {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+.gx-glare {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  background: radial-gradient(circle at center, rgb(255 255 255 / 0.18), transparent 45%);
+  opacity: 0;
+  transform: translate(calc((var(--px, 0.5) - 0.5) * 60%), calc((var(--py, 0.5) - 0.5) * 60%));
+  transition: opacity 0.3s;
+}
+.gx-tilt[data-active] .gx-glare { opacity: 1; }
+.gx-pano-track { position: absolute; inset: 0 auto 0 0; height: 100%; transform: translateX(calc(var(--px, var(--pan)) * var(--travel, 0px) * -1)); }
+.gx-tilt[data-active] .gx-pano-track { transition: transform 0.25s ease-out; }
+.gx-pano-img { display: block; height: 100%; width: auto; max-width: none; }
+.gx-chip {
+  padding: 0 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-ink-muted);
+}
+.gx-chip[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-bg); }
+.gx-chip:hover { color: var(--color-ink); border-color: var(--color-ink); }
+.gx-chip[aria-pressed="true"]:hover { color: var(--color-bg); }
+@media (prefers-reduced-motion: no-preference) {
+  .gx-float { animation: gx-float 7s ease-in-out infinite; }
+  .gx-cell:nth-child(3n + 2) .gx-float { animation-delay: -2.3s; }
+  .gx-cell:nth-child(3n) .gx-float { animation-delay: -4.6s; }
+  .gx-tilt:not([data-active]) .gx-pano-track { animation: gx-pan 26s ease-in-out infinite alternate; }
+}
+@keyframes gx-float { 0%, 100% { transform: translate3d(0, 4px, 0); } 50% { transform: translate3d(0, -6px, 0); } }
+@keyframes gx-pan { from { --pan: 0; } to { --pan: 1; } }
+.watch-tall { max-width: 24rem; }
+.watch-tall video { aspect-ratio: 9 / 16; }

@@ -38,7 +38,7 @@ export default async function WatchPage({ params }: { params: Promise<{ slug: st
         ← Back to {m.home.label.toLowerCase()}
       </Link>
       <h1 className="text-3xl font-semibold">{m.title}</h1>
-      <div className="watch-frame">
+      <div className={m.tall ? "watch-frame watch-tall" : "watch-frame"}>
         {m.video ? (
           <ReelPlayer reel={{ src: m.video.mp4, webm: m.video.webm, poster: m.video.poster, audio: m.video.audio, title: m.title, summary: m.alt, tools: [], label: m.caption }} />
         ) : m.themed ? (
@@ -46,7 +46,7 @@ export default async function WatchPage({ params }: { params: Promise<{ slug: st
         ) : m.image ? (
           <figure className="grid gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={m.image.src} srcSet={`${m.image.small} 1080w, ${m.image.src} 1920w`} sizes="(min-width: 72rem) 72rem, 100vw" width={1920} height={1080} alt={m.alt} className="block h-auto w-full rounded-sm border border-border" />
+            <img src={m.image.src} srcSet={m.tall ? `${m.image.small} 390w, ${m.image.src} 780w` : `${m.image.small} 1080w, ${m.image.src} 1920w`} sizes={m.tall ? "24rem" : "(min-width: 72rem) 72rem, 100vw"} width={m.tall ? 780 : 1920} height={m.tall ? 1690 : 1080} alt={m.alt} className="block h-auto w-full rounded-sm border border-border" />
             <figcaption className="font-mono text-xs text-ink-muted">{m.caption}</figcaption>
           </figure>
         ) : null}
