@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { concepts } from "@/content/concepts";
 import { ConceptBadge } from "./ConceptBadge";
+import { ConceptReel } from "./ConceptReel";
 
 /** Home-page strip under Work: concept pieces, kept apart from real projects. */
 export function ConceptsStrip() {
-  const live = concepts.filter((c) => c.status === "live");
+  // Pieces with a screen recording lead, full width, so the strip opens on something moving.
+  const live = concepts.filter((c) => c.status === "live").sort((a, b) => Number(!!b.reel) - Number(!!a.reel));
   const next = concepts.filter((c) => c.status === "next");
   return (
     <section id="concepts" aria-labelledby="concepts-title" className="section">
@@ -19,7 +21,12 @@ export function ConceptsStrip() {
         </div>
         <ul className="grid gap-4 md:grid-cols-2">
           {live.map((c) => (
-            <li key={c.slug} className="grid gap-3 border border-border p-6">
+            <li key={c.slug} className={`grid content-start gap-3 border border-border p-6 ${c.reel ? "md:col-span-2 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-x-8" : ""}`}>
+              {c.reel && (
+                <div className="md:row-span-6">
+                  <ConceptReel {...c.reel} />
+                </div>
+              )}
               <ConceptBadge />
               <p className="font-mono text-xs text-ink-muted">
                 {c.number} · {c.kind}

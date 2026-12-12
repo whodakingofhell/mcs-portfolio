@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { ConceptReel } from "@/components/lab/ConceptReel";
 import Link from "next/link";
 import { getConcept } from "@/content/concepts";
 import { ConceptBadge } from "@/components/lab/ConceptBadge";
@@ -72,17 +73,20 @@ export default function LeadDeskCase() {
         </div>
       </header>
 
-      <figure className="grid gap-3">
-        <Image
-          src="/lab/missed-lead-desk/board.webp"
-          alt="The Lead Desk mid-rescue: a new missed call has just moved to Texted back, the thread shows the text that went out, and step 3 of the automation is lit."
-          width={1440}
-          height={900}
-          className="w-full border border-border"
-          priority
-        />
-        <figcaption className="font-mono text-xs text-ink-muted">Mid-rescue, about 4 seconds after pressing &quot;Ring the line&quot;. Every lead is sample data.</figcaption>
-      </figure>
+      {c.reel ? (
+        <ConceptReel {...c.reel} />
+      ) : (
+        <figure className="grid gap-3">
+          <Image
+            src="/lab/missed-lead-desk/board.webp"
+            alt="The Lead Desk mid-rescue: a new missed call has just moved to Texted back, the thread shows the text that went out, and step 3 of the automation is lit."
+            width={1440}
+            height={900}
+            className="w-full border border-border"
+            priority
+          />
+        </figure>
+      )}
 
       <section aria-labelledby="brief" className={`${sectionCls} mt-16`}>
         <h2 id="brief" className="text-xl font-semibold">

@@ -14,6 +14,8 @@ export type Concept = {
   demo?: string;
   figma?: string;
   cover?: string;
+  /** Short muted screen recording of the demo: path without extension (.webm, .mp4, -poster.webp). */
+  reel?: { src: string; label: string; caption: string; width: number; height: number };
 };
 
 export const concepts: Concept[] = [
@@ -44,6 +46,14 @@ export const concepts: Concept[] = [
     demo: "/lab/missed-lead-desk/site",
     cover: "/lab/missed-lead-desk/board.webp",
     figma: "https://www.figma.com/design/AzihcedzXba3eyX3cDgtpX",
+    reel: {
+      src: "/lab/missed-lead-desk/reel",
+      label:
+        "Screen recording of the Lead Desk: pressing Ring the line adds a missed call, which moves from Missed to Texted back, Talking and Booked while the text thread fills in.",
+      caption: "Screen recording of the demo, 15 seconds. Sample data.",
+      width: 1280,
+      height: 800,
+    },
   },
   {
     slug: "booking-app",
