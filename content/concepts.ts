@@ -43,6 +43,7 @@ export const concepts: Concept[] = [
     status: "live",
     demo: "/lab/missed-lead-desk/site",
     cover: "/lab/missed-lead-desk/board.webp",
+    figma: "https://www.figma.com/design/AzihcedzXba3eyX3cDgtpX",
   },
   {
     slug: "booking-app",
