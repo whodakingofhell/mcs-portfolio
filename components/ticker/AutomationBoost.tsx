@@ -128,7 +128,7 @@ export function AutomationBoost() {
             <div className="grid gap-4 md:max-w-[44rem]">
               <p className="font-mono text-xs text-ink-muted">Why automate</p>
               <h2 id="boost-title" className="display-h2">
-                What changes when the busywork runs itself.
+                What changes when the repeat work runs itself.
               </h2>
               <p className="prose-measure text-ink-muted">
                 I build the systems that take repeat work off a team&apos;s plate: inboxes that sort themselves, bookings

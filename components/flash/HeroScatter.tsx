@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { getGsap, MOTION_OK } from "./gsap";
+import { getGsap, MOTION_OK, PHONE } from "./gsap";
 
 /** Screens that burst out of the hero into a 3D cloud as you scroll. Decorative. */
 const cloud = [
@@ -24,7 +24,12 @@ export function HeroScatter() {
     if (!el || !hero) return;
     const { gsap } = getGsap();
     const mm = gsap.matchMedia();
-    mm.add(MOTION_OK, () => {
+    mm.add({ motion: MOTION_OK, phone: PHONE }, (ctx) => {
+      if (!ctx.conditions?.motion) return;
+      // Phones: cards stay faint and push out to the edges so they never sit on top of the copy or buttons.
+      const phone = Boolean(ctx.conditions?.phone);
+      const peak = phone ? 0.35 : 1;
+      const spread = phone ? 1.25 : 1;
       const cards = el.querySelectorAll<HTMLElement>("[data-cloud]");
       const thumbs = hero.querySelectorAll<HTMLElement>("[data-thumb]");
       const tl = gsap.timeline({ scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.8 } });
@@ -36,7 +41,7 @@ export function HeroScatter() {
         tl.fromTo(
           c,
           { xPercent: -50, yPercent: -50, x: 0, y: 0, z: -400, scale: 0.4, rotate: 0, opacity: 0 },
-          { x: `${d.x}vw`, y: `${d.y}vh`, z: d.z, scale: 1, rotate: d.r, opacity: 1, ease: "power2.out", duration: 0.6 },
+          { x: `${d.x * spread}vw`, y: `${d.y * spread}vh`, z: d.z, scale: phone ? 0.8 : 1, rotate: d.r, opacity: peak, ease: "power2.out", duration: 0.6 },
           0.05 + i * 0.03,
         ).to(c, { opacity: 0, z: d.z + 300, duration: 0.3, ease: "power1.in" }, 0.7);
       });

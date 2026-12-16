@@ -13,7 +13,7 @@ export function SiteFooter() {
     <footer className="border-t border-border">
       <div className="container-page flex flex-wrap items-center justify-between gap-4 pt-10">
         <p className="footer-cycle">
-          I build <CycleWord words={["automations", "web apps", "dashboards", "interfaces", "booking flows"]} /> for teams that are tired of busywork.
+          I build <CycleWord words={["automations", "web apps", "dashboards", "interfaces", "booking flows"]} /> for teams with better things to do.
         </p>
         <ShortcutHint />
       </div>

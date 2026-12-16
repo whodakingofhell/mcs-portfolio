@@ -11,6 +11,7 @@ import { DesignSection } from "@/components/design/DesignSection";
 import { ContactSection } from "@/components/contact/ContactSection";
 import { StageSection } from "@/components/stage/StageSection";
 import { ConceptsStrip } from "@/components/lab/ConceptsStrip";
+import { HowIWork } from "@/components/about/HowIWork";
 
 export default function HomePage() {
   return (
@@ -28,6 +29,7 @@ export default function HomePage() {
       <AutomationBoost />
       <AboutSection />
       <DesignSection />
+      <HowIWork />
       <ContactSection />
     </>
   );
