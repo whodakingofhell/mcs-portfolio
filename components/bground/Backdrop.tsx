@@ -81,9 +81,9 @@ export function Backdrop({ children }: { children: React.ReactNode }) {
         <div data-scene className="bground-scene">
           <div data-parallax className="bground-parallax">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/3d/${SCENE.themed}-dark.jpg`} alt="" className="only-dark" fetchPriority="high" />
+          <img src={`/3d/${SCENE.themed}-dark.jpg`} srcSet={`/3d/${SCENE.themed}-dark-1280.jpg 1280w, /3d/${SCENE.themed}-dark.jpg 1920w`} sizes="100vw" alt="" className="only-dark" fetchPriority="high" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/3d/${SCENE.themed}-light.jpg`} alt="" className="only-light" />
+          <img src={`/3d/${SCENE.themed}-light.jpg`} srcSet={`/3d/${SCENE.themed}-light-1280.jpg 1280w, /3d/${SCENE.themed}-light.jpg 1920w`} sizes="100vw" alt="" className="only-light" loading="lazy" />
           {play && theme && (
             <video key={theme} ref={video} muted loop playsInline preload="auto" poster={`${base}.jpg`}>
               <source src={`${base}.webm`} type="video/webm" />
