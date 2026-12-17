@@ -18,30 +18,28 @@ const ticks: { label: string; up: boolean }[] = [
   { label: "Leads answered same day", up: true },
 ];
 
-const benefits = [
+/* What I build, and what changes for the business when it runs.
+   This replaces the old pinned "Services" word scene and the six benefit cards with one section. */
+const services = [
   {
-    title: "Answer customers sooner",
-    body: "Messages get sorted and a reply drafted the moment they land, so nobody waits for someone to open the inbox.",
+    word: "Automation",
+    detail: "Workflows that triage, route and follow up, with a person approving what matters.",
+    change: "Customers hear back sooner, and new leads get logged and chased day or night.",
   },
   {
-    title: "Give hours back to selling",
-    body: "Copying data between apps, chasing confirmations and building the same report every week run on their own. Your team spends that time on clients.",
+    word: "Full-stack",
+    detail: "Next.js and TypeScript apps with a real database, sign-in and alerts.",
+    change: "The data your team copies between apps lives in one place instead.",
   },
   {
-    title: "Cut operating costs",
-    body: "Repetitive steps stop needing a person in the loop. You handle more work with the team you already have instead of hiring to keep up.",
+    word: "UI design",
+    detail: "Interfaces and small design systems people understand at a glance.",
+    change: "Staff find the right screen without asking, so the tool actually gets used.",
   },
   {
-    title: "Fewer costly mistakes",
-    body: "A workflow does the same step the same way every time. No typos in an invoice, no booking lost in a chat thread.",
-  },
-  {
-    title: "Never miss a lead or booking",
-    body: "New enquiries are logged, assigned and followed up automatically, day or night, so money stops slipping through the cracks.",
-  },
-  {
-    title: "See what is happening",
-    body: "Every request leaves a clear trail and the team gets alerted where they already work, so problems surface before customers notice.",
+    word: "AI agents",
+    detail: "Assistants that draft, score and summarize inside rules you set.",
+    change: "The first draft is ready before anyone opens the inbox. A person still signs off.",
   },
 ];
 
@@ -82,7 +80,7 @@ export function AutomationBoost() {
   }
 
   return (
-    <section id="why-automate" aria-labelledby="boost-title" className="section">
+    <section id="services" aria-labelledby="boost-title" className="section">
       <div className="container-page">
         <div
           ref={ref}
@@ -126,21 +124,22 @@ export function AutomationBoost() {
           {/* Foreground content */}
           <div className="boost-content">
             <div className="grid gap-4 md:max-w-[44rem]">
-              <p className="font-mono text-xs text-ink-muted">Why automate</p>
+              <p className="font-mono text-xs text-ink-muted">What I do</p>
               <h2 id="boost-title" className="display-h2">
                 What changes when the repeat work runs itself.
               </h2>
               <p className="prose-measure text-ink-muted">
                 I build the systems that take repeat work off a team&apos;s plate: inboxes that sort themselves, bookings
-                that confirm themselves, data that moves between apps without anyone copying it. Here is what that means
-                for a business.
+                that confirm themselves, data that moves between apps without anyone copying it. Four kinds of work, and
+                what each one changes.
               </p>
             </div>
             <ul className="boost-grid-cards">
-              {benefits.map((b) => (
-                <li key={b.title} className="boost-card">
-                  <h3 className="font-semibold text-ink">{b.title}</h3>
-                  <p className="text-sm text-ink-muted">{b.body}</p>
+              {services.map((s) => (
+                <li key={s.word} className="boost-card">
+                  <h3 className="font-mono text-sm text-accent">{s.word}</h3>
+                  <p className="text-ink">{s.detail}</p>
+                  <p className="text-sm text-ink-muted">{s.change}</p>
                 </li>
               ))}
             </ul>

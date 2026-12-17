@@ -1575,6 +1575,20 @@ html[data-theme="light"] .bground-scene img.only-light { display: block; }
   .gx > .gx-cell:last-child:nth-child(3n + 1) { grid-column: 1 / -1; --gx-aspect: 21 / 8; }
   .gx > .gx-cell:last-child:nth-child(3n + 2) { grid-column: span 2; --gx-aspect: 16 / 7.4; }
 }
+/* Home page only: on small phones the three design pieces swipe sideways instead of stacking three screens tall. */
+@media (max-width: 39.999rem) {
+  .gx-home .gx {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 84%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .gx-home .gx::-webkit-scrollbar { display: none; }
+  .gx-home .gx-cell { scroll-snap-align: start; }
+}
 .gx-tilt { position: relative; perspective: 1100px; }
 .gx-stage:not(.gx-media) {
   aspect-ratio: var(--gx-aspect, 4 / 3);

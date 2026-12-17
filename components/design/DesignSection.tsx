@@ -19,7 +19,12 @@ export function DesignSection() {
             See all design work
           </Link>
         </div>
-        <GalleryGrid part="home" />
+        <div className="gx-home grid gap-3">
+          <GalleryGrid part="home" />
+          <p className="font-mono text-xs text-ink-muted sm:hidden" aria-hidden="true">
+            Swipe for more
+          </p>
+        </div>
       </div>
     </section>
   );
