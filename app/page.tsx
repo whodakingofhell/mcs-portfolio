@@ -3,7 +3,6 @@ import { Statement } from "@/components/flash/Statement";
 import { Backdrop } from "@/components/bground/Backdrop";
 import { WorkSection } from "@/components/work/WorkSection";
 import { FlyThrough } from "@/components/flash/FlyThrough";
-import { Services } from "@/components/flash/Services";
 import { SkillPile } from "@/components/studio/SkillPile";
 import { AutomationBoost } from "@/components/ticker/AutomationBoost";
 import { AboutSection } from "@/components/about/AboutSection";
@@ -23,7 +22,6 @@ export default function HomePage() {
       <WorkSection />
       <ConceptsStrip />
       <FlyThrough />
-      <Services />
       <SkillPile />
       <AutomationBoost />
       <AboutSection />
