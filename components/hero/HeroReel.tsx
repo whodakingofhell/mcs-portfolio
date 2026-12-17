@@ -66,6 +66,9 @@ export function HeroReel() {
             height={720}
             className={media}
           >
+            {/* Phones get a 480p encode (about a third of the size); the browser picks the first source that matches. */}
+            <source src="/hero/reel-480.webm" type="video/webm" media="(max-width: 47.99rem)" />
+            <source src="/hero/reel-480.mp4" type="video/mp4" media="(max-width: 47.99rem)" />
             <source src="/hero/reel.webm" type="video/webm" />
             <source src="/hero/reel.mp4" type="video/mp4" />
           </video>

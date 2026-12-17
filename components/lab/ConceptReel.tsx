@@ -51,7 +51,7 @@ export function ConceptReel({ src, label, caption, width, height }: Props) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`${src}-poster.webp`} alt={label} width={width} height={height} className={media} loading="lazy" />
         ) : (
-          <video ref={video} muted loop playsInline preload="metadata" poster={`${src}-poster.webp`} aria-label={label} width={width} height={height} className={media}>
+          <video ref={video} muted loop playsInline preload="none" poster={`${src}-poster.webp`} aria-label={label} width={width} height={height} className={media}>
             <source src={`${src}.webm`} type="video/webm" />
             <source src={`${src}.mp4`} type="video/mp4" />
           </video>

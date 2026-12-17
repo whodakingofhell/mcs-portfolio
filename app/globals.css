@@ -1693,3 +1693,7 @@ html[data-theme="light"] .bground-scene img.only-light { display: block; }
 
 /* Mockup: 44px touch targets for small text links */
 .ls-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Keep decorative hero images from widening the page on phones (older iOS Safari ignores body clip) */
+html { overflow-x: clip; }
+.hero-flash { overflow-x: clip; }
