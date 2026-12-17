@@ -4,6 +4,7 @@ import { ShortcutHint } from "@/components/studio/Shortcuts";
 
 export function SiteFooter() {
   const links = [
+    { href: "/notes", label: "Field notes" },
     { href: "/#contact", label: "Email" },
     { href: site.github, label: "GitHub" },
     { href: site.linkedin, label: "LinkedIn" },
