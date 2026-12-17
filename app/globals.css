@@ -1162,8 +1162,42 @@ body { overflow-x: clip; }
   border-radius: 1rem;
   background: var(--color-surface);
 }
+.hwork-par { position: absolute; inset: 0 -8%; display: block; }
 .hwork-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease-out); }
-.hwork-media:hover img, .hwork-media:focus-visible img { transform: scale(1.04); }
+.hwork-media:focus-visible img { transform: scale(1.04); }
+
+/* Hover depth: the card tilts toward the pointer, a lamp-like highlight follows it,
+   and the render inside drifts the other way. Values come from HoverDepth.tsx. */
+.hdepth { perspective: 1100px; }
+.hdepth > * {
+  transform: rotateX(calc(var(--hy, 0) * -4.5deg)) rotateY(calc(var(--hx, 0) * 6deg));
+  box-shadow: calc(var(--hx, 0) * -16px) calc(14px + var(--hy, 0) * -10px) 42px -12px rgb(0 0 0 / calc(0.18 + 0.14 * var(--hover-on, 0)));
+  transition: box-shadow 400ms var(--ease-out);
+  will-change: transform;
+}
+.hdepth[data-hover] { --hover-on: 1; }
+.hdepth img { transform: translate3d(calc(var(--hx, 0) * -12px), calc(var(--hy, 0) * -9px), 0) scale(calc(1.02 + 0.04 * var(--hover-on, 0))); transition: transform 500ms var(--ease-out); }
+.hdepth-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at calc(50% + var(--hx, 0) * 50%) calc(50% + var(--hy, 0) * 50%), rgb(255 255 255 / 0.28), transparent 42%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 350ms linear;
+}
+.hdepth[data-hover] .hdepth-glare { opacity: 1; }
+/* Phones and tablets have no hover: the render settles and a highlight sweeps across as each card snaps in. */
+@media (max-width: 63.99rem) and (prefers-reduced-motion: no-preference) {
+  .hwork-card .hdepth img { transform: scale(1.16) translateX(5%); transition: transform 900ms cubic-bezier(.2, .8, .2, 1); }
+  .hwork-card.is-in .hdepth img { transform: scale(1.03) translateX(0); }
+  .hwork-card .hdepth-glare {
+    opacity: 1;
+    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
+    transform: translateX(-120%);
+  }
+  .hwork-card.is-in .hdepth-glare { transform: translateX(120%); transition: transform 1100ms cubic-bezier(.3, .6, .2, 1) 150ms; }
+}
 .hwork-stamp {
   position: absolute;
   right: 1.25rem;
@@ -1187,7 +1221,7 @@ body { overflow-x: clip; }
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(12rem, 22vw, 22rem);
+  width: clamp(14rem, 26vw, 26rem);
   aspect-ratio: 16 / 10;
   object-fit: cover;
   border-radius: 0.75rem;
