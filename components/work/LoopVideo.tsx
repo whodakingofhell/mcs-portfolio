@@ -53,7 +53,7 @@ export function LoopVideo({ mp4, webm, poster, label }: Props) {
         muted
         loop
         playsInline
-        preload={reduced ? "none" : "metadata"}
+        preload="none"
         aria-label={label}
         onPlay={() => setPaused(false)}
         onPause={() => setPaused(true)}

@@ -39,7 +39,7 @@ export function LoopClip({ clip, label, className }: { clip: Clip; label: string
   }
   return (
     <>
-      <video ref={video} muted loop playsInline preload="metadata" poster={clip.poster} aria-label={label} className={className}>
+      <video ref={video} muted loop playsInline preload="none" poster={clip.poster} aria-label={label} className={className}>
         {clip.webm && <source src={clip.webm} type="video/webm" />}
         <source src={clip.mp4} type="video/mp4" />
       </video>

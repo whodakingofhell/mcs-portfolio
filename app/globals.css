@@ -1655,3 +1655,45 @@ html[data-theme="light"] .bground-scene img.only-light { display: block; }
 @keyframes gx-pan { from { --pan: 0; } to { --pan: 1; } }
 .watch-tall { max-width: 24rem; }
 .watch-tall video { aspect-ratio: 9 / 16; }
+
+/* Mockup: phone version of the sideways work strip (native swipe, snap, stamps land as each card settles) */
+.hwork-hint-phone, .hwork-progress { display: none; }
+@media (max-width: 63.99rem) and (prefers-reduced-motion: no-preference) {
+  .work-stage-wrap { display: block; }
+  .work-fallback { display: none; }
+  .hwork-hint-desk { display: none; }
+  .hwork-hint-phone { display: inline; }
+  .hwork {
+    position: relative;
+    height: auto;
+    display: block;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-block: 4rem 3.5rem;
+  }
+  .hwork::-webkit-scrollbar { display: none; }
+  .hwork-track { align-items: start; gap: 1rem; padding: 0 var(--gutter); }
+  .hwork-intro, .hwork-card { width: min(82vw, 26rem); scroll-snap-align: center; }
+  .hwork-intro { align-self: center; }
+  .hwork-intro-title { font-size: clamp(2rem, 1.2rem + 4vw, 2.75rem); }
+  .hwork-card h3 { font-size: 1.25rem; line-height: 1.2; }
+  .hwork-stamp { opacity: 0; transform: scale(1.8) rotate(-24deg); transition: transform 520ms cubic-bezier(.34, 1.56, .64, 1), opacity 200ms linear; }
+  .hwork-card.is-in .hwork-stamp { opacity: 1; transform: rotate(-8deg); }
+  .hwork-progress { display: block; position: sticky; left: var(--gutter); width: calc(100vw - 2 * var(--gutter)); height: 2px; margin-top: 1.75rem; background: var(--color-border); }
+  .hwork-progress span { display: block; height: 100%; background: var(--color-accent); transform-origin: 0 50%; transform: scaleX(calc(.12 + var(--hwork-p, 0) * .88)); }
+}
+
+/* Mockup: How I work rows */
+.how-row { display: grid; gap: .35rem 1.5rem; padding: 1.25rem 0; border-bottom: 1px solid var(--color-border); }
+@media (min-width: 48rem) { .how-row { grid-template-columns: 3rem minmax(0, 14rem) minmax(0, 1fr); align-items: baseline; } }
+.how-clock { font-family: var(--font-mono); color: var(--color-ink); }
+
+/* Mockup: 44px touch targets for small text links */
+.ls-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Keep decorative hero images from widening the page on phones (older iOS Safari ignores body clip) */
+html { overflow-x: clip; }
+.hero-flash { overflow-x: clip; }

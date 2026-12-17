@@ -17,3 +17,5 @@ export function getGsap() {
 export const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 /** Pinned, scroll-scrubbed scenes need a wide, tall enough screen. */
 export const DESKTOP = "(min-width: 64rem) and (min-height: 40rem)";
+/** Phones and small tablets: lighter, unpinned versions of the same scenes. */
+export const PHONE = "(max-width: 63.99rem)";
