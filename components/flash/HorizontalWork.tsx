@@ -6,13 +6,15 @@ import { projects } from "@/content/projects";
 import { sortProjects } from "@/lib/lens";
 import { useLens } from "@/components/lens/LensProvider";
 import { getGsap, MOTION_OK, DESKTOP, PHONE } from "./gsap";
+import { HoverDepth } from "@/components/motion/HoverDepth";
 
+/* Studio renders of a laptop or phone showing each project's real screens (blender/devices.py). */
 const cover: Record<string, string> = {
-  "skyland-real-estate": "/flash/search-light.webp",
-  "ai-appointment-assistant": "/flash/book-light.webp",
-  "paios-agent-ops": "/flash/flow-light.webp",
-  "ui-ux-brand-graphics": "/flash/design-light.webp",
-  "playvault-game-store": "/flash/playvault-home.webp",
+  "skyland-real-estate": "skyland-phone",
+  "ai-appointment-assistant": "appointment-laptop",
+  "paios-agent-ops": "paios-laptop",
+  "ui-ux-brand-graphics": "uiux-laptop",
+  "playvault-game-store": "playvault-duo",
 };
 
 /**
@@ -43,6 +45,14 @@ export function HorizontalWork() {
           s,
           { scale: 1.8, rotate: -24, opacity: 0 },
           { scale: 1, rotate: -8, opacity: 1, ease: "back.out(2)", scrollTrigger: { trigger: s, containerAnimation: move, start: "left 75%", end: "left 55%", scrub: 0.4 } },
+        );
+      });
+      // Each render drifts inside its frame as the row slides past, so the photo reads deeper than the card.
+      el.querySelectorAll<HTMLElement>("[data-par]").forEach((img) => {
+        gsap.fromTo(
+          img,
+          { xPercent: 6 },
+          { xPercent: -6, ease: "none", scrollTrigger: { trigger: img.parentElement, containerAnimation: move, start: "left right", end: "right left", scrub: true } },
         );
       });
       return () => ScrollTrigger.refresh();
@@ -80,13 +90,26 @@ export function HorizontalWork() {
         </div>
         {ordered.map((p) => (
           <article key={p.slug} className="hwork-card">
-            <Link href={`/work/${p.slug}`} className="hwork-media" aria-label={`Read the teardown: ${p.title}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cover[p.slug] ?? "/flash/portfolio.webp"} alt="" loading="lazy" />
-              <span data-stamp className="hwork-stamp" aria-hidden="true">
-                Built.
-              </span>
-            </Link>
+            <HoverDepth>
+              <Link href={`/work/${p.slug}`} className="hwork-media" aria-label={`Read the teardown: ${p.title}`}>
+                <span data-par className="hwork-par">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/scenes/${cover[p.slug] ?? "playvault-duo"}-960.webp`}
+                    srcSet={`/scenes/${cover[p.slug] ?? "playvault-duo"}-960.webp 960w, /scenes/${cover[p.slug] ?? "playvault-duo"}-1920.webp 1920w`}
+                    sizes="(min-width: 64rem) 44vw, 82vw"
+                    width={1920}
+                    height={1200}
+                    alt=""
+                    loading="lazy"
+                  />
+                </span>
+                <span className="hdepth-glare" aria-hidden="true" />
+                <span data-stamp className="hwork-stamp" aria-hidden="true">
+                  Built.
+                </span>
+              </Link>
+            </HoverDepth>
             <div className="grid gap-1">
               <p className="font-mono text-xs uppercase tracking-wider text-ink-muted">{p.stageWord}</p>
               <h3 className="text-2xl font-semibold text-ink">{p.title}</h3>

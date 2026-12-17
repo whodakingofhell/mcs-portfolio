@@ -3,15 +3,16 @@
 import { useEffect, useRef } from "react";
 import { getGsap, MOTION_OK, DESKTOP, PHONE } from "./gsap";
 
+/* Studio renders of real project screens. They grow to most of the screen as they pass, so they ship at 1920 wide. */
 const shots = [
-  { src: "/flash/playvault-home.webp", x: -30, y: -18 },
-  { src: "/flash/search.webp", x: 28, y: -22 },
-  { src: "/flash/book.webp", x: -26, y: 20 },
-  { src: "/flash/flow.webp", x: 30, y: 18 },
-  { src: "/flash/portfolio.webp", x: -6, y: -30 },
-  { src: "/flash/logo.webp", x: 8, y: 28 },
-  { src: "/flash/reel.webp", x: -36, y: 2 },
-  { src: "/flash/playvault-shop.webp", x: 36, y: -2 },
+  { src: "playvault-duo", x: -30, y: -18 },
+  { src: "skyland-phone", x: 28, y: -22 },
+  { src: "appointment-laptop", x: -26, y: 20 },
+  { src: "paios-laptop", x: 30, y: 18 },
+  { src: "shadeline-duo", x: -6, y: -30 },
+  { src: "kanto-phone", x: 8, y: 28 },
+  { src: "leaddesk-laptop", x: -36, y: 2 },
+  { src: "uiux-laptop", x: 36, y: -2 },
 ];
 
 /** "Built and shipped": screens fly past in depth while the line holds the centre. */
@@ -63,7 +64,18 @@ export function FlyThrough() {
         <div className="flash-fly-depth" aria-hidden="true">
           {shots.map((s) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={s.src} data-fly src={s.src} alt="" loading="lazy" className="flash-fly-img" />
+            <img
+              key={s.src}
+              data-fly
+              src={`/scenes/${s.src}-960.webp`}
+              srcSet={`/scenes/${s.src}-960.webp 960w, /scenes/${s.src}-1920.webp 1920w`}
+              sizes="(min-width: 64rem) 100vw, 60vw"
+              width={1920}
+              height={1200}
+              alt=""
+              loading="lazy"
+              className="flash-fly-img"
+            />
           ))}
         </div>
         <p data-fly-title className="flash-fly-title">
