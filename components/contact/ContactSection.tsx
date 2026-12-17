@@ -20,7 +20,7 @@ export function ContactSection() {
       <div className="container-page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <div className="grid content-start gap-5">
           <h2 id="contact-title" className="reveal-up display-h2">
-            Ready to hand off the busywork?
+            Got a process that eats your week?
           </h2>
           <p className="prose-measure text-ink-muted">
             Send me the brief: four fields, about a minute. Tell me the role and what you need fixed, and I&apos;ll reply with how I&apos;d

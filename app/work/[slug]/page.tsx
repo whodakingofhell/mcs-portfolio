@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProject, projects } from "@/content/projects";
+import { getProject, isDraft, projects } from "@/content/projects";
+import { draftProjects } from "@/content/drafts";
 import { ArchitectureFlow } from "@/components/work/ArchitectureFlow";
 import { MediaSlot } from "@/components/work/MediaSlot";
 import { clip } from "@/lib/text";
@@ -10,7 +11,7 @@ import { Tag } from "@/components/ui/Tag";
 type Params = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
-  return projects.map((p) => ({ slug: p.slug }));
+  return [...projects, ...draftProjects].map((p) => ({ slug: p.slug }));
 }
 
 export const dynamicParams = false;
@@ -22,6 +23,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: project.title,
     description: clip(project.teardown.summary),
     alternates: { canonical: `/work/${project.slug}` },
+    // Unlisted drafts can be opened by link but stay out of search.
+    ...(isDraft(project.slug) ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -31,6 +34,7 @@ export default async function TeardownPage({ params }: Params) {
   const t = project.teardown;
   const index = projects.findIndex((p) => p.slug === project.slug);
   const next = projects[(index + 1) % projects.length];
+  const draft = isDraft(project.slug);
 
   const sectionCls = "grid gap-6 border-t border-border py-14 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] md:gap-12";
 
@@ -40,6 +44,11 @@ export default async function TeardownPage({ params }: Params) {
         <Link href="/#work" className="text-link tap w-fit text-sm">
           ← All projects
         </Link>
+        {draft && (
+          <p className="w-fit rounded-sm border border-border px-2 py-1 font-mono text-xs text-ink-muted">
+            Unlisted draft. Not linked from the site yet.
+          </p>
+        )}
         <h1 className="max-w-[24ch] text-3xl font-semibold">{project.title}</h1>
         <p className="prose-measure text-lg text-ink-muted">{t.summary}</p>
         <dl className="grid gap-4 sm:grid-cols-3">

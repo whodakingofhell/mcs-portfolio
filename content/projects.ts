@@ -1,3 +1,4 @@
+import { draftProjects } from "./drafts";
 import type { Project } from "@/lib/types";
 
 // Facts confirmed by Mark on 2026-12-09. No invented numbers: outcomes show status until real metrics exist.
@@ -206,5 +207,10 @@ export const projects: Project[] = [
 ];
 
 export function getProject(slug: string) {
-  return projects.find((p) => p.slug === slug);
+  return projects.find((p) => p.slug === slug) ?? draftProjects.find((p) => p.slug === slug);
+}
+
+/** True for unlisted drafts (content/drafts.ts). */
+export function isDraft(slug: string) {
+  return draftProjects.some((p) => p.slug === slug);
 }

@@ -76,7 +76,7 @@ export function StageRender({
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="none"
           poster={src.poster}
           aria-label={label}
           width={640}

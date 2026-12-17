@@ -5,7 +5,7 @@ import Link from "next/link";
 import { projects } from "@/content/projects";
 import { sortProjects } from "@/lib/lens";
 import { useLens } from "@/components/lens/LensProvider";
-import { getGsap, MOTION_OK, DESKTOP } from "./gsap";
+import { getGsap, MOTION_OK, DESKTOP, PHONE } from "./gsap";
 
 const cover: Record<string, string> = {
   "skyland-real-estate": "/flash/search-light.webp",
@@ -17,7 +17,8 @@ const cover: Record<string, string> = {
 
 /**
  * Pinned sideways scroll of project cards on a light band, each stamped "BUILT.".
- * Desktop with motion only; phones and reduced motion get the plain list (CSS decides).
+ * Desktop: pinned and scroll-scrubbed. Phones: the same cards as a native swipe strip,
+ * each stamp landing as its card snaps into view. Reduced motion gets the plain list (CSS decides).
  */
 export function HorizontalWork() {
   const { lens } = useLens();
@@ -46,6 +47,23 @@ export function HorizontalWork() {
       });
       return () => ScrollTrigger.refresh();
     });
+    mm.add(`${MOTION_OK} and ${PHONE}`, () => {
+      const cards = el.querySelectorAll<HTMLElement>(".hwork-card");
+      const io = new IntersectionObserver(
+        (entries) => entries.forEach((e) => e.target.classList.toggle("is-in", e.intersectionRatio > 0.6)),
+        { root: el, threshold: [0, 0.6, 1] },
+      );
+      cards.forEach((c) => io.observe(c));
+      const onScroll = () => {
+        const max = el.scrollWidth - el.clientWidth;
+        el.style.setProperty("--hwork-p", String(max > 0 ? el.scrollLeft / max : 0));
+      };
+      el.addEventListener("scroll", onScroll, { passive: true });
+      return () => {
+        io.disconnect();
+        el.removeEventListener("scroll", onScroll);
+      };
+    });
     return () => mm.revert();
   }, [lens]);
 
@@ -55,7 +73,10 @@ export function HorizontalWork() {
         <div className="hwork-intro">
           <p className="font-mono text-xs uppercase tracking-wider text-accent">Selected work</p>
           <h2 className="hwork-intro-title">Projects I built, written up as teardowns</h2>
-          <p className="text-ink-muted">Scroll sideways through them. Each card opens the full story.</p>
+          <p className="text-ink-muted">
+            <span className="hwork-hint-desk">Scroll sideways through them.</span>
+            <span className="hwork-hint-phone">Swipe through them.</span> Each card opens the full story.
+          </p>
         </div>
         {ordered.map((p) => (
           <article key={p.slug} className="hwork-card">
@@ -73,6 +94,9 @@ export function HorizontalWork() {
             </div>
           </article>
         ))}
+      </div>
+      <div className="hwork-progress" aria-hidden="true">
+        <span />
       </div>
     </div>
   );
