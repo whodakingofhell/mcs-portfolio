@@ -7,6 +7,7 @@ import { LensProvider } from "@/components/lens/LensProvider";
 import { Intro, introBootScript } from "@/components/intro/Intro";
 import { themeBootScript } from "@/components/layout/ThemeToggle";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { StairWipe } from "@/components/studio/StairWipe";
 import { Shortcuts } from "@/components/studio/Shortcuts";
 import { ChromeGate, DemoBackGate } from "@/components/layout/ChromeGate";
@@ -102,6 +103,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </ChromeGate>
         </LensProvider>
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
