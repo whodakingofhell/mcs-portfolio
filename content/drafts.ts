@@ -15,6 +15,7 @@ export const draftProjects: Project[] = [
     outcome: "One signed-in page that pulls live listings, filters out the obvious junk, ranks the rest against my profile and drafts the paperwork.",
     stack: ["JavaScript", "Vercel Functions", "HTML", "CSS", "PDF export"],
     order: { all: 99, automation: 99, fullstack: 99, design: 99 },
+    estimator: { task: "Checking job boards and tailoring an application", runsPerWeek: 15, minutesPerRun: 20, people: 1, coverage: 50 },
     teardown: {
       summary:
         "A small private app I use for my own job search. It pulls listings from free job feeds, drops the ones that look like scams or don't fit where I live, ranks what's left against my profile, and drafts a resume and cover letter I can edit. It never applies for me.",

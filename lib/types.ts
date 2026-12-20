@@ -23,6 +23,15 @@ export interface Teardown {
   outcomes: { label: string; value: string }[];
 }
 
+export interface EstimatorPreset {
+  /** The manual task this project replaces, e.g. "Booking one appointment by message". */
+  task: string;
+  runsPerWeek: number;
+  minutesPerRun: number;
+  people: number;
+  coverage: number;
+}
+
 export interface Project {
   slug: string;
   title: string;
@@ -34,6 +43,8 @@ export interface Project {
   /** Lower number = listed earlier under that lens. */
   order: Record<LensId, number>;
   teardown: Teardown;
+  /** Optional time-saved calculator with example inputs for this kind of task. */
+  estimator?: EstimatorPreset;
   /** Optional looping clip for the teardown media slot. Files live in public/work/<slug>/. */
   media?: { mp4: string; webm?: string; poster: string; label: string; caption: string };
 }
