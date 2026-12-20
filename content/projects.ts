@@ -48,6 +48,7 @@ export const projects: Project[] = [
     outcome: "Requests are checked, timezones are handled, and the team is alerted on Discord, email, and in-app.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Discord webhooks", "Email"],
     order: { all: 2, automation: 2, fullstack: 3, design: 3 },
+    estimator: { task: "Booking one appointment by message", runsPerWeek: 30, minutesPerRun: 6, people: 1, coverage: 80 },
     media: {
       mp4: "/work/ai-appointment-assistant/booking-flow.mp4",
       webm: "/work/ai-appointment-assistant/booking-flow.webm",
@@ -91,6 +92,7 @@ export const projects: Project[] = [
     outcome: "One shared vault, ten scheduled agent jobs, and tested guardrails that can audit or stop any of them.",
     stack: ["Hermes Agent", "Obsidian", "Python", "pytest", "GitHub Actions", "Docker"],
     order: { all: 3, automation: 1, fullstack: 4, design: 5 },
+    estimator: { task: "Re-pasting background and redoing research for each AI chat", runsPerWeek: 10, minutesPerRun: 15, people: 1, coverage: 60 },
     teardown: {
       summary:
         "My personal AI operating system: an Obsidian knowledge vault joined to a fleet of Hermes agents that run on a schedule, plus the guardrails that keep them in check. It's public, tested, and honest about what breaks.",

@@ -5,6 +5,7 @@ import { getProject, isDraft, projects } from "@/content/projects";
 import { draftProjects } from "@/content/drafts";
 import { ArchitectureFlow } from "@/components/work/ArchitectureFlow";
 import { MediaSlot } from "@/components/work/MediaSlot";
+import { TimeSavedCalc } from "@/components/work/TimeSavedCalc";
 import { clip } from "@/lib/text";
 import { Tag } from "@/components/ui/Tag";
 
@@ -104,6 +105,15 @@ export default async function TeardownPage({ params }: Params) {
           ))}
         </ul>
       </section>
+
+      {project.estimator && (
+        <section aria-labelledby="time-saved" className={sectionCls}>
+          <h2 id="time-saved" className="text-xl font-semibold">
+            What this saves your team
+          </h2>
+          <TimeSavedCalc preset={project.estimator} />
+        </section>
+      )}
 
       <section aria-labelledby="outcome" className={sectionCls}>
         <h2 id="outcome" className="text-xl font-semibold">
