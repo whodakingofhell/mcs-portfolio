@@ -8,11 +8,12 @@ const PRESSABLE = "a[href], button, summary, select, [role=button], input[type=c
 
 /** Which sound a press makes. Runs before the click is handled, so aria-expanded still shows the old state. */
 function soundFor(el: Element) {
+  if (el.matches("details[open] > summary")) return "close";
   const set = el.closest<HTMLElement>("[data-sound]")?.dataset.sound;
   if (set) return set;
-  const open = el.matches("summary") ? (el.parentElement as HTMLDetailsElement).open : el.getAttribute("aria-expanded");
-  if (open === null) return "tap";
-  return open === true || open === "true" ? "close" : "open";
+  if (el.matches("summary")) return "open";
+  const open = el.getAttribute("aria-expanded");
+  return open === null ? "tap" : open === "true" ? "close" : "open";
 }
 
 /** Connects the page to lib/sound: presses, scene cues, scroll speed and the first-visit choice. Rendered once, in the layout. */
@@ -55,7 +56,7 @@ export function SoundLayer() {
       }
       setScene(seen.size > 0);
     }, { rootMargin: "-2px" }); // a scene that only touches the edge of the screen is over
-    if (path === "/") document.querySelectorAll("#top.op-dive, .shot, [data-galaxy]").forEach((e) => io.observe(e));
+    if (path === "/") document.querySelectorAll("#top.op-dive, #hello, .shot, [data-galaxy]").forEach((e) => io.observe(e));
     return () => {
       io.disconnect();
       setScene(false);

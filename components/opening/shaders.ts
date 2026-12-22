@@ -2,7 +2,7 @@
 const COMMON = `#version 300 es
 precision highp float;
 uniform mat4 uView, uProj;
-uniform float uTime, uGain, uStars, uPx;
+uniform float uTime, uGain, uStars, uPx, uWell;
 uniform vec2 uLamp;              // orbiting glow, in the disc plane
 const float TAU = 6.2831853;
 
@@ -23,7 +23,10 @@ float arms(float r, float a){
   float four = pow(.5 + .5*cos(ph*4. + 1.1), 7.);
   return two*1.25 + four*.4;
 }
-vec3 place(float r, float a, float y){ float w = r + .015; return vec3(cos(a)*w, y, sin(a)*w); }
+// The fall: the middle of the disc sinks into a well, steeper towards the centre.
+float well(float r){ return uWell*.52/(r + .20)*exp(-r*.5); }
+float wall(float r){ return 1. + uWell*2.4*exp(-r*1.7); }           // matter crowds and brightens on its way down
+vec3 place(float r, float a, float y){ float w = r + .015 + .13*uWell*exp(-r*2.); return vec3(cos(a)*w, y*(1. - .8*uWell) - well(r), sin(a)*w); }
 float lamp(vec3 p){ vec2 d = p.xz - uLamp; return exp(-dot(d,d)*2.6); }
 `;
 export const DUST_V = COMMON + `
@@ -46,8 +49,8 @@ void main(){
     p = place(r, a, g*abs(g)*thick);
     float arm = arms(r, a + (h - .5)*.5);
     b = .07 + arm*.72 + exp(-r*2.2)*.75 + lamp(p)*.5;
-    b *= .35 + .65*h; b *= q.y*smoothstep(7., 3.2, r);
-    s = 1.3 + 4.2*h*h*h*h + arm*.8;
+    b *= .35 + .65*h; b *= q.y*smoothstep(7., 3.2, r)*wall(r);
+    s = (1.3 + 4.2*h*h*h*h + arm*.8)*(1. - .42*uWell);
   }
   vec4 v = uView*vec4(p, 1.);
   gl_Position = uProj*v;
@@ -56,6 +59,23 @@ void main(){
   vA = b*gain*min(1., px*px)*smoothstep(.05, .5, d);           // sub-pixel stars dim instead of flickering
   gl_PointSize = clamp(px, 1., 2.6*uPx);
 }`;
+/** The same stars, able to leave home for a place in a word. aTo: x and y in CSS pixels from the middle, 1 when it has a place, its turn. */
+export const WORD_V = DUST_V.replace("out float vA;", "layout(location=1) in vec4 aTo; uniform vec2 uCss, uMouse; uniform float uK, uDot;\nout float vA;").replace(/}\s*$/, `
+  float k = clamp(uK*1.55 - aTo.w*.55, 0., 1.); k = k*k*(3. - 2.*k)*aTo.z;
+  if(k > 0.){
+    float an = (1. - k)*1.1, c = cos(an), n = sin(an), w = max(gl_Position.w, .3);
+    vec2 to = mat2(c, n, -n, c)*aTo.xy;                           // the word winds up the way the galaxy turns
+    vec2 at = mix(gl_Position.xy/w*uCss*.5, to, k);
+    float h = hash(aSeed.w*3.1 + aSeed.x), h2 = hash(aSeed.y + aSeed.z*7.);
+    at += k*vec2(sin(uTime*.9 + h*40.), cos(uTime*1.1 + h2*40.))*.45;
+    vec2 e = at - uMouse; float l = length(e) + .01;
+    at += e/l*k*30.*exp(-l*l/3600.);                              // they part around the pointer
+    float front = smoothstep(.2, .6, gl_Position.w), big = step(.965, h);
+    gl_Position = vec4(at/(uCss*.5), 0., 1.);
+    vA = mix(vA*front, (.66 + .34*h2)*(.86 + .14*sin(uTime*(1.5 + 3.*h) + h2*40.)) + big*.5, k);
+    gl_PointSize = mix(gl_PointSize, uDot*(1. + .35*h2 + big*1.3), k);
+  }
+}`);
 export const DUST_F = `#version 300 es
 precision highp float;
 in float vA; out vec4 o;
@@ -74,7 +94,7 @@ void main(){
   float b = .09 + arms(r, a)*.42 + lamp(p)*.3 + exp(-r*2.2)*.34;
   vec4 v = uView*vec4(p, 1.);
   gl_Position = uProj*v;
-  vA = b*q.y*uGain*pow(1. - k, 1.4)*smoothstep(0., .06, k + .02)*smoothstep(7., 3.4, r)*smoothstep(.04, .4, -v.z);
+  vA = b*q.y*wall(r)*(1. + uWell*1.5*exp(-r*.8))*uGain*pow(1. - k, 1.4)*smoothstep(0., .06, k + .02)*smoothstep(7., 3.4, r)*smoothstep(.04, .4, -v.z);
 }`;
 export const STREAK_F = `#version 300 es
 precision highp float;
@@ -141,19 +161,23 @@ void main(){
       vec2 ll = vec2(atan(q.x, q.z), asin(clamp(q.y, -1., 1.))), uv = (ll - uBox.xy)/uBox.zw;
       vec2 e2 = smoothstep(vec2(0.), vec2(.14), uv)*smoothstep(vec2(1.), vec2(.86), uv);
       float reg = e2.x*e2.y*uNear;
-      vec3 N = n;
+      vec3 N = n; float ours = 0.;
       if(reg > 0.){
         vec3 pm = textureLod(uRegion, vec2(uv.x, 1. - uv.y), clamp(log2(float(textureSize(uRegion, 0).x)/uBox.z*foot) - .3, 0., 8.)).rgb;
         ground = mix(ground, pm.r, reg);
+        // The islands of the Philippines catch the light. Cut off: Taiwan, Borneo, Sulawesi.
+        vec2 d = ll*57.29578;
+        ours = smoothstep(.24, .34, pm.r)*reg*smoothstep(116.6, 117., d.x)*smoothstep(127.2, 126.9, d.x)*smoothstep(4.5, 4.7, d.y)*smoothstep(21.3, 21., d.y)
+          *(1. - step(d.x, 119.4)*step(d.y, 7.7));
         vec2 sl2 = (pm.gb - .5)*3.4*reg;
         vec3 east = normalize(vec3(q.z, 0., -q.x)), north = cross(q, east);
         N = transpose(uRot)*normalize(q - east*sl2.x - north*sl2.y);
       }
-      float raised = dot(N, uSun);
-      float open = exp(-pow(distance(q, uLand)/.30, 2.))*uNear;       // the weather clears over the Philippines
+      float raised = dot(N, uSun), shown = ours*smoothstep(.0, 1., uNear);
+      float open = exp(-pow(distance(q, uLand - vec3(0., .035, 0.))/.36, 2.))*uNear;       // the weather clears over the Philippines
       float fine = fbm(qc*34.);
       float raw = mix(fbm(qc*4.)*.8, map(qc, lod).g, uReady);
-      float cloud = smoothstep(.12, .66, raw + (fine - .5)*.75*smoothstep(.03, .35, raw))*(1. - .86*open);
+      float cloud = smoothstep(.12, .66, raw + (fine - .5)*.75*smoothstep(.03, .35, raw))*(1. - .97*open);
       float shade = mix(1., .42, smoothstep(.2, .8, mix(raw, map(normalize(drift*(q + sl*.022)), lod).g, uReady))*(1. - .8*open));
       float day = smoothstep(-.10, .32, ndl), sea = smoothstep(.27, .19, ground);
       ground *= mix(.75 + .5*fbm(q*90.), 1., max(sea, reg));          // grain, so land holds up close
@@ -164,6 +188,7 @@ void main(){
       vec3 sky = vec3(.95,.98,1.)*relief;
       vec3 lit3 = land*1.05*day*(.16 + 1.15*max(raised, 0.));
       col = mix(lit3, sky*.98*day*(.20 + .98*max(ndl, 0.)), cloud*.96);
+      col = mix(col, vec3(1.,.90,.72)*(.30 + 1.05*max(raised, 0.))*(.55 + ground), shown*.8);
       col += vec3(1.,.93,.82)*pow(city, 1.3)*1.5*(1. - day)*(1. - cloud*.8);
       // The light the whole shot follows, waiting at the landing point.
       float ld = distance(q, uLand), ring = abs(ld - uPing*.075)/.0022;

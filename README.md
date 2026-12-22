@@ -1,6 +1,6 @@
 # Mark Chester Santos: portfolio
 
-Next.js 16 (App Router), TypeScript, Tailwind CSS v4. Static pages plus two small API routes.
+Next.js 16 (App Router), TypeScript, Tailwind CSS v4. Static pages plus one small API route for the contact form.
 
 ## Run locally
 
@@ -14,14 +14,21 @@ npm run build      # production build check
 
 | What | File |
 |---|---|
-| Name, email, links, availability | `content/site.ts` |
-| Projects and teardowns (`[CONFIRM]` / `[ADD VERIFIED METRIC]`) | `content/projects.ts` |
+| Name, email, links, page description | `content/site.ts` |
+| Words on the home page below the opening, order of the project cards, the ring of screens | `content/home.ts` |
+| Words in the opening shot | `content/opening.ts` |
+| Case studies | `content/projects.ts`, `content/drafts.ts` |
+| Services and questions | `content/services.ts`, `content/faq.ts` |
+| Lab pieces and their write-ups | `content/concepts.ts`, `content/labs.ts` |
+| Field notes | `content/notes.ts` |
+| Screens on the design page (images in `public/design/ui/`) | `content/gallery.ts` |
+| Photos of Mark | `public/me/` |
 | Work history (resume PDFs only, not shown on the site) | `content/experience.ts` |
-| Role lenses and tools | `content/lenses.ts` |
-| Design gallery (images in `public/design/`) | `content/gallery.ts` |
-| Colours, type, motion tokens | `app/globals.css` |
+| Colours, type, motion | `app/globals.css`, `components/home/home.css` |
 
-Before launch, search the repo for `[CONFIRM]` and `[ADD VERIFIED METRIC]` and replace every one.
+The plain-text version (`/llms.txt`, `/llms-full.txt`, `/ai`, and `/index.md` after any page address), the sitemap and the share pictures are made from the same files. A new project, lab piece or note appears in all of them on the next deploy.
+
+The two star loops come from `blender/star/star.py`.
 
 ## Deploy checklist (Vercel)
 
@@ -37,13 +44,15 @@ Before launch, search the repo for `[CONFIRM]` and `[ADD VERIFIED METRIC]` and r
 
 1. search.google.com/search-console > Add property > URL prefix > your site URL.
 2. Choose "HTML tag", copy only the `content` value, set it as `NEXT_PUBLIC_GSC_VERIFICATION` in Vercel, redeploy, then click Verify.
-3. Sitemaps > submit `sitemap.xml`. It lists the home page, `/design`, and every `/work/...` page.
+3. Sitemaps > submit `sitemap.xml`. Google reads it again by itself after that.
 4. URL Inspection > request indexing for the home page.
+
+## Bing and other search engines
+
+`.github/workflows/indexnow.yml` sends the page list to IndexNow after every production deploy. It starts working once it is on `main`. Set the repository variable `SITE_URL` if the address changes. To see what it would send: `node scripts/indexnow.mjs --dry-run`.
 
 ## Launch checks
 
-- [ ] No `[CONFIRM]` or `[ADD VERIFIED METRIC]` left
-- [ ] Gallery images added with alt text
 - [ ] Contact form tested (email arrives, reply-to is the visitor)
 - [ ] `/sitemap.xml` and `/robots.txt` open on the live URL
 - [ ] Share preview checked (opengraph.xyz or LinkedIn Post Inspector)

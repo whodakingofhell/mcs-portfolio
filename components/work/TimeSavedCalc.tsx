@@ -43,9 +43,6 @@ export function TimeSavedCalc({ preset }: { preset: EstimatorPreset }) {
     }
   }
 
-  const input =
-    "w-full rounded-sm border border-border bg-bg px-3 py-2.5 font-mono text-sm text-ink tabular-nums hover:border-ink-muted";
-  const label = "text-sm font-medium text-ink";
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
@@ -54,34 +51,34 @@ export function TimeSavedCalc({ preset }: { preset: EstimatorPreset }) {
           Task: <span className="text-ink">{preset.task}</span>
         </p>
         <div className="grid grid-cols-2 gap-5">
-          <div className="grid gap-1.5">
-            <label htmlFor={`${id}-runs`} className={label}>Times a week, per person</label>
-            <input id={`${id}-runs`} type="number" min={0} max={10000} inputMode="numeric" className={input} value={runs} onChange={num(setRuns)} />
+          <div className="field">
+            <label htmlFor={`${id}-runs`}>Times a week, per person</label>
+            <input id={`${id}-runs`} type="number" min={0} max={10000} inputMode="numeric" value={runs} onChange={num(setRuns)} />
           </div>
-          <div className="grid gap-1.5">
-            <label htmlFor={`${id}-mins`} className={label}>Minutes each time</label>
-            <input id={`${id}-mins`} type="number" min={0} max={600} inputMode="numeric" className={input} value={minutes} onChange={num(setMinutes)} />
+          <div className="field">
+            <label htmlFor={`${id}-mins`}>Minutes each time</label>
+            <input id={`${id}-mins`} type="number" min={0} max={600} inputMode="numeric" value={minutes} onChange={num(setMinutes)} />
           </div>
-          <div className="grid gap-1.5">
-            <label htmlFor={`${id}-people`} className={label}>People doing it</label>
-            <input id={`${id}-people`} type="number" min={0} max={1000} inputMode="numeric" className={input} value={people} onChange={num(setPeople)} />
+          <div className="field">
+            <label htmlFor={`${id}-people`}>People doing it</label>
+            <input id={`${id}-people`} type="number" min={0} max={1000} inputMode="numeric" value={people} onChange={num(setPeople)} />
           </div>
-          <div className="grid gap-1.5">
-            <label htmlFor={`${id}-rate`} className={label}>Hourly cost ({currency})</label>
-            <input id={`${id}-rate`} type="number" min={0} inputMode="decimal" className={input} value={rate} onChange={num(setRate)} />
+          <div className="field">
+            <label htmlFor={`${id}-rate`}>Hourly cost ({currency})</label>
+            <input id={`${id}-rate`} type="number" min={0} inputMode="decimal" value={rate} onChange={num(setRate)} />
           </div>
         </div>
-        <div className="grid gap-1.5">
-          <label htmlFor={`${id}-cov`} className={label}>
-            Share of the task the automation removes: <span className="font-mono tabular-nums">{coverage}%</span>
+        <div className="field">
+          <label htmlFor={`${id}-cov`}>
+            Share of the task the automation removes: <span className="tabular-nums text-ink">{coverage}%</span>
           </label>
           <input id={`${id}-cov`} type="range" min={0} max={100} step={5} value={coverage} onChange={(e) => setCoverage(Number(e.target.value))} className="range" />
         </div>
         <fieldset className="grid gap-2">
-          <legend className={`${label} mb-2`}>Currency</legend>
-          <div className="lens-options !grid-cols-2 max-w-60">
+          <legend className="legend mb-2">Currency</legend>
+          <div className="picks">
             {(Object.keys(currencies) as CurrencyCode[]).map((c) => (
-              <label key={c} className="lens-option">
+              <label key={c} className="pick">
                 <input type="radio" name={`${id}-cur`} value={c} checked={currency === c} className="sr-only"
                   onChange={() => { setCurrency(c); setRate(currencies[c].defaultRate); }} />
                 {currencies[c].label}
@@ -98,19 +95,19 @@ export function TimeSavedCalc({ preset }: { preset: EstimatorPreset }) {
         <dl className="border-t border-border" aria-live="polite">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 border-b border-border py-4">
             <dt className="text-ink-muted">Hours on it now, per month</dt>
-            <dd className="font-mono text-lg tabular-nums">{hoursFmt.format(r.hoursPerMonthNow)} h</dd>
+            <dd className="text-lg tabular-nums">{hoursFmt.format(r.hoursPerMonthNow)} h</dd>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 border-b border-border py-4">
             <dt className="text-ink-muted">Hours back, per month</dt>
-            <dd className="font-mono text-2xl font-semibold text-accent tabular-nums">{hoursFmt.format(r.hoursSavedPerMonth)} h</dd>
+            <dd className="text-3xl font-medium tabular-nums">{hoursFmt.format(r.hoursSavedPerMonth)} h</dd>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 border-b border-border py-4">
             <dt className="text-ink-muted">Cost saved, per month</dt>
-            <dd className="font-mono text-lg tabular-nums">{sym}{moneyFmt.format(r.costSavedPerMonth)}</dd>
+            <dd className="text-lg tabular-nums">{sym}{moneyFmt.format(r.costSavedPerMonth)}</dd>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 border-b border-border py-4">
             <dt className="text-ink-muted">Cost saved, per year</dt>
-            <dd className="font-mono text-lg tabular-nums">{sym}{moneyFmt.format(r.costSavedPerYear)}</dd>
+            <dd className="text-lg tabular-nums">{sym}{moneyFmt.format(r.costSavedPerYear)}</dd>
           </div>
         </dl>
         <p className="text-sm text-ink-muted">

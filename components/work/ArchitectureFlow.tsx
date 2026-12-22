@@ -7,11 +7,10 @@ export function ArchitectureFlow({ steps, label }: { steps: FlowStep[]; label: s
     <PlayOnView>
       <ol aria-label={label} className="flow">
         {steps.map((s, i) => (
-          <li key={s.label} className="flow-step" style={{ "--i": i } as React.CSSProperties}>
-            <span className="flow-index font-mono text-xs">{String(i + 1).padStart(2, "0")}</span>
-            <span className="font-mono text-xs text-accent">{s.tool}</span>
-            <span className="text-base font-semibold text-ink">{s.label}</span>
-            <span className="text-sm text-ink-muted">{s.detail}</span>
+          <li key={s.label} style={{ "--i": i } as React.CSSProperties}>
+            <strong>{s.label}</strong>
+            <span className="text-ink-muted">{s.tool}</span>
+            <span>{s.detail}</span>
           </li>
         ))}
       </ol>

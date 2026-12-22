@@ -1,37 +1,38 @@
-import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { GalleryGrid, HOME_GALLERY, readyGallery } from "@/components/design/GalleryGrid";
+import { designGroups } from "@/content/gallery";
+import { ConceptReel } from "@/components/lab/ConceptReel";
+import { PageHead } from "@/components/page/Page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Design work",
-  description: "Interface redesigns, design systems, and brand graphics by Mark Chester Santos.",
-  alternates: { canonical: "/design" },
-};
+export const metadata = pageMeta("/design", "Design work: real screens", "Real screens designed and built by Mark Chester Santos: shops, tools, games and logos. Every one is a capture of something that runs.");
 
 export default function DesignPage() {
   return (
-    <div className="container-page grid gap-10 pt-14 pb-20 md:pt-20">
-      <div className="grid gap-4">
-        <Link href="/#design" className="text-link tap w-fit text-sm">
-          ← Back to home
-        </Link>
-        <h1 className="text-3xl font-semibold">Design work</h1>
-        <p className="prose-measure text-lg text-ink-muted">
-          Interface redesigns, small design systems, and brand graphics. I start with hierarchy: what someone needs to
-          see first, second, and third.
-        </p>
-      </div>
-      <p className="text-sm text-ink-muted">
-        Also in the set, shown on the home page:{" "}
-        {readyGallery().slice(0, HOME_GALLERY).map((g, i) => (
-          <span key={g.slug}>
-            {i > 0 && ", "}
-            <Link href={`/watch/design-${g.slug}`} className="text-link">{g.title}</Link>
-          </span>
+    <div className="container-page page">
+      <PageHead back={{ href: "/", label: "Home" }} title="Screens that run" lede="These are captures of things I designed and then built. I start with what someone needs to see first, second and third, and colour comes last." />
+      <div className="mt-16 md:mt-28">
+        {designGroups.map((g) => (
+          <section key={g.title} className="design-group" aria-labelledby={g.title.replace(/\W+/g, "-")}>
+            <span className="rule" aria-hidden="true" />
+            <header>
+              <h2 id={g.title.replace(/\W+/g, "-")} className="display-2">{g.title}</h2>
+              <p className="page-lede">{g.line} {g.href && <Link href={g.href} className="text-link">Read how it was made</Link>}</p>
+            </header>
+            <div className="design-wall">
+              {g.screens.map((s) => (
+                <div key={s.name} style={{ "--ar": s.width / s.height } as React.CSSProperties}>
+                  {s.clip ? (
+                    <ConceptReel src={`/design/ui/${s.name}`} poster={`/design/ui/${s.name}.webp`} label={s.alt} caption="Screen recording" width={s.width} height={s.height} />
+                  ) : (
+                    <Image quality={90} src={`/design/ui/${s.name}.webp`} alt={s.alt} width={s.width} height={s.height} className="shot" sizes={`(min-width: 48rem) ${s.width > s.height ? 70 : 30}vw, 100vw`} />
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
         ))}
-        .
-      </p>
-      <GalleryGrid part="rest" />
+      </div>
     </div>
   );
 }
