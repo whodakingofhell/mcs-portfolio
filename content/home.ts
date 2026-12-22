@@ -3,20 +3,26 @@ export const work = {
   name: "Selected work",
   headline: "Built so nobody does it twice.",
   /** Order of the case studies. Projects with a rendered shot in content/opening.ts skip the stacked cards. */
-  order: ["paios-agent-ops", "job-finder", "ai-appointment-assistant", "playvault-game-store", "skyland-real-estate"],
+  order: ["paios-agent-ops", "playvault-game-store", "skyland-real-estate", "ai-appointment-assistant", "bground", "point-of-sale", "citadel", "should-i-automate"],
   titles: {
     "paios-agent-ops": "PAIOS",
     "skyland-real-estate": "Philippine Skyland",
     "ai-appointment-assistant": "AI Appointment Assistant",
     "playvault-game-store": "PlayVault",
-    "job-finder": "Job Finder",
+    bground: "BGround",
+    "point-of-sale": "Point of sale",
+    citadel: "Citadel",
+    "should-i-automate": "Should this be automated?",
   } as Record<string, string>,
   kinds: {
     "paios-agent-ops": "AI agent operations",
     "skyland-real-estate": "Property search and back office",
     "ai-appointment-assistant": "Booking automation",
     "playvault-game-store": "Online shop",
-    "job-finder": "Private job desk",
+    bground: "Product photo studio",
+    "point-of-sale": "Till and stockroom",
+    citadel: "Private security guard",
+    "should-i-automate": "Decision checklist",
   } as Record<string, string>,
 } as const;
 
@@ -31,7 +37,7 @@ export const hello = {
   list: [
     { slug: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Checks each booking, handles the timezone, alerts the team." },
     { slug: "playvault-game-store", name: "PlayVault", line: "A game shop that tells me when an order comes in." },
-    { slug: "job-finder", name: "Job Finder", line: "Pulls live remote jobs, drops the junk, drafts the paperwork." },
+    { slug: "bground", name: "BGround", line: "Cuts out product photos without uploading them." },
     { slug: "paios-agent-ops", name: "PAIOS", line: "Ten scheduled AI jobs, and a command that stops them all." },
   ],
   action: "Hire me",
@@ -120,11 +126,11 @@ export const ring = {
     { img: "shadeline-quote", title: "Shadeline", href: "/lab/shadeline", w: 960, h: 540, concept: true },
     { img: "playvault-shop", title: "PlayVault shop", href: "/work/playvault-game-store", w: 960, h: 600, concept: false },
     { img: "sari-hub-phone", title: "Sari-Sari Rush", href: "/lab/sari-sari-rush", w: 390, h: 844, concept: true },
-    { img: "bground-home-light", title: "BGround", href: "/design", w: 960, h: 540, concept: false },
+    { img: "bground-home", title: "BGround", href: "/work/bground", w: 960, h: 600, concept: false },
     { img: "leaddesk-board", title: "Lead Desk", href: "/lab/missed-lead-desk", w: 960, h: 540, concept: true },
     { img: "kanto-phone", title: "Kanto mobile", href: "/lab/kanto-lights", w: 390, h: 844, concept: true },
     { img: "playvault-logos", title: "PlayVault logos", href: "/design", w: 960, h: 253, concept: false },
-    { img: "bground-studio", title: "BGround studio", href: "/design", w: 960, h: 540, concept: false },
+    { img: "bground-studio", title: "BGround studio", href: "/work/bground", w: 960, h: 600, concept: false },
     { img: "playvault-filters", title: "PlayVault filters", href: "/work/playvault-game-store", w: 390, h: 664, concept: false },
   ],
 } as const;
@@ -137,7 +143,6 @@ export const end = {
   tasks: [
     { lines: ["Check every", "booking"], slug: "ai-appointment-assistant", name: "AI Appointment Assistant", now: "checks each one, handles the timezone and alerts the team." },
     { lines: ["Watch for", "new orders"], slug: "playvault-game-store", name: "PlayVault", now: "tells me when an order comes in." },
-    { lines: ["Search the", "job boards"], slug: "job-finder", name: "Job Finder", now: "pulls live remote jobs, drops the junk and drafts the paperwork." },
     { lines: ["Start the", "daily jobs"], slug: "paios-agent-ops", name: "PAIOS", now: "runs ten of them on a schedule, and one command stops them all." },
   ],
   label: "A task you do again and again",

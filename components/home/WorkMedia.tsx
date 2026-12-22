@@ -7,7 +7,10 @@ import { useSeen } from "./useSeen";
 export function WorkMedia({ slug }: { slug: string }) {
   if (slug === "paios-agent-ops") return <Runs />;
   if (slug === "ai-appointment-assistant") return <Zones />;
-  if (slug === "job-finder") return <Sift />;
+  if (slug === "point-of-sale") return <Race />;
+  if (slug === "citadel") return <Siege />;
+  if (slug === "should-i-automate") return <Decide />;
+  if (slug === "bground") return <BGround />;
   if (slug === "skyland-real-estate") return <Skyland />;
   if (slug === "playvault-game-store") return <PlayVault />;
   return null;
@@ -135,25 +138,73 @@ function Zones() {
   );
 }
 
-/* ---------- Job Finder: what gets dropped, and why ---------- */
-const ROWS = [
-  [62, "Hires in one country only", 0], [78, "Title and skills match", 91], [48, "Scam wording", 0], [70, "On-site only", 0], [56, "Posted on two feeds, merged", 84], [66, "Needs a clearance", 0],
-] as const;
-
-function Sift() {
-  const [box, seen] = useSeen<HTMLDivElement>(0.45);
+/* ---------- Point of sale: two tills, one umbrella ---------- */
+function Race() {
+  const [round, setRound] = useState(0);
+  const [done, setDone] = useState(false);
+  const [box, seen] = useSeen<HTMLDivElement>(0.4);
+  useEffect(() => {
+    if (!seen) return;
+    const t = setTimeout(() => setDone(true), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1300);
+    return () => clearTimeout(t);
+  }, [seen, round]);
+  const winner = round % 2; // which till's lock lands first is chance in the real program; the demo takes turns
   return (
-    <div ref={box} className={`m m-sift on-dark${seen ? " in" : ""}`}>
-      <ul aria-label="Example of how listings are filtered">
-        {ROWS.map(([w, why, score], i) => (
-          <li key={i} className={score ? "keep" : "drop"} style={{ "--i": i, "--w": `${w}%` } as React.CSSProperties}>
-            <span className="bar" aria-hidden="true" />
-            <span className="why">{score ? why : `Dropped: ${why.toLowerCase()}`}</span>
-            {score ? <b>{score}<span className="sr-only"> out of 99 fit score</span></b> : null}
+    <div ref={box} className={`m m-race on-dark${done ? " done" : ""}`}>
+      <p className="stock"><span>Umbrellas left</span><b>{done ? 0 : 1}</b></p>
+      <ul aria-live="polite">
+        {[0, 1].map((k) => (
+          <li key={k} className={k === winner ? "won" : "lost"}>
+            <span>Till {k + 1}</span>
+            <i key={round} aria-hidden="true" />
+            <b>{done ? (k === winner ? "Sold" : "None left") : "Paying"}</b>
           </li>
         ))}
       </ul>
-      <p>Illustration of the filter rules. Listings are private, so none are shown.</p>
+      <button type="button" disabled={!done} onClick={() => { setDone(false); setRound((r) => r + 1); }}>Race again</button>
+    </div>
+  );
+}
+
+/* ---------- Citadel: the attacks it runs against itself ---------- */
+const SIEGE = [
+  ["Database injection", "Blocked"], ["Script in a form", "Blocked"], ["Reaching outside the folder", "Blocked"], ["Hidden system command", "Blocked"], ["Forged inner request", "Blocked"],
+  ["Password guessing", "Locked out"], ["Old session reused", "Refused"], ["Viewer acting as admin", "Refused"], ["Edited log line", "Caught"], ["Deleted log lines", "Caught"],
+] as const;
+
+function Siege() {
+  const [box, seen] = useSeen<HTMLDivElement>(0.4);
+  return (
+    <div ref={box} className={`m m-siege on-dark${seen ? " in" : ""}`}>
+      <ul>
+        {SIEGE.map(([a, r], i) => (
+          <li key={a} style={{ "--i": i } as React.CSSProperties}><span>{a}</span><i aria-hidden="true" /><b>{r}</b></li>
+        ))}
+      </ul>
+      <p>Some of the fourteen checks. Animation, not a live feed.</p>
+    </div>
+  );
+}
+
+/* ---------- The checklist, scored with its real weights ---------- */
+const ASK = [
+  ["It costs hours every week", 3], ["Doing it by hand causes mistakes", 2], ["Tools I have can already do part of it", 2], ["It will need looking after", -2], ["It touches private data", -3],
+] as const;
+
+export function Decide() {
+  const [often, setOften] = useState(true);
+  const [on, setOn] = useState<readonly boolean[]>([true, true, true, false, false]);
+  const score = ASK.reduce((n, [, w], i) => n + (on[i] ? w : 0), 0);
+  const [word, why] = !often ? ["Wait.", "Less than once a week isn't worth a machine yet."] : score >= 6 ? ["Build it.", "Six or more."] : score >= 4 ? ["Try it small.", "Four or five."] : ["Leave it.", "Three or less."];
+  return (
+    <div className="m m-decide on-dark">
+      <p className="verdict" aria-live="polite"><b>{word}</b><span>{why}{often ? ` Yours is ${score}.` : ""}</span></p>
+      <div role="group" aria-label="Think of one task you repeat. What is true about it?">
+        <label><input type="checkbox" checked={often} onChange={(e) => setOften(e.target.checked)} /><span>It happens every week</span></label>
+        {ASK.map(([q, w], i) => (
+          <label key={q}><input type="checkbox" checked={on[i]} onChange={() => setOn(on.map((v, k) => (k === i ? !v : v)))} /><span>{q}</span><b>{w > 0 ? `+${w}` : `\u2212${-w}`}</b></label>
+        ))}
+      </div>
     </div>
   );
 }
@@ -185,6 +236,15 @@ function PlayVault() {
       ))}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="phone" src={ui("playvault-filters")} srcSet={`${ui("playvault-filters-sm")} 390w, ${ui("playvault-filters")} 780w`} sizes="18rem" width={780} height={1328} loading="lazy" decoding="async" alt="PlayVault on a phone with the filter sheet open" />
+    </div>
+  );
+}
+
+function BGround() {
+  return (
+    <div className="m m-bg">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={ui("bground-home")} srcSet={`${ui("bground-home-sm")} 960w, ${ui("bground-home")} 1920w`} sizes="(min-width: 60rem) 60vw, 130vw" width={1920} height={1200} loading="lazy" decoding="async" alt="BGround home page: a drop zone for a product photo beside a ceramic cup on a plinth" />
     </div>
   );
 }

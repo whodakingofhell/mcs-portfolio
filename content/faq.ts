@@ -20,7 +20,7 @@ export const faq = [
   },
   {
     q: "Does your automation send things without asking?",
-    a: "I build it so a person approves anything that matters. My Job Finder stops at a draft and never applies for me, and my own agents run with an audit log and a command that stops them all.",
+    a: "I build it so a person approves anything that matters. My own agents run with an audit log and a command that stops them all.",
   },
   {
     q: "One of your case studies says most runs failed. Why show that?",
