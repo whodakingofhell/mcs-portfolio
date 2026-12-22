@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { pace, planets } from "@/content/orrery";
 import { cue } from "@/lib/cue";
+import { playTour } from "./tour";
 import type { Frame } from "./scene";
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -41,7 +42,7 @@ export function OrreryScene() {
     const $ = <T extends HTMLElement>(s: string) => Array.from(root.querySelectorAll<T>(s));
     const mq = matchMedia("(prefers-reduced-motion: reduce)"), tall = matchMedia("(max-aspect-ratio: 4/5)");
     const ac = new AbortController(), { signal } = ac;
-    let off: (() => void) | undefined;
+    let scene: { roam(on: boolean): void; nudge(x: number, y: number, z: number): void; stop(): void } | undefined, endTour: (() => void) | undefined, roaming = false;
 
     // A private link greets the company by name.
     if (location.hash.startsWith("#hello=")) void import("../opening/greeting").then(async ({ invited }) => {
@@ -90,11 +91,11 @@ export function OrreryScene() {
     // While a film fills the screen nothing behind it is drawn, except for this check that it still does.
     const covered = (at: number) => { const g = (at - pace.hero) / pace.stop, p = g - Math.floor(g); return Math.floor(g) === shown && p > 0.74 && p < 0.86; };
 
-    const paint = ({ stop, p, discs, pin }: Frame) => {
+    const paint = ({ free, stop, p, discs, pin }: Frame) => {
       const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000 || 0.016), at = Math.max(0, -root.getBoundingClientRect().top / innerHeight), W = stage.clientWidth, H = stage.clientHeight;
       last = now;
       cues.forEach((c) => c(at));
-      const h = stop < 0 ? 1 - soft(0.18, 0.6, at) : 0;
+      const h = stop < 0 ? (1 - soft(0.18, 0.6, at)) * (1 - soft(0, 0.5, free)) : 0;
       hero.style.opacity = h.toFixed(3);
       hero.style.visibility = h < 0.02 ? "hidden" : "";
       hint.style.opacity = h.toFixed(3);
@@ -141,12 +142,40 @@ export function OrreryScene() {
       stops[stop].classList.toggle("full", open > 0.995);
       stops[stop].classList.toggle("open", open > 0.6);
       roll(stop, p > 0.47 && p < 0.995);
+      portals[stop].style.setProperty("--s", soft(0.6, 0.74, p).toFixed(3));
       const w = soft(0.2, 0.36, p) * (1 - soft(0.86, 0.95, p));
       words[stop].style.setProperty("--w", w.toFixed(3));
       words[stop].style.visibility = w < 0.01 ? "hidden" : "visible";
       if (open > 0.995 && w > 0.99) letters[stop].settle();
       else letters[stop].step(dt, w, mx, my);
     };
+
+    // Free view. The page holds still, the galaxy doesn't.
+    const roam = (on: boolean) => {
+      if (on === roaming) return;
+      roaming = on;
+      root.classList.toggle("free", on);
+      document.documentElement.classList.toggle("held", on);
+      scene?.roam(on);
+      if (on) { scrollTo({ top: root.getBoundingClientRect().top + scrollY, behavior: "instant" }); root.querySelector<HTMLElement>("[data-done]")!.focus({ preventScroll: true }); }
+      else root.querySelector<HTMLElement>("[data-look]")!.focus({ preventScroll: true });
+    };
+    root.querySelector("[data-look]")!.addEventListener("click", () => roam(true), { signal });
+    root.querySelector("[data-done]")!.addEventListener("click", () => roam(false), { signal });
+    addEventListener("keydown", (e) => {
+      if (!roaming) return;
+      const k = ({ ArrowLeft: [-0.8, 0, 1], ArrowRight: [0.8, 0, 1], ArrowUp: [0, 0.6, 1], ArrowDown: [0, -0.6, 1], "+": [0, 0, 0.88], "=": [0, 0, 0.88], "-": [0, 0, 1.14] } as Record<string, [number, number, number]>)[e.key];
+      if (e.key === "Escape") roam(false);
+      else if (k) { e.preventDefault(); scene?.nudge(...k); }
+    }, { signal });
+
+    const bar = document.querySelector<HTMLButtonElement>(".orr-tour")!;
+    root.querySelector("[data-tour]")!.addEventListener("click", () => {
+      endTour?.();
+      bar.hidden = false;
+      endTour = playTour(() => { bar.hidden = true; endTour = undefined; }, (k) => bar.style.setProperty("--k", k.toFixed(4)));
+    }, { signal });
+    bar.addEventListener("click", () => endTour?.(), { signal });
 
     const land = () => { cancelAnimationFrame(flight); flight = 0; };
     const go = (i: number) => {
@@ -164,6 +193,7 @@ export function OrreryScene() {
       const a = (e.target as Element).closest<HTMLElement>("[data-go]");
       if (!a) return;
       e.preventDefault();
+      roam(false);
       go(Number(a.dataset.go));
     }, { signal });
     for (const n of ["wheel", "touchstart", "keydown"] as const) addEventListener(n, land, { signal, passive: true });
@@ -173,9 +203,9 @@ export function OrreryScene() {
     void import("./scene").then(({ mountOrrery }) => {
       if (signal.aborted) return;
       const un = mountOrrery(canvas, stage, where, paint, () => canvas.classList.add("on"));
-      if (un) { off = un; root.classList.add("live"); } else plain();
+      if (un) { scene = un; root.classList.add("live"); } else plain();
     }).catch(plain);
-    return () => { ac.abort(); land(); off?.(); films.forEach((_, i) => drop(i)); };
+    return () => { ac.abort(); land(); endTour?.(); roam(false); scene?.stop(); films.forEach((_, i) => drop(i)); };
   }, []);
   return null;
 }

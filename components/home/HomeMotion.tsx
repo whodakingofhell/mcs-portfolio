@@ -20,7 +20,7 @@ export function HomeMotion() {
     if (!still && matchMedia("(hover: hover) and (pointer: fine)").matches) {
       import("lenis").then(({ default: Lenis }) => {
         if (dead) return;
-        const l = new Lenis({ autoRaf: true, lerp: 0.13, anchors: true, prevent: (n) => !!n.closest?.("dialog") });
+        const l = new Lenis({ autoRaf: true, lerp: 0.13, anchors: true, prevent: (n) => document.documentElement.classList.contains("held") || !!n.closest?.("dialog") });
         stop = () => l.destroy();
       });
     }

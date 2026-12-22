@@ -15,14 +15,22 @@ export function Orrery() {
       <div className="orr-poster" aria-hidden="true" />
       <canvas className="orr-canvas" aria-hidden="true" />
       <section id="top" className="op-dive orr" aria-labelledby="orr-title" style={{ "--screens": screens } as React.CSSProperties}>
+        <span id="work" className="orr-work" style={{ top: `${(pace.hero + pace.stop * 0.44) * 100}svh` }} />
         <div className="orr-stage">
           <div className="orr-hero">
-            <h1 id="orr-title">{hero.role}</h1>
             <p className="orr-greet" role="status" hidden />
-            <p className="orr-line">{hero.headline}</p>
-            <PickLink pick="A role on your team">{hero.action}</PickLink>
+            <h1 id="orr-title" className="orr-line">{hero.headline[0]} <span>{hero.headline[1]}</span></h1>
+            <p className="orr-role">{hero.role}</p>
+            <p className="orr-acts">
+              <PickLink pick="A role on your team">{hero.action}</PickLink>
+              <button type="button" className="orr-play" data-tour="" data-sound="none"><i aria-hidden="true" />{hero.tour}</button>
+            </p>
           </div>
-          <p className="orr-hint" aria-hidden="true">{hero.hint}</p>
+          <p className="orr-hint"><span aria-hidden="true">{hero.hint}</span> <button type="button" className="text-link tap" data-look="">{hero.look}</button></p>
+          <div className="orr-free" role="region" aria-label="Free view">
+            <p>{hero.how}</p>
+            <button type="button" className="btn-line" data-done="">{hero.done}</button>
+          </div>
           <nav className="orr-tags" aria-label="Projects">
             {planets.map((p, i) => <a key={p.id} href={`#${p.id}`} data-go={i} data-id={p.id}><span>{p.name}</span></a>)}
           </nav>
@@ -38,7 +46,14 @@ export function Orrery() {
                     </picture>
                     <video muted playsInline preload="none" disablePictureInPicture disableRemotePlayback tabIndex={-1} aria-hidden="true" />
                   </>
-                ) : <div className="orr-demo"><WorkMedia slug={p.project} /></div>}
+                ) : p.screen ? null : <div className="orr-demo"><WorkMedia slug={p.project} /></div>}
+                {p.screen ? (
+                  <figure className="orr-screen" style={{ "--ar": p.screen.width / p.screen.height } as React.CSSProperties}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.screen.src} width={p.screen.width} height={p.screen.height} alt={p.screen.alt} loading="lazy" decoding="async" />
+                    <figcaption>{p.screen.note}</figcaption>
+                  </figure>
+                ) : null}
               </div>
               <div className="orr-words">
                 <p className="orr-name">{p.name}</p>
@@ -57,6 +72,7 @@ export function Orrery() {
           <div className="orr-dots" aria-hidden="true">{planets.map((p, i) => <button key={p.id} type="button" tabIndex={-1} data-go={i} />)}</div>
         </div>
       </section>
+      <button type="button" className="orr-tour" hidden><i aria-hidden="true" />{hero.stop}</button>
       <OrreryScene />
     </>
   );

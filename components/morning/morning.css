@@ -1,0 +1,20 @@
+/* Default: one picture with the words on it, for reduced motion and no script. */
+.mor { position: relative; background: #000; color: #fff; }
+.mor-stage { position: relative; height: 100svh; min-height: 34rem; overflow: hidden; }
+.mor-still img, .mor-clip, .mor-letters { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mor-still img, .mor-clip { object-fit: cover; }
+.mor-clip, .mor-letters { display: none; }
+.mor-letters { pointer-events: none; }
+.mor h2 { position: absolute; left: var(--gutter); top: calc(4.5rem + 7svh); font-size: min(11vw, 21svh); font-weight: 500; font-stretch: 84%; line-height: 0.92; letter-spacing: -0.04em; }
+.mor h2 span { display: block; white-space: nowrap; }
+.mor-foot { position: absolute; inset: auto 0 0; padding: 9rem var(--gutter) calc(2.25rem + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.25rem 2.5rem; background: linear-gradient(#0000, #000c 60%, #000); }
+.mor-foot p { max-width: 42ch; font-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.375rem); line-height: 1.4; text-wrap: pretty; }
+.mor-foot div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+.mor-time { color: #d3d8de; }
+.mor.live { height: calc(var(--screens) * 100svh); }
+.mor.live .mor-stage { position: sticky; top: 0; }
+.mor.live .mor-clip { display: block; opacity: 0; }
+.mor.live .mor-foot { opacity: 0; visibility: hidden; }
+.mor.solid .mor-letters { display: block; }
+.mor.solid h2 { opacity: 0; }
+@media (max-aspect-ratio: 4/5) { .mor h2 { top: calc(4.5rem + 5svh); font-size: min(20vw, 12svh); } }

@@ -1,8 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { begin, expectIntro, moving, pageShown, play, setScene } from "@/lib/sound";
-import { SoundChoice } from "./SoundChoice";
 
 const PRESSABLE = "a[href], button, summary, select, [role=button], input[type=checkbox], input[type=radio]";
 
@@ -16,13 +15,11 @@ function soundFor(el: Element) {
   return open === null ? "tap" : open === "true" ? "close" : "open";
 }
 
-/** Connects the page to lib/sound: presses, scene cues, scroll speed and the first-visit choice. Rendered once, in the layout. */
+/** Connects the page to lib/sound: presses, scene cues, scroll speed. Rendered once, in the layout. */
 export function SoundLayer() {
   const path = usePathname();
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setReady(true);
     expectIntro();
     const ac = new AbortController(), { signal } = ac;
     let y = scrollY, at = 0;
@@ -56,12 +53,12 @@ export function SoundLayer() {
       }
       setScene(seen.size > 0);
     }, { rootMargin: "-2px" }); // a scene that only touches the edge of the screen is over
-    if (path === "/") document.querySelectorAll("#top.op-dive, #hello, .shot, [data-galaxy]").forEach((e) => io.observe(e));
+    if (path === "/") document.querySelectorAll("#top.op-dive, #hello, .shot, .mor, [data-galaxy]").forEach((e) => io.observe(e));
     return () => {
       io.disconnect();
       setScene(false);
     };
   }, [path]);
 
-  return ready && path === "/" ? <SoundChoice /> : null;
+  return null;
 }

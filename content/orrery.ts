@@ -18,6 +18,8 @@ export type Planet = {
   live?: string;
   /** Opens inside the planet: a rendered film, or the project's own demo when there is none. `from` skips black frames, in seconds. */
   film?: { clip: string; version: string; still: string; from: number; rate: number };
+  /** A real screen of the project, shown over its film. */
+  screen?: { src: string; width: number; height: number; alt: string; note: string };
   size: number;
   /** Place in the system: angle in degrees, distance from the middle, height. */
   orbit: Vec3;
@@ -39,29 +41,34 @@ export const planets: readonly Planet[] = [
   {
     id: "saturn", planet: "Saturn", project: "paios-agent-ops", name: "PAIOS", line: "Ten AI jobs. One stop button.", proof: "85 automated tests, and a record of every run.",
     film: { clip: "/opening/paios", version: "v1", still: "0119", from: 0.6, rate: 1 },
+    screen: { src: "/orrery/screens/saturn-v1.webp", width: 1400, height: 1138, alt: "Terminal output of the PAIOS stop command: halt pauses two fleet jobs, resume starts the same two again", note: "The stop command, run on a test copy" },
     size: 0.17, orbit: [0, 2.35, 0.12], tilt: 24, spin: 0.10, turn: 0, tint: [1, 0.8, 0.52], haze: 0.35, rock: 0, sun: [-0.75, 0.42, 0.5],
     wide: { az: -38, el: 13, d: 7.6, at: [0.36, 0.08], roll: -6 }, tall: { az: -38, el: 15, d: 11.5, at: [0, 0.3], roll: -10 },
   },
   {
     id: "mars", planet: "Mars", project: "playvault-game-store", name: "PlayVault", line: "A shop that tells me when it sells.", proof: "Real stock, photos of the actual copy, an alert on every order.",
     film: { clip: "/opening/play", version: "v3", still: "0119", from: 0.5, rate: 1 },
+    screen: { src: "/orrery/screens/mars-v1.webp", width: 780, height: 1124, alt: "PlayVault filter sheet on a phone: platform, genre and price, each with the number of games in stock", note: "The shop on a phone" },
     size: 0.12, orbit: [78, 1.8, -0.22], tilt: 25, spin: 0.05, turn: 1.4, tint: [1, 0.55, 0.36], haze: 0.45, rock: 1, sun: [0.8, 0.25, 0.42],
     wide: { az: 30, el: -6, d: 4.4, at: [0.42, -0.06], roll: 5 }, tall: { az: 30, el: -4, d: 6.2, at: [0.05, 0.3], roll: 5 },
   },
   {
     id: "earth", tag: "under", planet: "Earth", project: "skyland-real-estate", name: "Philippine Skyland", line: "Walk through the house before the trip.", proof: "Live demo with 360 degree tours, on a phone too.",
     film: { clip: "/opening/night", version: "v2", still: "0179", from: 1, rate: 1.25 },
+    screen: { src: "/orrery/screens/earth-v1.webp", width: 1300, height: 938, alt: "A living room from a Skyland tour, with glass walls onto a garden", note: "One room from a 360 degree tour" },
     size: 0.15, orbit: [160, 2.1, 0.08], tilt: 8, spin: 0, turn: 4.42, tint: [0.36, 0.62, 1], haze: 1, rock: 0.12, sun: [-0.8, 0.34, 0.42],
     wide: { az: -28, el: 8, d: 4.1, at: [0.4, 0.02], roll: 0 }, tall: { az: -28, el: 8, d: 6, at: [0, 0.3] },
   },
   {
     id: "moon", tag: "left", planet: "The Moon", project: "bground", name: "BGround", line: "The background leaves. Your photo doesn't.", proof: "Cuts out product photos on your own device. Live and free to try.", live: "https://bground.vercel.app",
+    screen: { src: "/design/ui/bground-home.webp", width: 1920, height: 1200, alt: "BGround home page: a drop zone for a product photo beside a ceramic cup on a plinth", note: "The live site" },
     size: 0.066, orbit: [179, 2.0, 0.44], tilt: 6, spin: 0.01, turn: 3.96, tint: [0.8, 0.82, 0.9], haze: 0.05, rock: 1.3, sun: [0.92, 0.2, 0.1],
     wide: { az: 48, el: 10, d: 4.6, at: [0.4, 0.06], roll: -4 }, tall: { az: 40, el: 10, d: 6.4, at: [0, 0.3] },
   },
   {
     id: "mercury", planet: "Mercury", project: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Bookings that check themselves.", proof: "Refuses a clashing time, then alerts the team.",
     film: { clip: "/opening/booking", version: "v3", still: "0179", from: 0.7, rate: 1.25 },
+    screen: { src: "/orrery/screens/mercury-v1.webp", width: 860, height: 1364, alt: "The booking form on its last step, with a sample name, date and time to confirm", note: "The booking form, with a sample booking" },
     size: 0.08, orbit: [226, 1.6, 0.3], tilt: 2, spin: 0.04, turn: 0.4, tint: [1, 0.82, 0.62], haze: 0.06, rock: 1.3, sun: [-0.55, 0.62, 0.5],
     wide: { az: -20, el: -8, d: 4.6, at: [0.4, 0], roll: 6 }, tall: { az: -20, el: -6, d: 6.4, at: [0, 0.3] },
   },
@@ -81,14 +88,20 @@ export const planets: readonly Planet[] = [
 export const pin = { lat: 14.6, lon: 121, label: "Metro Manila, where I build" } as const;
 
 export const hero = {
-  role: "Chester Santos, AI automation and full-stack developer in the Philippines",
-  headline: "Every planet here is something I built.",
+  headline: ["I'm Chester Santos.", "I build AI automation and full-stack web apps."],
+  role: "Based in the Philippines, open to remote and local roles. Every planet here is something I built.",
   action: "Hire me",
   hint: "Pick a planet, or scroll",
+  /** Free view: the page stops and the galaxy can be turned by hand. */
+  look: "Look around",
+  done: "Back to the page",
+  how: "Drag to turn. Scroll or pinch to fly into the galaxy. Pick a planet to land.",
+  tour: "Play the one-minute tour",
+  stop: "Stop the tour",
 } as const;
 
 /** Scroll length in screens. */
-export const pace = { hero: 0.8, stop: 1.6, out: 0.7 } as const;
+export const pace = { hero: 0.8, stop: 0.8, out: 0.5 } as const;
 
 /** Required by the licences of the maps. */
 export const credits = "Mars, Mercury, Jupiter, Saturn and Neptune maps: Solar System Scope, CC BY 4.0, changed. Earth: NASA Blue Marble. Moon: NASA Scientific Visualization Studio. The Milky Way is a 3D model made for this site.";

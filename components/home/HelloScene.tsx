@@ -17,12 +17,16 @@ export function HelloScene() {
       io.disconnect();
       import("./helloScene")
         .then(({ mountHello }) => mountHello({
-          section, canvas: q("canvas") as unknown as HTMLCanvasElement, say: q(".hello-say"), panel: q(".hello-panel"), flash: q(".hello-flash"), lines: [...hello.lines], name: [...hello.nameLines],
+          section, canvas: q("canvas") as unknown as HTMLCanvasElement, say: q(".hello-say"), panel: q(".hello-panel"), lines: [...hello.lines], name: [...hello.nameLines],
         }, ac.signal))
         .then((stop) => { if (ac.signal.aborted) stop?.(); else if (stop) off = stop; else plain(); })
         .catch(plain);
     }, { rootMargin: "350% 0px" });
     io.observe(section);
+    const enter = () => section.classList.toggle("in", section.getBoundingClientRect().top <= 1);
+    enter();
+    addEventListener("scroll", enter, { signal: ac.signal, passive: true });
+    addEventListener("resize", enter, { signal: ac.signal });
     return () => { ac.abort(); io.disconnect(); off?.(); section.removeAttribute("data-live"); };
   }, []);
   return null;

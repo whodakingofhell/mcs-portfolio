@@ -16,7 +16,8 @@ npm run build      # production build check
 |---|---|
 | Name, email, links, page description | `content/site.ts` |
 | Words on the home page below the opening, order of the project cards, the ring of screens | `content/home.ts` |
-| Words in the opening shot | `content/opening.ts` |
+| The planets, their projects and words | `content/orrery.ts` |
+| Words of the desk scene and the sunrise | `content/opening.ts`, `content/morning.ts` |
 | Case studies | `content/projects.ts`, `content/drafts.ts` |
 | Services and questions | `content/services.ts`, `content/faq.ts` |
 | Lab pieces and their write-ups | `content/concepts.ts`, `content/labs.ts` |
@@ -28,7 +29,7 @@ npm run build      # production build check
 
 The plain-text version (`/llms.txt`, `/llms-full.txt`, `/ai`, and `/index.md` after any page address), the sitemap and the share pictures are made from the same files. A new project, lab piece or note appears in all of them on the next deploy.
 
-The two star loops come from `blender/star/star.py`. The 3D headings come from `blender/type/build.py`: run it again after changing a section heading, or the new heading shows as plain text. The photo cutouts come from `scripts/cut-photos.py`.
+The planets opening is drawn live: words and settings in `content/orrery.ts`, maps made by `blender/orrery/`. The sunrise at the end is rendered by `blender/morning/morning.py`, with its words in `content/morning.ts`. The two star loops come from `blender/star/star.py`. The 3D headings come from `blender/type/build.py`: run it again after changing a section heading, or the new heading shows as plain text. The photo cutouts come from `scripts/cut-photos.py`.
 
 ## Deploy checklist (Vercel)
 

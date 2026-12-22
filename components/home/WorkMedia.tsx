@@ -6,7 +6,7 @@ import { useSeen } from "./useSeen";
 /** The picture for each project. Real screens where they exist, otherwise the project's own numbers drawn live. */
 export function WorkMedia({ slug }: { slug: string }) {
   if (slug === "paios-agent-ops") return <Runs />;
-  if (slug === "ai-appointment-assistant") return <Zones />;
+  if (slug === "ai-appointment-assistant") return <Slots />;
   if (slug === "point-of-sale") return <Race />;
   if (slug === "citadel") return <Siege />;
   if (slug === "bground") return <BGround />;
@@ -90,48 +90,24 @@ function Runs() {
   );
 }
 
-/* ---------- Appointment Assistant: one moment, three clocks ---------- */
-const ZONES = [["Manila", 8], ["UTC, as stored", 0], ["New York", -5]] as const;
-const clock = (min: number) => {
-  const m = ((Math.round(min) % 1440) + 1440) % 1440, h = Math.floor(m / 60);
-  return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-};
+/* ---------- Appointment Assistant: ask for a time, and see whether it is free ---------- */
+const DAY = [540, 1080] as const, TAKEN = [[600, 20], [675, 15], [840, 20], [960, 10]] as const, ASK = 20;
+const clock = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")} ${m < 720 ? "AM" : "PM"}`;
+const place = (m: number, d: number) => ({ "--x": (m - DAY[0]) / (DAY[1] - DAY[0]), "--w": d / (DAY[1] - DAY[0]) }) as React.CSSProperties;
 
-function Zones() {
-  const [t, setT] = useState(780); // 13:00 UTC
-  const [box, seen] = useSeen<HTMLDivElement>(0.4);
-  const touched = useRef(false);
-  useEffect(() => {
-    if (!seen || touched.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0, t0 = 0;
-    const run = (now: number) => {
-      t0 ||= now;
-      const k = Math.min(1, (now - t0) / 1900);
-      if (touched.current) return;
-      setT(Math.round((240 + 540 * (1 - Math.pow(1 - k, 3))) / 15) * 15);
-      if (k < 1) raf = requestAnimationFrame(run);
-    };
-    raf = requestAnimationFrame(run);
-    return () => cancelAnimationFrame(raf);
-  }, [seen]);
+function Slots() {
+  const [t, setT] = useState(850), hit = TAKEN.find(([s, d]) => s < t + ASK && s + d > t);
   return (
-    <div ref={box} className="m m-zones on-dark">
-      <ul>
-        {ZONES.map(([name, off]) => {
-          const local = t + off * 60;
-          return (
-            <li key={name}>
-              <span>{name}</span>
-              <b>{clock(local)}</b>
-              <i aria-hidden="true" style={{ "--t": local / 1440 } as React.CSSProperties} />
-            </li>
-          );
-        })}
-      </ul>
+    <div className="m m-slots on-dark">
+      <p><b>{clock(t)}</b> <span role="status">{hit ? `Refused. It overlaps the ${clock(hit[0])} booking.` : "Free. Saved, and the team gets a message."}</span></p>
+      <div className="slots" data-hit={hit ? "" : undefined} aria-hidden="true">
+        {TAKEN.map(([s, d]) => <i key={s} style={place(s, d)} />)}
+        <b style={place(t, ASK)} />
+        <span>9 AM</span><span>6 PM</span>
+      </div>
       <label>
-        <span>Move the booking</span>
-        <input type="range" className="range" min={0} max={1425} step={15} value={t} aria-valuetext={`${clock(t + 480)} in Manila, ${clock(t - 300)} in New York`}
-          onChange={(e) => { touched.current = true; setT(Number(e.target.value)); }} />
+        <span>Ask for 20 minutes. Sample calendar.</span>
+        <input type="range" className="range" min={DAY[0]} max={DAY[1] - ASK} step={5} value={t} aria-valuetext={clock(t)} onChange={(e) => setT(Number(e.target.value))} />
       </label>
     </div>
   );

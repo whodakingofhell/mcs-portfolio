@@ -80,7 +80,7 @@ in vec2 vU; out vec4 o; uniform sampler2D uPhoto; uniform float uScan, uLow, uOu
 void main(){ vec4 c = texture(uPhoto, vU); float g = pow(dot(c.rgb, vec3(.299,.587,.114)), 1.12)*1.12, a = c.a*smoothstep(0., .07, uScan*1.15 - vU.y)*(1. - uLow*smoothstep(.42, .6, vU.y));
   o = vec4(vec3(1.,.995,.985)*min(1., g)*a*uOut, a); }`;
 
-export type HelloParts = { section: HTMLElement; canvas: HTMLCanvasElement; say: HTMLElement; panel: HTMLElement; flash: HTMLElement; lines: string[]; name: string[] };
+export type HelloParts = { section: HTMLElement; canvas: HTMLCanvasElement; say: HTMLElement; panel: HTMLElement; lines: string[]; name: string[] };
 type Cells = { at: number[]; wide: number; lead: number };
 
 /** Cuts a few lines of the page's display type into a grid of cells. Units are em, from the left end of the first baseline. Each cell: x, y, size. */
@@ -197,7 +197,6 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
     const a = ease(seg(p, 0.4, 0.45)) * (1 - ease(seg(p, 0.52, 0.55)));
     style(el.say, a, (1 - ease(seg(p, 0.4, 0.45))) * 24);
     const b = ease(seg(p, 0.75, 0.82)); style(el.panel, b, (1 - b) * 24);
-    el.flash.style.opacity = ease(seg(p, 0.945, 0.995)).toFixed(3);
   };
   const wake = () => { if (near && !raf && !document.hidden) raf = requestAnimationFrame(frame); };
   const io = new IntersectionObserver(([e]) => { near = e.isIntersecting; wake(); });

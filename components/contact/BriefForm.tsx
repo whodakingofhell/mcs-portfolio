@@ -3,7 +3,6 @@
 import { useEffect, useId, useState } from "react";
 import { gmailCompose, site } from "@/content/site";
 import { briefRoles } from "@/content/contact";
-import { end } from "@/content/home";
 
 type Status = "idle" | "sending" | "sent" | "fallback" | "error";
 
@@ -17,15 +16,11 @@ export function BriefForm() {
   // The "Hire me" cards pick the matching option on their way here.
   useEffect(() => {
     const on = (e: Event) => setRole((e as CustomEvent<string>).detail);
-    // A task dropped into the black hole at the end arrives as the first line of the letter. Words already typed stay.
-    const task = (e: Event) => {
-      const box = document.getElementById(`${id}-msg`) as HTMLTextAreaElement | null;
-      if (box && (!box.value || box.value.startsWith(end.brief))) box.value = `${end.brief} ${(e as CustomEvent<string>).detail}`;
-    };
+    const asked = new URLSearchParams(location.search).get("for");
+    if (asked && (briefRoles as readonly string[]).includes(asked)) setRole(asked);
     window.addEventListener("mcs:pick", on);
-    window.addEventListener("mcs:task", task);
-    return () => { window.removeEventListener("mcs:pick", on); window.removeEventListener("mcs:task", task); };
-  }, [id]);
+    return () => window.removeEventListener("mcs:pick", on);
+  }, []);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

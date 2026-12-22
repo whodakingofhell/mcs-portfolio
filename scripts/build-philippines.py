@@ -1,4 +1,4 @@
-# Builds the sharp map of the Philippines used by the opening (public/opening/philippines-*.webp).
+# Builds the sharp map of the Philippines used by the opening (blender/morning/data/philippines-*.webp).
 # 1. Heights: AWS open terrain tiles (SRTM, GMTED2010, ETOPO1). 2. Packed as tone, slope east, slope north. Needs numpy, scipy, pillow. Run from the repo root.
 import math,os;os.makedirs(".terrain",exist_ok=True)
 import concurrent.futures as c,urllib.request,numpy as np
@@ -26,7 +26,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter,zoom
 H=np.load('.terrain/h.npy'); S=4096; LON0,LON1,LAT0,LAT1=103,141,-6,32
-E=np.asarray(Image.open('public/opening/earth-4k-v1.webp').convert('RGB')).astype(np.float32)/255; h,w,_=E.shape
+E=np.asarray(Image.open('blender/morning/data/earth-4k-v1.webp').convert('RGB')).astype(np.float32)/255; h,w,_=E.shape
 x0,x1=(LON0+180)/360*w,(LON1+180)/360*w; y0,y1=(90-LAT1)/180*h,(90-LAT0)/180*h
 R=np.asarray(Image.fromarray((E[...,0]*255).astype(np.uint8)).transform((S,S),Image.EXTENT,(x0,y0,x1,y1),Image.BICUBIC)).astype(np.float32)/255
 print('R land/sea',np.percentile(R[H>50],[5,50,95]),np.percentile(R[H<-500],[5,50,95]))
@@ -42,7 +42,7 @@ P=np.dstack([A,.5+np.clip(sx*3,-.5,.5),.5+np.clip(sy*3,-.5,.5)])
 im=Image.fromarray((np.clip(P,0,1)*255+.5).astype(np.uint8))
 import os
 for s,n,q in((4096,"large",78),(2048,"small",78)):
-    f=f'public/opening/philippines-{n}-v2.webp'; im.resize((s,s),Image.LANCZOS).save(f,quality=q,method=6); print(f,os.path.getsize(f))
+    f=f'blender/morning/data/philippines-{n}-v2.webp'; im.resize((s,s),Image.LANCZOS).save(f,quality=q,method=6); print(f,os.path.getsize(f))
 # quick shaded preview
 Lx,Ly,Lz=-.62,.42,.66; nz=1/np.sqrt(1+(sx*9)**2+(sy*9)**2); sh=(-sx*9*Lx-sy*9*Ly+Lz)*nz
 Image.fromarray((np.clip(A*sh*2.1,0,1)*255).astype(np.uint8)).resize((1000,1000)).save('.terrain/p.png')

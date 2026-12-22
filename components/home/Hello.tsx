@@ -31,9 +31,8 @@ export function Hello() {
               </li>
             ))}
           </ul>
-          <PickLink pick={hello.pick}>{hello.action}</PickLink>
+          <p className="hello-go"><PickLink pick={hello.pick}>{hello.action}</PickLink> <Link href="/about" className="text-link tap">{hello.more}</Link></p>
         </div>
-        <div className="hello-flash" aria-hidden="true" />
       </div>
       <HelloScene />
     </section>

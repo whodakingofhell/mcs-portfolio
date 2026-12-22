@@ -94,7 +94,7 @@ export const notes: Note[] = [
   {
     slug: "store-time-in-utc",
     title: "Store the time in UTC. Show it in theirs.",
-    summary: "A booking made from Manila and read from New York should say the right hour for both. Here's the rule that makes it boring.",
+    summary: "A booking is one moment, not a number on a clock. Here's the rule that keeps it that way.",
     date: "2026-12-17",
     project: "ai-appointment-assistant",
     minutes: 2,
@@ -107,15 +107,15 @@ export const notes: Note[] = [
       {
         heading: "One rule",
         paras: [
-          "In my appointment assistant, every time is stored in UTC. Nothing else. When someone looks at a booking, it's converted to their own local time on the way out.",
-          "That means the database never has to know where anyone is. A booking made from Manila and opened in New York shows the right hour for both people, without either of them doing maths.",
+          "In my appointment assistant, every time is stored in UTC. Nothing else. Philippine time is only how it is typed in and shown.",
+          "That means the database never has to know where anyone is. Any screen built later can turn that one moment into its reader's own hour, without anyone doing maths.",
         ],
       },
       {
-        heading: "Check twice",
+        heading: "Compare the whole slot",
         paras: [
-          "The other half is availability. The slot is checked when the client picks it and again right before the booking is saved, so two people can't grab the same time in the gap between.",
-          "Then the team hears about it three ways at once: Discord, email and an in-app notice. If one gets missed, another catches it.",
+          "The other half is availability. Before a booking is saved, its start and end are compared with every confirmed one that day, so a 20 minute call at 2:00 also blocks 2:10.",
+          "Then the team gets one Discord message with who, what and when.",
         ],
       },
       {

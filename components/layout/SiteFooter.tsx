@@ -1,4 +1,5 @@
 import { credits } from "@/content/orrery";
+import { townCredit } from "@/content/morning";
 import Link from "next/link";
 import { nav, site } from "@/content/site";
 import { AskAI, ModeSwitch } from "./AskAI";
@@ -36,7 +37,7 @@ export function SiteFooter() {
           Earth surface from NASA Blue Marble. Clouds and city lights from{" "}
           <a href="https://www.solarsystemscope.com/textures/" className="text-link">Solar System Scope</a>,{" "}
           <a href="https://creativecommons.org/licenses/by/4.0/" className="text-link">CC BY 4.0</a>, merged and recoloured. Terrain around the Philippines courtesy of
-          the U.S. Geological Survey (SRTM, GMTED2010) and NOAA (ETOPO1). {credits}
+          the U.S. Geological Survey (SRTM, GMTED2010) and NOAA (ETOPO1). {credits} {townCredit}
         </details>
         <ShortcutHint />
       </div>

@@ -33,12 +33,13 @@ export const hello = {
   nameLines: ["Hi, I'm", "Chester."],
   text: "Give me a task someone does by hand every week. I build the software that does it, and a person still approves anything that matters.",
   list: [
-    { slug: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Checks each booking, handles the timezone, alerts the team." },
+    { slug: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Refuses a clashing time, then alerts the team." },
     { slug: "playvault-game-store", name: "PlayVault", line: "A game shop that tells me when an order comes in." },
     { slug: "bground", name: "BGround", line: "Cuts out product photos without uploading them." },
     { slug: "paios-agent-ops", name: "PAIOS", line: "Ten scheduled AI jobs, and a command that stops them all." },
   ],
   action: "Hire me",
+  more: "More about me",
   pick: "A role on your team",
 } as const;
 
@@ -61,7 +62,7 @@ export const about = {
       word: "Maker",
       split: "mak\u00b7er",
       kind: "noun",
-      senses: ["Whoever designed and built what you are looking at. Here: Chester, from the galaxy at the top to the last star below."],
+      senses: ["Whoever designed and built what you are looking at. Here: Chester, from the galaxy at the top to the sunrise at the bottom."],
       photo: { img: "beanie", small: 540, large: 540, w: 540, h: 960, sizes: "540px", alt: "Mark Chester Santos relaxing in an orange beanie" },
       action: "Hire the person who made this",
       pick: "A role on your team",
@@ -133,22 +134,8 @@ export const ring = {
   ],
 } as const;
 
-/** The last scene. The tasks and the question are drawn as 3D letters, see blender/type/build.py. */
-export const end = {
-  title: "What do you repeat?",
-  ask: ["What do", "you repeat?"],
-  /** Each one falls into the black hole, and the line names what does it now. */
-  tasks: [
-    { lines: ["Check every", "booking"], slug: "ai-appointment-assistant", name: "AI Appointment Assistant", now: "checks each one, handles the timezone and alerts the team." },
-    { lines: ["Watch for", "new orders"], slug: "playvault-game-store", name: "PlayVault", now: "tells me when an order comes in." },
-    { lines: ["Start the", "daily jobs"], slug: "paios-agent-ops", name: "PAIOS", now: "runs ten of them on a schedule, and one command stops them all." },
-  ],
-  label: "A task you do again and again",
-  hint: "copy orders into a sheet",
-  drop: "Drop it in",
-  gone: ["One less", "to do."],
-  real: "That was the demo. Tell me how you do it today, and I'll build what does it for you.",
-  hire: "Hire me to automate it",
-  more: "Drop another",
-  brief: "Please automate this:",
+/** The /about page: everything for people who want more than the home page. */
+export const aboutPage = {
+  title: "About, services and questions",
+  description: "Who Mark Chester Santos is, two ways to hire him, four services with a small demo each, and answers to common questions.",
 } as const;

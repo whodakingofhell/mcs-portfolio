@@ -1,7 +1,7 @@
 /* The introduction. Plain layout first: reduced motion, no WebGL and no script all get this. */
 .hello { position: relative; background: #000; }
 .hello-stage { display: grid; gap: clamp(2rem, 5vw, 4rem); padding: clamp(5rem, 11vw, 9rem) var(--gutter); }
-.hello-canvas, .hello-flash { display: none; }
+.hello-canvas { display: none; }
 .hello-promise, .hello-panel h2 { font-size: clamp(2.5rem, 1rem + 5.4vw, 6.5rem); font-weight: 500; font-stretch: 84%; line-height: 0.94; letter-spacing: -0.04em; text-wrap: balance; }
 .hello-say { max-width: 32em; font-size: clamp(1.25rem, 1rem + 1vw, 1.875rem); font-weight: 500; font-stretch: 88%; line-height: 1.24; letter-spacing: -0.02em; }
 .hello-photo { width: min(100%, 44rem); height: auto; filter: grayscale(1); }
@@ -14,12 +14,15 @@
 @media (hover: hover) { .hello-panel a:hover strong { transform: translateX(0.4em); } }
 @media (min-width: 60rem) { .hello:not([data-live]) .hello-stage { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; } }
 
+.hello-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+
 /* The scene: one pinned frame. It starts and ends black, like the scenes before and after it. */
-.hello[data-live] { height: 470svh; }
+.hello[data-live] { height: 310svh; margin-top: -100svh; }
+/* It waits under the galaxy, and takes its place once that has gone dark. */
+.hello[data-live]:not(.in), .hello[data-live]:not(.in) .hello-canvas { visibility: hidden; }
 [data-live] > .hello-stage { position: sticky; top: 0; display: block; height: 100svh; padding: 0; overflow: hidden; }
 [data-live] .hello-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 [data-live] .hello-canvas.on { visibility: visible; }
-[data-live] .hello-flash { display: block; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 [data-live] :is(.hello-promise, .hello-photo, .hello-panel h2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [data-live] .hello-say { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(1.5rem, 6svh, 4rem); max-width: 31em; opacity: 0; will-change: opacity, transform; }
 [data-live] .hello-panel { position: absolute; left: 3.5vw; bottom: clamp(1.25rem, 5svh, 3.5rem); width: min(40vw, 36rem); opacity: 0; pointer-events: none; will-change: opacity, transform; }
