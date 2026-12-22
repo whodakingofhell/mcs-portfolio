@@ -19,7 +19,7 @@ for p in sorted(glob.glob(I+'/*.png')):
     o=1-(1-np.clip(lin,0,1))*np.exp(-glow); o=o**(1/2.2)
     W=1-ss(0,OPEN,n)
     if W>0:
-        y,x=np.mgrid[0:h,0:w]; u,v=(x-w/2)/h,(y-h/2)/h; z=4.6-3.4*W; f=fbm(u*z+20,v*z+20+n*.012)
+        y,x=np.mgrid[0:h,0:w]; u,v=(x-w/2)/h,(y-h/2)/h; z=5.2-3.4*W; X,Y=u*z+20,v*z*1.25+20+n*.012; qx,qy=fbm(X+3.1,Y+8.4),fbm(X+9.7,Y+1.3); f=fbm(X+1.9*qx,Y+1.9*qy)*1.08-.03   # warped twice, so it billows instead of blobbing
         a=ss(0,.42,W*1.55-f*1.15-np.hypot(u,v)*.25*(1-W))[...,None]
         c=np.array([.70,.77,.84])+(1-np.array([.70,.77,.84]))*np.clip(W*1.5-.35+f*.5,0,1)[...,None]; c=c+(1-c)*ss(.72,.98,W)
         o=o*(1-a)+c*a

@@ -63,7 +63,6 @@ jobs:
             [ "$(ls $k | wc -l)" -eq "$N" ]
             o=public/opening/night-$k-v1
             ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libx264 -preset veryslow -crf 23 -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=out_color_matrix=bt709 -movflags +faststart $o.mp4 &
-            ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libvpx-vp9 -b:v 0 -crf 32 -g 3 -auto-alt-ref 0 -row-mt 1 -cpu-used 2 -pix_fmt yuv420p $o.webm &
             for f in 0055 0179; do cwebp -quiet -q 84 $k/$f.png -o $o-$f.webp; done
           done
           wait
