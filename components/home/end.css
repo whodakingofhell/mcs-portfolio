@@ -6,7 +6,7 @@
 .end-tasks strong { display: block; margin-bottom: 0.35rem; font-size: clamp(1.75rem, 1.2rem + 2vw, 3rem); font-weight: 500; font-stretch: 84%; line-height: 1; letter-spacing: -0.03em; }
 .end-tasks p, .end-next p { font-size: 1.125rem; }
 .end-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-.end-panel form { display: grid; gap: 0.6rem; width: min(100%, 40rem); }
+.end-panel form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; width: min(100%, 40rem); }
 .end-panel form > div { display: flex; border: 1px solid #fff; background: #000c; }
 .end-panel form > div:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
 .end-panel input { flex: 1; min-width: 0; min-height: 3.25rem; padding: 0 1rem; background: none; color: #fff; font: inherit; font-size: 1.125rem; }
