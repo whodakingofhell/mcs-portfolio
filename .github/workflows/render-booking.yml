@@ -73,12 +73,13 @@ jobs:
       - run: |
           mkdir -p public/opening
           for k in wide tall; do
+            [ $k = wide ] && q=24 || q=26   # phones get the lighter file
             [ "$(ls $k | wc -l)" -eq "$N" ]
             o=public/opening/booking-$k-v3
-            ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libx264 -preset veryslow -crf 20 -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=out_color_matrix=bt709 -movflags +faststart $o.mp4 &
+            ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libx264 -preset veryslow -crf $q -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=out_color_matrix=bt709 -movflags +faststart $o.mp4 &
             for f in 0093 0179; do cwebp -quiet -q 88 $k/$f.png -o $o-$f.webp; done
           done
-          ffmpeg -v error -y -framerate 30 -i wide/%04d.png -c:v libx264 -preset veryslow -crf 20 -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=1600:900:flags=lanczos:out_color_matrix=bt709 -movflags +faststart public/opening/booking-mid-v3.mp4 &
+          ffmpeg -v error -y -framerate 30 -i wide/%04d.png -c:v libx264 -preset veryslow -crf 24 -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=1600:900:flags=lanczos:out_color_matrix=bt709 -movflags +faststart public/opening/booking-mid-v3.mp4 &
           wait
           ls -l public/opening
       - run: |
