@@ -52,7 +52,22 @@ X,Z0,Z1,Y0,Y1=1.72,-1.5,1.78,.42,9.2
 for a in((-X-.1,-X,Y0,Y1,Z0,Z1),(X,X+.1,Y0,Y1,Z0,Z1),(-X,X,Y1,Y1+.1,Z0,Z1),(-X,X,Y0,Y1,Z1,Z1+.1)): box(*a,'wall')
 box(-X,X,Y0,Y1,Z0-.1,Z0,'floor')
 for x0,x1 in((-X,-.72),(.72,X)): box(x0,x1,Y0-.02,Y0,Z0,Z1,'wall')
-case=[bmesh_('case',(.27,.036,.37),m,.004) for m in SP]; DEP=.34; rows=[Z0+.16+i*.455 for i in range(7)]
+LB=[mat('label%d'%i,c,.45,coat=.5) for i,c in enumerate([(.60,.58,.53),ORANGE,(.10,.11,.12),(.05,.25,.27),(.55,.40,.12)])]
+def case_(i,m,v):
+    me=bmesh_('case',(.27,.036,.37),m,.004); q=random.Random(i*7+v); vs=[tuple(x.co) for x in me.vertices]; fs=[tuple(f.vertices) for f in me.polygons]; mi=[0]*len(fs); me=bpy.data.meshes.new('case')
+    def plate_(x,y0,y1,z0,z1,k):
+        for sg in(-1,1):
+            b=len(vs); vs.extend([(sg*x,y0,z0),(sg*x,y1,z0),(sg*x,y1,z1),(sg*x,y0,z1)]); fs.append((b,b+1,b+2,b+3) if sg>0 else (b+3,b+2,b+1,b)); mi.append(k)
+    light=i in(4,8); a=q.choice([2,3,4,5]) if light else q.choice([1,1,2,4,5]); b_=3 if light else 1
+    plate_(.1353,-.0145,.0145,.142,.172,a)                                                   # header band
+    z=.118; top=z
+    for _ in range(q.randint(2,3)):                                                           # title, set as blocks of letters
+        n=q.randint(3,7)
+        for _ in range(n): h=q.uniform(.006,.010); plate_(.1353,-.0065,.0065,z-h,z,b_); z-=h+.0032
+        z-=.010
+    plate_(.1353,-.010,.010,-.170,-.156,a); plate_(.1353,-.004,.004,-.150,-.146,b_)
+    me.from_pydata(vs,[],fs); me.materials.append(m); [me.materials.append(l) for l in LB]; me.polygons.foreach_set('material_index',mi); return me
+case=[bmesh_('case',(.27,.036,.37),SP[0],.004)]; CV=[[case_(i,m,v) for v in range(4)] for i,m in enumerate(SP)]; DEP=.34; rows=[Z0+.16+i*.455 for i in range(7)]
 logo=bpy.data.curves.new('lg','CURVE'); logo.dimensions='2D'; logo.fill_mode='BOTH'; logo.extrude=.001; s=logo.splines.new('POLY'); kp=[(x*.075,(y-.0)*.075+.01) for x,y in keyhole()]; s.points.add(len(kp)-1); s.use_cyclic_u=True
 for p,(x,y) in zip(s.points,kp): p.co=(x,y,0,1)
 logo.materials.append(M['logo'])
@@ -66,7 +81,7 @@ for sd in(-1,1):
             if R.random()<.035:                                 # now and then one faces out, with the shop's own mark
                 y+=.16; c=obj(case[0],(sd*(X-DEP+.07),y,z+.187),(0,sd*.12,math.pi/2)); 
                 g=obj(logo,(sd*(X-DEP+.07-.0205),y,z+.187),(math.pi/2,0,-sd*math.pi/2)); g.rotation_euler=(math.pi/2,sd*0,-sd*math.pi/2); y+=.17; run=0; continue
-            c=obj(case[ci if R.random()<.8 else R.randrange(9)],(sd*(X-.03-.135-R.uniform(0,.03)),y,z+.185),(R.choice([0,0,0,0,.05*R.random()]),0,R.uniform(-.02,.02))); y+=.0385; run-=1
+            c=obj(CV[ci if R.random()<.8 else R.randrange(9)][R.randrange(4)],(sd*(X-.03-.135-R.uniform(0,.03)),y,z+.185),(R.choice([0,0,0,0,.05*R.random()]),0,R.uniform(-.02,.02))); y+=.0385; run-=1
 # end wall: a round vault door with a dial
 def cyl(r,d,m,loc,rot=(math.pi/2,0,0),v=96,bev=.01):
     import bmesh; bm=bmesh.new(); bmesh.ops.create_cone(bm,cap_ends=True,segments=v,radius1=r,radius2=r,depth=d); 
@@ -88,11 +103,20 @@ disc=bpy.data.materials.new('disc'); disc.use_nodes=True; n=disc.node_tree.nodes
 lw=n.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.5; ml=n.new('ShaderNodeMath'); ml.operation='MULTIPLY_ADD'; ml.inputs[1].default_value=2/math.pi/2; l.new(at.outputs[0],ml.inputs[0]); l.new(lw.outputs[1],ml.inputs[2]); fr=n.new('ShaderNodeMath'); fr.operation='PINGPONG'; fr.inputs[1].default_value=.5; l.new(ml.outputs[0],fr.inputs[0])
 rp=n.new('ShaderNodeValToRGB'); el=rp.color_ramp.elements; el[0].color=(.42,.46,.52,1); el[1].position=.5; el[1].color=(.75,.36,.16,1)
 for q,c in((.12,(.20,.42,.75)),(.24,(.22,.66,.58)),(.36,(.72,.68,.30))): z=el.new(q); z.color=(*c,1)
-l.new(fr.outputs[0],rp.inputs[0]); l.new(rp.outputs[0],p.inputs['Base Color']); p.inputs['Metallic'].default_value=1; p.inputs['Roughness'].default_value=.20; p.inputs['Anisotropic'].default_value=.85; tg=n.new('ShaderNodeTangent'); tg.direction_type='RADIAL'; tg.axis='Z'; l.new(tg.outputs[0],p.inputs['Tangent'])
+l.new(fr.outputs[0],rp.inputs[0]); l.new(rp.outputs[0],p.inputs['Base Color']); p.inputs['Metallic'].default_value=1; p.inputs['Roughness'].default_value=.17; p.inputs['Anisotropic'].default_value=.8
+ln=n.new('ShaderNodeVectorMath'); ln.operation='LENGTH'; l.new(tc.outputs['Object'],ln.inputs[0])
+def rings(f,amp):
+    a=n.new('ShaderNodeMath'); a.operation='MULTIPLY'; a.inputs[1].default_value=f; l.new(ln.outputs['Value'],a.inputs[0]); t=n.new('ShaderNodeTexNoise'); t.noise_dimensions='1D'; t.inputs['Scale'].default_value=1; t.inputs['Detail'].default_value=3; l.new(a.outputs[0],t.inputs['W']); r=n.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=.3; r.inputs['From Max'].default_value=.7; r.inputs['To Min'].default_value=1-amp; r.inputs['To Max'].default_value=1+amp; l.new(t.outputs[0],r.inputs['Value']); return r.outputs[0]
+mm=n.new('ShaderNodeMath'); mm.operation='MULTIPLY'; l.new(rings(420,.07),mm.inputs[0]); l.new(rings(46,.035),mm.inputs[1])
+vm=n.new('ShaderNodeVectorMath'); vm.operation='SCALE'; l.new(rp.outputs[0],vm.inputs[0]); l.new(mm.outputs[0],vm.inputs['Scale']); l.new(vm.outputs[0],p.inputs['Base Color'])
+rr=n.new('ShaderNodeMath'); rr.operation='MULTIPLY'; rr.inputs[1].default_value=.17; l.new(mm.outputs[0],rr.inputs[0]); l.new(rr.outputs[0],p.inputs['Roughness']); tg=n.new('ShaderNodeTangent'); tg.direction_type='RADIAL'; tg.axis='Z'; l.new(tg.outputs[0],p.inputs['Tangent'])
 def circ(r,n=128): return [(r*math.cos(i*math.tau/n),r*math.sin(i*math.tau/n)) for i in range(n)]
 PY=6.0; top=-.62; box(-.62,.62,PY-.42,PY+.42,Z0,top,'ped',.02); box(-.60,.60,PY-.425,PY-.42,top-.05,top-.042,'strip')
 spin=bpy.data.objects.new('spin',None); C.objects.link(spin); dc=plate('disc',[circ(.50),circ(.062)],.004,.002,disc,(0,0,0)); dc.rotation_euler=(0,0,0); dc.parent=spin
 hub=plate('hub',[circ(.17),circ(.063)],.0055,.001,M['inner'],(0,0,0)); hub.rotation_euler=(0,0,0); hub.parent=spin
+for r0,r1,m_ in((.492,.496,M['steel']),(.176,.182,M['steel']),(.148,.160,M['logo'])): q_=plate('band',[circ(r1),circ(r0)],.0062 if r1<.17 else .0048,.0004,m_,(0,0,0)); q_.rotation_euler=(0,0,0); q_.parent=spin
+for i in range(40):
+    if i%10<7: a=i*math.tau/40; o=obj(bmesh_('tick',(.004 if i%3 else .009,.012,.0136),SP[0],0),(.125*math.cos(a),.125*math.sin(a),0),(0,0,a+math.pi/2)); o.parent=spin
 for x,a in((-.29,.10),(.29,-.10)): o=obj(bmesh_('half',(.52,.66,.03),SP[0],.008),(x,PY-.02,top+.045),(0,a,0)); o=obj(bmesh_('in',(.47,.61,.01),M['inner'],.002),(x,PY-.02,top+.062),(0,a,0))
 def area(loc,rot,sx_,sy_,e,col):
     q=bpy.data.lights.new('a','AREA'); q.shape='RECTANGLE'; q.size=sx_; q.size_y=sy_; q.energy=e; q.color=col; o=bpy.data.objects.new('a',q); o.location=loc; o.rotation_euler=rot; C.objects.link(o); o.visible_camera=False; return q
@@ -111,11 +135,13 @@ CAM=[(0,(1.7,D0,.9)),(.22,(.7,-4.0,.55)),(.40,(.03,-.55,.35)),(.50,(0,.75,.34)),
 TGT=[(0,(0,0,0)),(.22,(0,.2,.2)),(.40,(0,2,.34)),(.50,(0,4,.32)),(.72,(.05,PY,.14)),(1,(0,PY,-.02 if not tall else -.12))]
 def setf(i):
     t=i/(N-1); p=path(CAM,t); q=path(TGT,t); co.location=p; co.rotation_euler=(q-p).to_track_quat('-Z','Y').to_euler(); cam.lens=(30-6*ss(.2,.5,t)+7*ss(.55,1,t))*(1.3 if tall else 1)
-    cam.dof.focus_distance=max(.3,((Vector((0,.2,0)) if t<.38 else Vector((0,PY,.15)))-p).length); cam.dof.aperture_fstop=5.6 if t<.5 else 2.2
+    cam.dof.focus_distance=max(.3,((Vector((0,.2,0)) if t<.38 else Vector((0,PY,.15)))-p).length); cam.dof.aperture_fstop=11
     a=1-ss(.18,.37,t); mx.inputs[0].default_value=a; vo.hide_render=a<=0; S.view_settings.exposure=.25*ss(.35,.6,t)
     spin.location=(0,PY-.05,.18+.03*math.sin(t*9)); spin.rotation_euler=(math.radians(72),math.radians(10-24*t),0); spin.rotation_euler.rotate_axis('Z',t*5); wheel.rotation_euler=(0,2.6*ss(.55,1,t),0)
-S.render.engine='CYCLES'; c=S.cycles; c.samples=SPP; c.use_adaptive_sampling=True; c.adaptive_threshold=.03; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.max_bounces=5; c.diffuse_bounces=3; c.glossy_bounces=3; c.sample_clamp_indirect=3; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True
-S.render.use_persistent_data=True; S.render.resolution_x=W; S.render.resolution_y=H; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.render.image_settings.file_format='PNG'
+S.render.engine='CYCLES'; c=S.cycles; c.samples=SPP; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.use_denoising=True; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'; c.denoiser='OPENIMAGEDENOISE'; c.max_bounces=5; c.diffuse_bounces=3; c.glossy_bounces=3; c.sample_clamp_indirect=3; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True
+S.render.use_persistent_data=True
+if os.environ.get('CROP'): x0,x1,y0,y1=map(float,os.environ['CROP'].split(',')); S.render.use_border=S.render.use_crop_to_border=True; S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=x0,x1,y0,y1
+S.render.resolution_x=W; S.render.resolution_y=H; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.render.image_settings.file_format='PNG'
 print('objects',len(bpy.data.objects),flush=True)
 for i in (range(N) if FR==['all'] else map(int,FR)):
     setf(i); S.render.filepath=f'{OUT}/{i:04d}.png'; t0=time.time(); bpy.ops.render.render(write_still=True); print('FRAME',i,round(time.time()-t0,1),flush=True)
