@@ -77,4 +77,17 @@ export const shots: readonly ShotContent[] = [
     stills: ["0062", "0119"],
     screens: 5,
   },
+  {
+    // A clock comes apart, one booking passes through its layers, and it closes and rings.
+    id: "booking",
+    statement:
+      "One request goes in. It gets checked, set to everyone's own timezone and saved. Then three alerts go out, so nobody has to chase.",
+    project: "ai-appointment-assistant",
+    title: "AI Appointment Assistant",
+    note: "A working build, being reworked. The clock is a 3D scene made for this site.",
+    clip: "/opening/booking",
+    version: "v1",
+    stills: ["0062", "0119"],
+    screens: 6,
+  },
 ];

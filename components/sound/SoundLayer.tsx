@@ -55,7 +55,7 @@ export function SoundLayer() {
       }
       setScene(seen.size > 0);
     }, { rootMargin: "-2px" }); // a scene that only touches the edge of the screen is over
-    if (path === "/") document.querySelectorAll("#top.op-dive, #night, #playvault, [data-galaxy]").forEach((e) => io.observe(e));
+    if (path === "/") document.querySelectorAll("#top.op-dive, .shot, [data-galaxy]").forEach((e) => io.observe(e));
     return () => {
       io.disconnect();
       setScene(false);
