@@ -41,7 +41,7 @@ const home = join(
   hello.promise,
   hello.text,
   "## About",
-  ...about.chapters.map((c) => `### ${c.title}\n\n${c.text.join("\n\n")}`),
+  ...about.entries.map((c) => `### ${c.word} (${c.kind})\n\n${c.senses.map((x, i) => `${i + 1}. ${x}`).join("\n")}`),
   "## Selected work",
   "These are my own products and systems, designed and built by me. They are not client projects.",
   ...ordered.map((p) => `### ${link(p.title, `/work/${p.slug}`)}\n\nProblem: ${p.bottleneck}\n\nResult: ${p.outcome}\n\nBuilt with: ${p.stack.join(", ")}`),

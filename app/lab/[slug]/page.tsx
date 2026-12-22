@@ -40,7 +40,8 @@ export default async function LabCase({ params }: Params) {
         {c.figma && <a className="text-link tap" href={c.figma} target="_blank" rel="noopener noreferrer">See the Figma file</a>}
       </PageHead>
       <div className={`my-14 md:my-24${c.reel && c.reel.height > c.reel.width ? " mx-auto max-w-sm" : ""}`}>
-        {c.reel ? <ConceptReel {...c.reel} /> : lab.hero ? <Fig img={lab.hero} priority /> : null}
+        {c.film && <div className="mb-10 md:mb-16"><ConceptReel {...c.film} loop={false} /></div>}
+        {c.reel ? <ConceptReel {...c.reel} /> : lab.hero ? <Fig img={lab.hero} priority={!c.film} /> : null}
       </div>
       {lab.blocks.map((b, i) => (
         <Row key={b.heading} id={`s${i}`} title={b.heading}>

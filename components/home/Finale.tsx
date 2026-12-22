@@ -3,11 +3,10 @@ import { gmailCompose, site } from "@/content/site";
 import { BriefForm } from "@/components/contact/BriefForm";
 import { CopyEmail } from "@/components/contact/CopyEmail";
 import { SectionHead } from "./Rise";
-import { Replay } from "./Replay";
 
 export function Finale() {
   return (
-    <section id="contact" aria-labelledby="contact-title" className="sec on-light sec-contact" data-tone="flare">
+    <section id="contact" aria-labelledby="contact-title" className="sec on-dark sec-contact" data-galaxy="">
       <SectionHead id="contact-title" name={contact.name} headline={contact.headline} />
       <BriefForm />
       <div className="reach">
@@ -26,7 +25,6 @@ export function Finale() {
           </p>
         </div>
       </div>
-      <Replay />
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { useEffect } from "react";
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 /**
- * Everything scroll-linked on the home page below the opening shot: the backdrop that goes white, night, galaxy, white;
+ * Everything scroll-linked on the home page below the opening shot: the black sheet that opens onto the galaxy;
  * the stacked case cards; and smooth wheel scrolling. Transforms and opacity only, one read pass then one write pass.
  */
 export function HomeMotion() {
@@ -29,40 +29,24 @@ export function HomeMotion() {
     if (still) return () => { dead = true; removeEventListener("mcs:top", top); };
 
     const q = (s: string) => home.querySelector<HTMLElement>(s)!;
-    const white = q(".hb-white"), night = q(".hb-night"), flare = q(".hb-flare"), back = q(".home-back");
-    const offers = q('[data-tone="black"]'), galaxy = q('[data-tone="galaxy"]'), end = q('[data-tone="flare"]');
+    const back = q(".home-back"), galaxy = q("[data-galaxy]");
     const list = q(".stack");
     const cards = Array.from(list.children) as HTMLElement[];
     const inner = cards.map((c) => c.firstElementChild as HTMLElement);
     const fine = matchMedia("(min-width: 60rem) and (pointer: fine)").matches;
     const media = cards.map((c) => c.querySelector<HTMLElement>(".m"));
     const set = cards.map(() => ({ tr: "", q: "" })); // last values written, so an unchanged card costs nothing
-    let raf = 0, was = "";
+    let raf = 0, was = -1;
 
     const paint = () => {
       raf = 0;
-      const v = innerHeight, w = innerWidth;
+      const v = innerHeight;
       const box = home.getBoundingClientRect();
       if (box.top > v || box.bottom < 0) return;
-      const o = offers.getBoundingClientRect().top, g = galaxy.getBoundingClientRect().top, e = end.getBoundingClientRect().top;
       const tops = cards.map((c) => c.getBoundingClientRect());
 
-      // Night climbs over the page like a horizon: a circle whose top edge tracks the section's top.
-      const size = Math.max(w * 2.6, v * 2.2), dip = size / 2 - Math.sqrt((size / 2) ** 2 - (w / 2) ** 2);
-      const covered = o < -dip - 4;
-      night.style.transform = `translate3d(-50%, ${covered ? -dip - 60 : o}px, 0) scale(${size / 1000})`;
-      night.style.opacity = String(1 - clamp((v * 0.95 - g) / (v * 0.75)));
-      night.style.visibility = o > v || g < v * 0.2 ? "hidden" : "visible";
-      // White light opens from the galaxy's core for the last section.
-      const f = clamp((v * 1.05 - e) / (v * 0.85)), ff = f * f * (3 - 2 * f);
-      flare.style.transform = `translate(-50%, -50%) scale(${(ff * Math.hypot(w, v) * 1.75) / 1000})`;
-      flare.style.visibility = f > 0 ? "visible" : "hidden";
-      const state = f === 1 ? "end" : covered ? (g < v * 0.95 ? "open" : "night") : "white";
-      if (state !== was) {
-        white.style.visibility = state === "white" ? "visible" : "hidden";
-        back.style.background = state === "end" ? "#fff" : state === "night" ? "#000" : "none";
-        was = state;
-      }
+      const dark = 1 - clamp((v * 0.95 - galaxy.getBoundingClientRect().top) / (v * 0.75));
+      if (dark !== was) { was = dark; back.style.opacity = (0.38 + 0.62 * dark).toFixed(3); } // the galaxy stays dimmer than the words
 
       for (let i = 0; i < cards.length; i++) {
         const r = tops[i], n = tops[i + 1];

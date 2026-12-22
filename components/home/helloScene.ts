@@ -1,9 +1,9 @@
 /**
- * The introduction in WebGL. White light turns out to be the face of a giant letter; the camera pulls back to the sentence;
+ * The introduction in WebGL. A lamp comes on over the face of a giant letter; the camera pulls back to the sentence;
  * the repeated word closes into one; the letters break into stars; the stars settle into Chester's portrait.
  * Letters: blender/type/build.py. Portrait and depth: scripts/cut-photos.py.
  */
-import { LETTER_F, LETTER_V, NOISE, loadLetters, program } from "./letters";
+import { LETTER_F, LETTER_V, NOISE, facePoint, loadLetters, program } from "./letters";
 
 type Letter = { key: string; x: number; y: number; line: number; i: number; echo: boolean };
 
@@ -104,16 +104,8 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
   const rnd = Math.random, data = new Float32Array(count * 10), free = count * 0.07;
   const lum = (k: number) => (px[k] * 0.3 + px[k + 1] * 0.59 + px[k + 2] * 0.11) / 255;
   for (let i = 0, o = 0; i < count; i++, o += 10) {
-    const L = say.all[(rnd() * say.all.length) | 0], [, first, n] = head.g[L.key];
-    let t = 0, V = [0, 0, 0];
-    for (let k = 0; k < 6; k++) { // prefer larger triangles on the front
-      const f = first + ((rnd() * n) / 3 | 0) * 3, [a, b, c] = [index[f] * 6, index[f + 1] * 6, index[f + 2] * 6];
-      const area = Math.abs((verts[b] - verts[a]) * (verts[c + 1] - verts[a + 1]) - (verts[c] - verts[a]) * (verts[b + 1] - verts[a + 1])) * (verts[a + 2] > 0 ? 1 : 0.3);
-      if (area >= t) { t = area; V = [a, b, c]; }
-    }
-    let r = rnd(), s = rnd(); if (r + s > 1) { r = 1 - r; s = 1 - s; }
-    const at = (j: number) => (verts[V[0] + j] * (1 - r - s) + verts[V[1] + j] * r + verts[V[2] + j] * s) / head.q;
-    data[o] = L.x + at(0); data[o + 1] = L.y + at(1); data[o + 2] = at(2);
+    const L = say.all[(rnd() * say.all.length) | 0], f = facePoint({ head, verts, index }, L.key);
+    data[o] = L.x + f[0]; data[o + 1] = L.y + f[1]; data[o + 2] = f[2];
     if (i < free) {
       data.set([(rnd() - 0.5) * 16, (rnd() - 0.5) * 10, -1 - rnd() * 7, rnd(), 0.012 + rnd() ** 3 * 0.03, 0.2 + rnd() * 0.7, 1], o + 3);
     } else {
@@ -225,9 +217,9 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
     g.disable(g.BLEND); g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE);
     g.useProgram(letterP.p); g.uniformMatrix4fv(letterP.u.uVP, false, vp); g.uniform1f(letterP.u.uQ, head.q);
     g.uniform3fv(letterP.u.uEye, eye); g.uniform3fv(letterP.u.uLamp, lamp); g.uniform1f(letterP.u.uScale, fit * 0.3);
-    g.uniform1f(letterP.u.uWhite, 1 - ease(seg(p, 0.015, 0.1))); g.bindVertexArray(letterV);
+    g.uniform1f(letterP.u.uWhite, 0); const lit = ease(seg(p, 0, 0.11)); g.bindVertexArray(letterV);
     if (gone < 1) {
-      g.uniform1f(letterP.u.uGone, gone); g.uniform1f(letterP.u.uFog, 1);
+      g.uniform1f(letterP.u.uGone, gone); g.uniform1f(letterP.u.uFog, lit);
       letters(say.all, (l) => [l.x, l.y, 0, 1, 0, 0, 0]);
       // The same word over and over, then once.
       if (far > 0.002) for (let k = 1; k <= 9; k++) {
@@ -248,11 +240,11 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
       });
     }
 
-    if (!el.canvas.classList.contains("on")) el.canvas.classList.add("on"); // until now the stage shows its own white
+    if (!el.canvas.classList.contains("on")) el.canvas.classList.add("on"); // until now the stage is plain black
     const a = ease(seg(p, 0.36, 0.42)) * (1 - ease(seg(p, 0.5, 0.54)));
     style(el.say, a, (1 - ease(seg(p, 0.36, 0.42))) * 40 - ease(seg(p, 0.5, 0.54)) * 40);
     const b = ease(seg(p, 0.77, 0.84)); style(el.panel, b, (1 - b) * 36);
-    const f = seg(p, 0.94, 0.995); el.flash.style.transform = `translate(-50%, -50%) scale(${(ease(f) * Math.hypot(innerWidth, innerHeight) * 2.8 / 1000).toFixed(3)})`; el.flash.style.visibility = f > 0 ? "visible" : "hidden";
+    el.flash.style.opacity = ease(seg(p, 0.945, 0.995)).toFixed(3);
   };
   const wake = () => { if (near && !raf && !document.hidden) raf = requestAnimationFrame(frame); };
   const io = new IntersectionObserver(([e]) => { near = e.isIntersecting; wake(); });

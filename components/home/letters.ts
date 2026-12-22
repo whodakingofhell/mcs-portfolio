@@ -1,5 +1,5 @@
 /** The 3D letters used by the introduction and the section headings. Meshes come from blender/type/build.py. */
-const TYPE = "/hello/type-v3.bin";
+const TYPE = "/hello/type-v5.bin";
 /** g: first vertex, first index, index count and width in em of each character. asc: height of the line box above the baseline. */
 export type Head = { q: number; asc: number; mid: number; n: number; g: Record<string, [vertex: number, index: number, count: number, advance: number]> };
 export type Letters = { head: Head; verts: Int16Array<ArrayBuffer>; index: Uint16Array<ArrayBuffer> };
@@ -14,6 +14,20 @@ export function loadLetters() {
     const from = 4 + len, mid = from + head.n * 12;
     return { head, verts: new Int16Array(raw.slice(from, mid)), index: new Uint16Array(raw.slice(mid)) };
   })().catch((e) => { file = undefined; throw e; }));
+}
+
+/** A random point on a letter, mostly on its front, in em. */
+export function facePoint({ head, verts, index }: Letters, key: string) {
+  const [, first, n] = head.g[key], rnd = Math.random;
+  let best = -1, V = [0, 0, 0];
+  for (let k = 0; k < 6; k++) { // prefer larger triangles
+    const f = first + (((rnd() * n) / 3) | 0) * 3, [a, b, c] = [index[f] * 6, index[f + 1] * 6, index[f + 2] * 6];
+    const area = Math.abs((verts[b] - verts[a]) * (verts[c + 1] - verts[a + 1]) - (verts[c] - verts[a]) * (verts[b + 1] - verts[a + 1])) * (verts[a + 2] > 0 ? 1 : 0.3);
+    if (area > best) { best = area; V = [a, b, c]; }
+  }
+  let r = rnd(), s = rnd();
+  if (r + s > 1) { r = 1 - r; s = 1 - s; }
+  return [0, 1, 2].map((j) => (verts[V[0] + j] * (1 - r - s) + verts[V[1] + j] * r + verts[V[2] + j] * s) / head.q);
 }
 
 export function program(g: WebGL2RenderingContext, v: string, f: string) {

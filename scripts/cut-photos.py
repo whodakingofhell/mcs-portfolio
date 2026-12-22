@@ -7,7 +7,7 @@ import sys, numpy as np, cv2
 from PIL import Image
 
 src, out = sys.argv[1], 'public/hello/'
-for name, sizes in {'cover': (1440, 800), 'graduation': (1440, 800), 'standing': (1080, 640), 'beanie': (540,)}.items():
+for name, sizes in {'cover': (1440, 800), 'standing': (1080, 640), 'beanie': (540,)}.items():
     rgb = np.asarray(Image.open(f'{src}/{name}.png').convert('RGB')).astype(np.float32)
     m = np.asarray(Image.open(f'{src}/{name}-m.png')).astype(np.float32) / 255
     m = np.clip((m - .06) / .88, 0, 1)

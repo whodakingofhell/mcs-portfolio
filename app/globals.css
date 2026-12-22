@@ -47,8 +47,9 @@
   color-scheme: light;
 }
 
-/* Dark tokens: the theme switch on inner pages, and any black band. */
+/* Dark tokens: the home page always, the theme switch on inner pages, and any black band. */
 :root[data-theme="dark"],
+:root:has(.home),
 .on-dark {
   --color-bg: #000000;
   --color-surface: #11171a;
@@ -58,9 +59,8 @@
   --color-accent: #ffffff;
   color-scheme: dark;
 }
-/* Light band inside a dark page. The home page sets its own light in both themes. */
-.on-light,
-:root[data-theme="dark"]:has(.home) {
+/* Light band inside a dark page. */
+.on-light {
   --color-bg: #ffffff;
   --color-surface: #eef1f1;
   --color-ink: #000000;

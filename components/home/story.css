@@ -1,33 +1,43 @@
-/* Chester's story: a word, a photo in front of it, a few lines. Reads top to bottom without motion. */
+/* Glossary entries: a word, a photo in front of it, what it means. Reads top to bottom without motion. */
 .story { position: relative; background: #000; color: #fff; }
 .motion .home .story { background: none; }
 .chapter { position: relative; }
-.chapter-in { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 100svh; overflow: clip; background: radial-gradient(70% 62% at 50% 42%, #1b2229, #0000); }
+.chapter-in { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 100svh; overflow: clip; background: radial-gradient(70% 44% at 50% 45%, #1b2229, #1b222966 55%, #0000); }
 .chapter-word { grid-area: 1 / 1; justify-self: center; align-self: start; margin-top: 12svh; font-size: min(25vw, 42svh); font-weight: 500; font-stretch: 84%; line-height: 1; letter-spacing: -0.04em; }
 .chapter-photo { grid-area: 1 / 1; justify-self: center; align-self: end; position: relative; width: auto; max-width: none; height: 88svh; mask-image: linear-gradient(to top, #0000, #000 16%); }
 .chapter-copy { grid-area: 1 / 1; align-self: end; justify-self: start; position: relative; display: grid; justify-items: start; gap: 1rem; width: min(30vw, 27rem); margin: 0 0 clamp(2rem, 8svh, 5rem) var(--gutter); }
 .chapter-title { font-size: clamp(1.75rem, 1.1rem + 2vw, 3.25rem); line-height: 1; }
-.chapter-copy p { font-size: 1.125rem; line-height: 1.45; }
+.chapter-title span { margin-left: 0.3em; font-size: 0.45em; font-style: italic; font-stretch: 100%; letter-spacing: 0; color: #a7b0b4; }
+.chapter-copy ol { display: grid; gap: 0.75rem; padding-left: 1.4em; list-style: decimal; font-size: 1.125rem; line-height: 1.45; }
+.chapter-copy ol:has(> :only-child) { padding-left: 0; list-style: none; }
+.chapter-copy li::marker { color: #a7b0b4; }
+/* "Repeat" has no photo: the word stands there four times. */
+.chapter-echo { margin-top: calc(12svh + var(--e) * min(12.5vw, 21svh)); }
+.echo-1 { --e: 1; opacity: 0.42; } .echo-2 { --e: 2; opacity: 0.2; } .echo-3 { --e: 3; opacity: 0.09; }
+.chapter-repeat .chapter-word { justify-self: end; margin-right: var(--gutter); }
+.chapter-repeat .chapter-in::after { content: ""; position: absolute; inset: auto 0 0; height: 45svh; background: linear-gradient(#0000, #000 88%); pointer-events: none; }
+.chapter-repeat .chapter-copy { z-index: 1; }
 .chapter-copy .btn-primary { margin-top: 0.5rem; }
-.chapter-card { grid-area: 1 / 1; align-self: end; justify-self: end; position: relative; width: min(21vw, 19rem); height: auto; margin: 0 var(--gutter) clamp(2rem, 9svh, 6rem) 0; }
-.chapter-standing .chapter-photo { height: 96svh; filter: grayscale(1) contrast(1.05); }
-.chapter-beanie .chapter-photo { height: min(98svh, 60rem); mask-image: linear-gradient(to top, #0000 4%, #000 34%), linear-gradient(90deg, #0000, #000 14%, #000 86%, #0000), linear-gradient(#000, #000); mask-size: 100% 100%, 100% 50%, 100% 50%; mask-position: 0 0, 0 100%, 0 0; mask-repeat: no-repeat; mask-composite: intersect, add; }
-.chapter-beanie .chapter-copy { justify-self: end; margin-inline: 0 var(--gutter); }
+.chapter-chester .chapter-photo { height: 96svh; filter: grayscale(1) contrast(1.05); }
+.chapter-maker .chapter-photo { height: min(98svh, 60rem); mask-image: linear-gradient(to top, #0000 4%, #000 34%), linear-gradient(90deg, #0000, #000 14%, #000 86%, #0000), linear-gradient(#000, #000); mask-size: 100% 100%, 100% 50%, 100% 50%; mask-position: 0 0, 0 100%, 0 0; mask-repeat: no-repeat; mask-composite: intersect, add; }
+.chapter-maker .chapter-copy { justify-self: end; margin-inline: 0 var(--gutter); }
 
 @media (max-width: 59.99rem) and (max-aspect-ratio: 1) {
-  .chapter-word { margin-top: 13svh; font-size: 29vw; }
-  .chapter-photo, .chapter-standing .chapter-photo { height: 74svh; margin-bottom: 14svh; }
-  .chapter-beanie .chapter-photo { height: 62svh; margin-bottom: 27svh; }
+  .chapter-word { margin-top: 13svh; font-size: 27vw; }
+  .chapter-repeat .chapter-word { justify-self: center; margin-right: 0; }
+  .chapter-echo { margin-top: calc(13svh + var(--e) * 14vw); }
+  .chapter-photo, .chapter-chester .chapter-photo { height: 74svh; margin-bottom: 14svh; }
+  .chapter-maker .chapter-photo { height: 62svh; margin-bottom: 27svh; }
   .chapter-in::after { content: ""; grid-area: 1 / 1; align-self: end; position: relative; height: 62svh; background: linear-gradient(#0000, #000 58%); pointer-events: none; }
-  .chapter-copy, .chapter-beanie .chapter-copy { z-index: 1; justify-self: start; width: auto; max-width: 34rem; margin: 0 var(--gutter) 2.5rem; gap: 0.75rem; }
-  .chapter-copy p { font-size: 1.0625rem; }
-  .chapter-card { align-self: start; width: 30vw; margin: 31svh 1rem 0 0; z-index: 1; }
+  .chapter-copy, .chapter-maker .chapter-copy { z-index: 1; justify-self: start; width: auto; max-width: 34rem; margin: 0 var(--gutter) 2.5rem; gap: 0.75rem; }
+  .chapter-copy ol { font-size: 1.0625rem; }
 }
 @media (max-height: 30rem) and (min-aspect-ratio: 1) {
   .chapter-word { margin-top: 4svh; }
+  .chapter-echo { margin-top: calc(4svh + var(--e) * 21svh); }
   .chapter-copy { width: 34vw; gap: 0.5rem; margin-bottom: 1rem; }
   .chapter-title { font-size: 1.375rem; }
-  .chapter-copy p { font-size: 0.875rem; line-height: 1.35; }
+  .chapter-copy ol { font-size: 0.875rem; line-height: 1.35; }
 }
 
 /* With motion each chapter holds the screen while its word swings round and its photo comes forward. */
@@ -36,8 +46,6 @@
   .motion .chapter-in { position: sticky; top: 0; height: 100svh; }
   .motion .chapter-photo { animation: photo-in linear both; animation-timeline: --chapter; transform-origin: 50% 100%; }
   .motion .chapter-copy { animation: copy-in linear both; animation-timeline: --chapter; }
-  .motion .chapter-card { animation: card-in linear both; animation-timeline: --chapter; }
   @keyframes photo-in { entry 20% { transform: translate3d(0, 34svh, 0) scale(0.9); } contain 12% { transform: translate3d(0, 5svh, 0) scale(1); } contain 100% { transform: translate3d(0, 0, 0) scale(1.05); } }
   @keyframes copy-in { entry 90% { opacity: 0; transform: translate3d(0, 3rem, 0); } contain 20%, contain 100% { opacity: 1; transform: none; } }
-  @keyframes card-in { contain 15% { opacity: 0; transform: perspective(900px) translate3d(0, 6rem, 0) rotateY(-70deg) rotateZ(8deg); } contain 45% { opacity: 1; transform: perspective(900px) rotateY(-14deg) rotateZ(4deg); } contain 100% { transform: perspective(900px) translate3d(0, -2rem, 0) rotateY(10deg) rotateZ(2deg); } }
 }

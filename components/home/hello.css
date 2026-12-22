@@ -14,21 +14,21 @@
 @media (hover: hover) { .hello-panel a:hover strong { transform: translateX(0.4em); } }
 @media (min-width: 60rem) { .hello:not([data-live]) .hello-stage { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; } }
 
-/* The scene: one pinned frame. It starts and ends white, so it meets the clouds before it and the shot after it. */
-.hello[data-live] { height: 720svh; background: #fff; }
+/* The scene: one pinned frame. It starts and ends black, like the scenes before and after it. */
+.hello[data-live] { height: 720svh; }
 [data-live] > .hello-stage { position: sticky; top: 0; display: block; height: 100svh; padding: 0; overflow: hidden; }
 [data-live] .hello-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 [data-live] .hello-canvas.on { visibility: visible; }
-[data-live] .hello-flash { display: block; position: absolute; left: 70%; top: 34%; width: 1000px; height: 1000px; border-radius: 50%; background: radial-gradient(closest-side, #fff 62%, #ffffffb3 78%, #fff0); visibility: hidden; pointer-events: none; }
+[data-live] .hello-flash { display: block; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 [data-live] :is(.hello-promise, .hello-photo, .hello-panel h2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [data-live] .hello-say { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(1.5rem, 6svh, 4rem); max-width: 31em; opacity: 0; will-change: opacity, transform; }
 [data-live] .hello-panel { position: absolute; left: 3.5vw; bottom: clamp(1.25rem, 5svh, 3.5rem); width: min(40vw, 36rem); opacity: 0; pointer-events: none; will-change: opacity, transform; }
+[data-live] .hello-panel::before { content: ""; position: absolute; z-index: -1; inset: 0 -1rem; background: linear-gradient(90deg, #000b 55%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); }
 [data-live] .hello-panel.on { pointer-events: auto; }
 @media (max-aspect-ratio: 95/100) {
   [data-live] .hello-panel { left: var(--gutter); right: var(--gutter); width: auto; gap: 0.75rem; bottom: 1rem; }
   [data-live] .hello-panel li a { min-height: 44px; align-content: center; padding-block: 0.3rem; }
   [data-live] .hello-panel li span { display: none; }
-  [data-live] .hello-flash { left: 50%; top: 24%; }
 }
 @media (max-height: 40rem) { [data-live] .hello-panel li span { display: none; } [data-live] .hello-panel { gap: 0.6rem; } }
 @media (max-height: 30rem) and (min-aspect-ratio: 1) {
