@@ -2,7 +2,7 @@
 const COMMON = `#version 300 es
 precision highp float;
 uniform mat4 uView, uProj;
-uniform float uTime, uGain, uStars, uPx;
+uniform float uTime, uGain, uStars, uPx, uWell;
 uniform vec2 uLamp;              // orbiting glow, in the disc plane
 const float TAU = 6.2831853;
 
@@ -23,7 +23,10 @@ float arms(float r, float a){
   float four = pow(.5 + .5*cos(ph*4. + 1.1), 7.);
   return two*1.25 + four*.4;
 }
-vec3 place(float r, float a, float y){ float w = r + .015; return vec3(cos(a)*w, y, sin(a)*w); }
+// The fall: the middle of the disc sinks into a well, steeper towards the centre.
+float well(float r){ return uWell*.52/(r + .20)*exp(-r*.5); }
+float wall(float r){ return 1. + uWell*2.4*exp(-r*1.7); }           // matter crowds and brightens on its way down
+vec3 place(float r, float a, float y){ float w = r + .015 + .13*uWell*exp(-r*2.); return vec3(cos(a)*w, y*(1. - .8*uWell) - well(r), sin(a)*w); }
 float lamp(vec3 p){ vec2 d = p.xz - uLamp; return exp(-dot(d,d)*2.6); }
 `;
 export const DUST_V = COMMON + `
@@ -46,8 +49,8 @@ void main(){
     p = place(r, a, g*abs(g)*thick);
     float arm = arms(r, a + (h - .5)*.5);
     b = .07 + arm*.72 + exp(-r*2.2)*.75 + lamp(p)*.5;
-    b *= .35 + .65*h; b *= q.y*smoothstep(7., 3.2, r);
-    s = 1.3 + 4.2*h*h*h*h + arm*.8;
+    b *= .35 + .65*h; b *= q.y*smoothstep(7., 3.2, r)*wall(r);
+    s = (1.3 + 4.2*h*h*h*h + arm*.8)*(1. - .42*uWell);
   }
   vec4 v = uView*vec4(p, 1.);
   gl_Position = uProj*v;
@@ -91,7 +94,7 @@ void main(){
   float b = .09 + arms(r, a)*.42 + lamp(p)*.3 + exp(-r*2.2)*.34;
   vec4 v = uView*vec4(p, 1.);
   gl_Position = uProj*v;
-  vA = b*q.y*uGain*pow(1. - k, 1.4)*smoothstep(0., .06, k + .02)*smoothstep(7., 3.4, r)*smoothstep(.04, .4, -v.z);
+  vA = b*q.y*wall(r)*(1. + uWell*1.5*exp(-r*.8))*uGain*pow(1. - k, 1.4)*smoothstep(0., .06, k + .02)*smoothstep(7., 3.4, r)*smoothstep(.04, .4, -v.z);
 }`;
 export const STREAK_F = `#version 300 es
 precision highp float;

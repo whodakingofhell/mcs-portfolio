@@ -208,7 +208,7 @@ export function mountGalaxy(els: Els): () => void {
     const w = cv.width, h = cv.height, asp = w / h, tall = asp < 0.8, swirl = !behind && s >= CORE;
     const free = behind ? 0 : hold, d = Math.min(1, s / CORE), q = clamp((s - CORE) / (SWIRL - CORE));
     const fall = ss(0, 0.95, d), loose = 1 - fall, D = tall ? 4.9 : 3.7;
-    let pitch, yw, roll = 0, dist, fov = 0.42, sx = 0, sy = 0;
+    let pitch, yw, roll = 0, dist, fov = 0.42, sx = 0, sy = 0, well = 0, sink = 0;
     if (behind) {
       pitch = 0.92;
       yw = (scrollY / H) * 0.25;
@@ -220,10 +220,13 @@ export function mountGalaxy(els: Els): () => void {
       dist = mix(5.2, -0.5, Math.pow(q, 1.5));
       fov = 0.5;
     } else {
-      pitch = clamp(mix(0.36, 0.6, fall) + (tilt + py * mix(0.05, 0.16, free)) * loose + free * 0.12, 0.06, 1.5708);
+      // The disc opens into a well. The camera leans over its edge, then drops down the middle to the light.
+      well = ss(0.08, 0.72, d);
+      sink = 2 * ss(0.3, 1, d);
+      pitch = clamp(mix(0.36, 0.62, fall) + 0.72 * ss(0.62, 1, d) + (tilt + py * mix(0.05, 0.16, free)) * loose + free * 0.12, 0.06, 1.5708);
       yw = -0.5 + (yaw + px * mix(0.13, 0.28, free) + Math.sin(t * 0.55) * 0.045 * (1 - free)) * loose + d * 0.7;
       roll = mix(-0.1, 0, fall) * (1 - free);
-      dist = D * (1 - 0.93 * Math.pow(d, 1.7)) + free * 1.3 * loose;
+      dist = D * (1 - 0.8 * Math.pow(d, 1.9)) + free * 1.3 * loose;
       fov = 0.42 + 0.2 * ss(0.3, 1, d);
       sy = 0.04 * (1 - fall) * (1 - free);
     }
@@ -236,8 +239,12 @@ export function mountGalaxy(els: Els): () => void {
       V[i * 4 + 1] = sr * R[0][i] + cr * R[1][i];
       V[i * 4 + 2] = R[2][i];
     }
+    for (let i = 0; i < 3; i++) V[12 + i] += V[4 + i] * sink;
     V[15] = 1;
     const Pm = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, -sx, -sy, (fr + n) / (n - fr), -1, 0, 0, (2 * fr * n) / (n - fr), 0]);
+    // Where the light at the bottom of the well lands on screen.
+    const deep = -2.25 * well, dz = Math.max(0.2, -(V[6] * deep + V[14]));
+    const cx = ((V[4] * deep + V[12]) * f) / asp / dz + sx, cyy = ((V[5] * deep + V[13]) * f) / dz + sy;
     let earth: Globe | null = null;
     if (!behind && s > 0.46) {
       const rad = Math.PI / 180, come = ss(0.46, 0.74, s), land = ss(0.72, 0.9, s);
@@ -260,14 +267,15 @@ export function mountGalaxy(els: Els): () => void {
     }
     return {
       w, h, V, Pm, f, earth,
-      core: [(sx * 0.5 + 0.5) * w, (sy * 0.5 + 0.5) * h],
+      well,
+      core: [(cx * 0.5 + 0.5) * w, (cyy * 0.5 + 0.5) * h],
       squash: swirl ? 1 : mix(0.62, 0.8, fall),
-      glow: behind ? 0.6 : swirl ? 0.45 * (1 - ss(0.4, 0.7, q)) : 0.8 + 0.2 * fall,
-      size: behind ? 1 : swirl ? 0.8 : 1 + 6 * Math.pow(clamp((d - 0.35) / 0.65), 2.5),
+      glow: behind ? 0.6 : swirl ? 0.45 * (1 - ss(0.4, 0.7, q)) : 0.8 * (1 - 0.8 * ss(0.05, 0.3, d)) + 0.95 * ss(0.5, 0.95, d),
+      size: behind ? 1 : swirl ? 0.8 : 1 + 6 * Math.pow(clamp((d - 0.6) / 0.4), 2.5),
       warp: behind ? 0 : ss(0.72, 0.95, q) * (1 - ss(0.58, 0.68, s)) * 0.7,
       gain: behind ? 0.8 : swirl ? 0.95 * ss(0.05, 0.3, q) * (1 - ss(0.9, 1, q)) : 1,
       dusk: behind ? 0.6 : swirl ? 0.55 * ss(0.1, 0.35, q) * (1 - ss(0.7, 1, q)) : 1 - 0.5 * fall,
-      flash: behind ? 0 : ss(CORE * 0.8, CORE * 0.985, s) * (1 - ss(CORE * 1.02, CORE * 1.32, s)),
+      flash: behind ? 0 : ss(CORE * 0.87, CORE * 0.99, s) * (1 - ss(CORE * 1.02, CORE * 1.32, s)),
     };
   }
   type Shot = ReturnType<typeof shot>;
@@ -283,6 +291,7 @@ export function mountGalaxy(els: Els): () => void {
       g.uniformMatrix4fv(u.uProj, false, c.Pm);
       g.uniform1f(u.uStars, fade);
       g.uniform1f(u.uTime, t);
+      g.uniform1f(u.uWell, c.well);
       g.uniform1f(u.uGain, c.gain * fade * dim);
       g.uniform1f(u.uPx, (c.h / 900) * 2.6);
       g.uniform2f(u.uLamp, Math.cos(la) * 1.7, Math.sin(la) * 1.7);
