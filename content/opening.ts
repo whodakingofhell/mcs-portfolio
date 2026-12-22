@@ -2,7 +2,7 @@
 export const opening = {
   /** The page heading. Search engines and screen readers get it; the opening itself shows only the galaxy. */
   heading: "Mark Chester Santos, AI automation and full-stack developer in the Philippines",
-  place: "Philippines",
+  place: "NCR, Philippines",
 } as const;
 
 /** Visitors with a private link see the stars spell this first. Links come from Ches's own link maker; this public half of its key only checks them. */
@@ -23,9 +23,9 @@ export const screens = [
 ] as const;
 
 export const scene = {
-  /** The camera turns to the middle of the Philippines. The light waits at Manila. */
+  /** The camera turns to the middle of the Philippines. The light and the satellite fix wait at Metro Manila: the city in general, not an address. */
   look: { lat: 12.6, lon: 122.3 },
-  land: { lat: 14.6, lon: 121 },
+  land: { lat: 14.6, lon: 120.98 },
   /** Whole globe. R: surface, G: clouds, B: city lights. */
   earth: { large: "/opening/earth-4k-v1.webp", small: "/opening/earth-2k-v1.webp" },
   /** The Philippines and the seas around it, much sharper. R: surface, G and B: slope to the east and north. */
@@ -50,7 +50,7 @@ export type ShotContent = {
   statement?: string;
   /** Height of the section in screens: more is slower. */
   screens: number;
-  /** Takes over from the opening while that is still pinned, so white meets white. */
+  /** Takes over from the opening while that is still pinned, so black meets black. */
   follows?: boolean;
 };
 
@@ -66,7 +66,7 @@ export const shots: readonly ShotContent[] = [
     // The house must never read as a real listing.
     note: "Live as a portfolio demo. The house is a 3D scene made for this site, not a listing.",
     clip: "/opening/night",
-    version: "v1",
+    version: "v2",
     stills: ["0055", "0179"],
     screens: 7,
     follows: true,
@@ -78,7 +78,7 @@ export const shots: readonly ShotContent[] = [
     title: "PlayVault",
     note: "My own shop for pre-owned game discs. The vault is a 3D scene made for this site.",
     clip: "/opening/play",
-    version: "v1",
+    version: "v2",
     stills: ["0062", "0119"],
     screens: 5,
   },

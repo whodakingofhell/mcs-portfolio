@@ -1,5 +1,5 @@
 /**
- * The opening shot: a spiral galaxy, a fall through its core, a pan to Earth and a drop into white cloud.
+ * The opening shot: a spiral galaxy, a fall through its core, a pan to Earth, a satellite fix on Metro Manila and a drop into night cloud.
  * Raw WebGL2, no library. It draws only while the canvas can be seen and steps its own quality down on slow devices.
  */
 import { greeting, scene } from "@/content/opening";
@@ -26,7 +26,7 @@ type Els = {
   stats: HTMLElement | null;
 };
 type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
-type Globe = { C: number[]; R: number[]; sun: number[]; white: number; near: number; land: number[] };
+type Globe = { C: number[]; R: number[]; sun: number[]; close: number; near: number; land: number[] };
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -45,6 +45,7 @@ const GATHER = 2.6, HELD = 2.8, HOME = 2.2, HURRY = 0.8;
 const CORE = 0.27, SWIRL = 0.56;
 export function mountGalaxy(els: Els): () => void {
   const { canvas: cv, dive, stage, bar, hint, stay, scrim, next, place, stats } = els;
+  const [beam, sat, pin, lockOn, named, coords] = [".op-beam", ".op-sat", ".op-pin", ".op-lock", ".op-name", ".op-coords"].map((q) => place.querySelector<HTMLElement>(q)!);
   const root = document.documentElement;
   const mq = matchMedia("(prefers-reduced-motion: reduce)");
   const ac = new AbortController();
@@ -201,7 +202,7 @@ export function mountGalaxy(els: Els): () => void {
     dispatchEvent(new CustomEvent("mcs:sound", { detail: "greet" }));
   }
 
-  /* Camera. s is the whole shot, 0..1. It falls to the core, bursts through white into a second spiral seen from
+  /* Camera. s is the whole shot, 0..1. It falls to the core, bursts through its light into a second spiral seen from
      above, flies out through its middle towards Earth, turns to the Philippines and drops into the cloud.
      behind: the galaxy as a page background, with bk going 0..1 as that section scrolls. */
   function shot(s: number, behind: boolean) {
@@ -260,7 +261,7 @@ export function mountGalaxy(els: Els): () => void {
         // Columns: east, north and outward at the landing point, leaned back so the horizon stays in view.
         R: [cl, 0, -sl, ...[0, 1, 2].map((i) => no[i] * ct + up[i] * st), ...[0, 1, 2].map((i) => up[i] * ct - no[i] * st)],
         sun: sunv.map((v) => v / m),
-        white: ss(0.91, 0.995, s),
+        close: ss(0.91, 0.995, s),
         near: ss(0.6, 0.7, s),
         land: [Math.sin(scene.land.lon * rad) * Math.cos(home), Math.sin(home), Math.cos(scene.land.lon * rad) * Math.cos(home)],
       };
@@ -296,7 +297,7 @@ export function mountGalaxy(els: Els): () => void {
       g.uniform1f(u.uPx, (c.h / 900) * 2.6);
       g.uniform2f(u.uLamp, Math.cos(la) * 1.7, Math.sin(la) * 1.7);
     };
-    if (!c.earth || c.earth.white < 1) {
+    if (!c.earth || c.earth.close < 1) {
       if (c.gain > 0) {
         setup(P.line);
         g.bindVertexArray(vao[1]);
@@ -341,7 +342,7 @@ export function mountGalaxy(els: Els): () => void {
       g.uniform4f(u.uBox, lo0 * k, la0 * k, (lo1 - lo0) * k, (la1 - la0) * k);
       g.uniform1f(u.uNear, E.near * near);
       g.uniform1f(u.uPing, (t * 0.4) % 1);
-      g.uniform1f(u.uWhite, E.white);
+      g.uniform1f(u.uClose, E.close);
       g.uniform1f(u.uTime, t);
       g.uniform1f(u.uReady, ready);
       g.uniform1f(u.uTexW, texW);
@@ -381,6 +382,24 @@ export function mountGalaxy(els: Els): () => void {
       e.style.zIndex = String(Math.round(200 / z)); // nearer screens cover farther ones
       e.style.transform = `translate(-50%,-50%) translate(${((Math.cos(a) * out * unit) / z).toFixed(1)}px,${((Math.sin(a) * out * unit) / z).toFixed(1)}px) scale(${(1.15 / 1.5 / z).toFixed(4)}) rotateX(${(22 - k * 34 + i * 5).toFixed(1)}deg) rotateY(${((i % 2 ? -1 : 1) * (42 - k * 58)).toFixed(1)}deg) rotateZ(${((i % 2 ? 1 : -1) * (26 - k * 34)).toFixed(1)}deg)`;
     }
+  }
+
+  /* The satellite crosses, its beam finds the landing point and the coordinates settle there. x, y: that point on screen. */
+  function locate(x: number, y: number, s: number) {
+    const lock = ss(0.735, 0.805, s), tall = W < H * 0.8, pass = clamp((s - 0.72) / 0.205);
+    const size = tall ? W * 0.5 : Math.min(W * 0.27, H * 0.5);
+    const sx = W * mix(tall ? 0.96 : 0.93, tall ? 0.66 : 0.75, pass), sy = H * mix(tall ? 0.17 : 0.2, tall ? 0.23 : 0.27, pass);
+    // The dish sits a little under the middle of the picture.
+    const dx = x - (sx + size * 0.02), dy = y - (sy + size * 0.13);
+    pin.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    sat.style.width = `${Math.round(size)}px`;
+    sat.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%) rotate(${mix(5, -4, pass).toFixed(2)}deg) scale(${mix(0.86, 1, pass).toFixed(3)})`;
+    beam.style.transform = `translate(${(x - dx).toFixed(1)}px,${(y - dy).toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(4)}rad) scale(${((Math.hypot(dx, dy) * lock) / 1000).toFixed(4)},${(0.5 * ss(0, 0.6, lock)).toFixed(3)})`;
+    lockOn.style.transform = `rotate(${((1 - lock) * 90).toFixed(1)}deg) scale(${mix(3.2, 1, lock).toFixed(3)})`;
+    named.style.opacity = ss(0.76, 0.8, s).toFixed(2);
+    const off = 1 - lock, lat = scene.land.lat + (scene.look.lat - scene.land.lat - 9) * off, lon = scene.land.lon + 38 * off;
+    const text = `${lat.toFixed(2)}° N, ${lon.toFixed(2)}° E`;
+    if (coords.textContent !== text) coords.textContent = text;
   }
 
   /* ---------- Layout ---------- */
@@ -442,11 +461,11 @@ export function mountGalaxy(els: Els): () => void {
         const c = shot(prog, behind);
         draw(gl, c, prog, still ? 1 : ss(0, 900, now - born));
         if (!behind) {
-          const E = c.earth, show = E ? ss(0.75, 0.79, prog) * (1 - ss(0.88, 0.92, prog)) : 0;
+          const E = c.earth, show = E ? ss(0.72, 0.76, prog) * (1 - ss(0.89, 0.925, prog)) : 0;
           if (E && show) {
             const at = [0, 1, 2].map((i) => E.C[i] + E.R[i * 3] * E.land[0] + E.R[i * 3 + 1] * E.land[1] + E.R[i * 3 + 2] * E.land[2]);
             const asp = c.w / c.h, z = -at[2];
-            place.style.transform = `translate(${(((at[0] * c.f) / asp / z) * 0.5 + 0.5) * W}px,${(0.5 - ((at[1] * c.f) / z) * 0.5) * H}px)`;
+            locate((((at[0] * c.f) / asp / z) * 0.5 + 0.5) * W, (0.5 - ((at[1] * c.f) / z) * 0.5) * H, prog);
           }
           place.style.opacity = show.toFixed(2);
         }
@@ -458,7 +477,6 @@ export function mountGalaxy(els: Els): () => void {
       fly(prog);
       for (const f of cues) f(prog);
     }
-    stage.classList.toggle("op-white", prog === 1);
 
     if (counting) {
       const over = now - born > COUNT_MS || loaded === 1 || still || !gl || target > 0;
@@ -494,7 +512,7 @@ export function mountGalaxy(els: Els): () => void {
         }
       }
     }
-    // Hidden, covered or fully white: stop until the next scroll.
+    // Hidden, covered or fully black: stop until the next scroll.
     if (!document.hidden && seen && !(prog === 1 && target === 1 && !behind)) raf = requestAnimationFrame(frame);
   }
   function kick() {

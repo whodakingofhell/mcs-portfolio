@@ -128,7 +128,7 @@ void main(){
 // Earth is ray-traced, so its edge stays sharp at any size. The same pass closes the cloud deck at the end.
 export const EARTH_F = `#version 300 es
 precision highp float;
-uniform vec2 uRes; uniform float uF, uWhite, uTime, uReady, uTexW;
+uniform vec2 uRes; uniform float uF, uClose, uTime, uReady, uTexW;
 uniform vec3 uC, uSun, uLand; uniform mat3 uRot; uniform sampler2D uMap, uRegion; uniform vec4 uBox; uniform float uNear, uPing;
 out vec4 o;
 float h3(vec3 p){ p = fract(p*.3183099 + .1); p *= 17.; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }
@@ -201,12 +201,11 @@ void main(){
     float halo = exp(-max(l - 1., 0.)*(26./max(1., 4.2 - length(uC))))*lit*(1. - edge);
     col += vec3(.36,.54,.82)*halo*.75; al = max(al, halo*.6);
   }
-  if(uWhite > 0.){                                                   // the cloud deck closes over the lens
+  if(uClose > 0.){                                                   // night cloud closes over the lens, then the light goes
     vec2 u = (gl_FragCoord.xy - .5*uRes)/uRes.y;
-    float f = fbm(vec3(u*(4.6 - 3.4*uWhite), uTime*.05 + uWhite*.7));
-    float w = smoothstep(0., .42, uWhite*1.55 - f*1.15 - length(u)*.25*(1. - uWhite));
-    vec3 cl = mix(vec3(.70,.77,.84), vec3(1.), clamp(uWhite*1.5 - .35 + f*.5, 0., 1.));
-    cl = mix(cl, vec3(1.), smoothstep(.72, .98, uWhite));
+    float f = fbm(vec3(u*(4.6 - 3.4*uClose), uTime*.05 + uClose*.7));
+    float w = smoothstep(0., .42, uClose*1.55 - f*1.15 - length(u)*.25*(1. - uClose));
+    vec3 cl = vec3(.17,.23,.31)*(.25 + 1.3*f)*(1. - smoothstep(.45, .97, uClose));
     col = mix(col, cl, w); al = mix(al, 1., w);
   }
   o = vec4(col, al);

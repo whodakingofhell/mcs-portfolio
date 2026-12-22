@@ -29,7 +29,7 @@ export default function HomePage() {
         <Services />
         <Faq />
         <Ring />
-        <Shot shot={closing} tone="flare" />
+        <Shot shot={closing} />
         <Finale />
         <HomeMotion />
       </div>

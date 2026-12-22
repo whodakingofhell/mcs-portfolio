@@ -10,8 +10,6 @@ const ss = (a: number, b: number, x: number) => {
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** The clip ends here and holds, so the project can be read before the page moves on. */
 const HOLD = 0.8;
-/** The first frames are plain white, which the shot before has already shown. */
-const SKIP = 0.03;
 
 /** Ties the clip to the scroll. The stills underneath stand in until it is ready, or if it never is. */
 export function ShotClip({ clip, version, early }: { clip: string; version: string; early: boolean }) {
@@ -20,7 +18,6 @@ export function ShotClip({ clip, version, early }: { clip: string; version: stri
     const video = ref.current, root = video?.closest<HTMLElement>(".shot");
     if (!video || !root) return;
     const ac = new AbortController(), { signal } = ac;
-    const skip = early ? 0 : SKIP;
     const mq = matchMedia("(prefers-reduced-motion: reduce)"), tallQuery = matchMedia("(max-aspect-ratio: 4/5)");
     const shell = root.querySelector<HTMLElement>(".shot-window")!, words = Array.from(root.querySelectorAll<HTMLElement>(".shot-line span"));
     const [first, second] = Array.from(root.querySelectorAll<HTMLElement>(".shot-panel"));
@@ -50,12 +47,12 @@ export function ShotClip({ clip, version, early }: { clip: string; version: stri
       const dt = Math.min(now - last, 50) / 1000;
       last = now;
       const top = root.getBoundingClientRect().top, track = root.offsetHeight - innerHeight || 1, lead = early ? innerHeight * 0.55 : 0, target = clamp((lead - top) / (track + lead));
-      // The shot before stays in view until its cloud has closed. Then this frame, also white, takes its place.
+      // The shot before stays in view until its cloud has closed. Then this frame, also black, takes its place.
       root.classList.toggle("shot-on", top <= 0);
       p += (target - p) * (1 - Math.exp(-dt * 10));
       if (Math.abs(target - p) < 0.0005) p = target;
       if (ready && !video.seeking) {
-        const at = (skip + (1 - skip) * clamp(p / HOLD)) * (video.duration - 0.04);
+        const at = clamp(p / HOLD) * (video.duration - 0.04);
         if (Math.abs(video.currentTime - at) > 0.012) video.currentTime = at;
       }
       const stills = first.querySelector<HTMLElement>(".shot-still")!, house = second.querySelector<HTMLElement>(".shot-still")!;
@@ -66,7 +63,7 @@ export function ShotClip({ clip, version, early }: { clip: string; version: stri
       words.forEach((w, i) => (w.style.opacity = mix(0.22, 1, ss(0, 1, (p - 0.15) / 0.2 * (words.length + 4) / 4 - i / 4)).toFixed(2)));
       set(second.querySelector<HTMLElement>(".shot-text")!, ss(0.7, 0.78, p));
       for (const c of cues) c(p);
-      // The shot closes into a window on white before the page goes on.
+      // The shot closes into a window on black before the page goes on.
       const out = ss(0.88, 1, p);
       shell.style.transform = out ? `scale(${mix(1, tallQuery.matches ? 0.86 : 0.74, out).toFixed(4)})` : "";
       shell.style.borderRadius = `${(out * 2.5).toFixed(2)}rem`;
