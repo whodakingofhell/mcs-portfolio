@@ -129,21 +129,23 @@ export const ring = {
   ],
 } as const;
 
-/** The last scene. The heading is drawn as 3D letters, see blender/type/build.py. */
+/** The last scene. The tasks and the question are drawn as 3D letters, see blender/type/build.py. */
 export const end = {
-  title: "Thanks for falling in.",
-  lines: ["Thanks for", "falling in."],
-  /** The page's own words, which orbit the black hole. */
-  orbit: "I automate the work you repeat. Built so nobody does it twice.",
-  text: "One person designed and built everything you just scrolled through.",
-  /** Constellations around the thank-you, each a way back to a project. Points on a 100 by 80 field; lines join them by number. */
-  works: [
-    { slug: "skyland-real-estate", name: "Skyland", at: [[8, 40], [50, 8], [92, 40], [80, 40], [80, 74], [58, 74], [58, 52], [42, 52], [42, 74], [20, 74], [20, 40]], join: [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0]] },
-    { slug: "playvault-game-store", name: "PlayVault", at: [[24, 18], [76, 18], [92, 58], [80, 68], [64, 50], [36, 50], [20, 68], [8, 58], [32, 28], [32, 40], [26, 34], [38, 34], [68, 34]], join: [[0, 1, 2, 3, 4, 5, 6, 7, 0], [8, 9], [10, 11]] },
-    { slug: "ai-appointment-assistant", name: "Appointment Assistant", at: [[50, 10], [73, 19], [82, 42], [73, 65], [50, 74], [27, 65], [18, 42], [27, 19], [50, 42], [50, 23], [64, 50]], join: [[0, 1, 2, 3, 4, 5, 6, 7, 0], [9, 8, 10]] },
-    { slug: "paios-agent-ops", name: "PAIOS", at: [[50, 20], [66, 28], [68, 46], [54, 60], [36, 56], [32, 34], [6, 56], [30, 64], [70, 44], [94, 22], [74, 18], [28, 38]], join: [[0, 1, 2, 3, 4, 5, 0], [11, 6, 7, 8, 9, 10]] },
+  title: "What do you repeat?",
+  ask: ["What do", "you repeat?"],
+  /** Each one falls into the black hole, and the line names what does it now. */
+  tasks: [
+    { lines: ["Check every", "booking"], slug: "ai-appointment-assistant", name: "AI Appointment Assistant", now: "checks each one, handles the timezone and alerts the team." },
+    { lines: ["Watch for", "new orders"], slug: "playvault-game-store", name: "PlayVault", now: "tells me when an order comes in." },
+    { lines: ["Search the", "job boards"], slug: "job-finder", name: "Job Finder", now: "pulls live remote jobs, drops the junk and drafts the paperwork." },
+    { lines: ["Start the", "daily jobs"], slug: "paios-agent-ops", name: "PAIOS", now: "runs ten of them on a schedule, and one command stops them all." },
   ],
-  hold: "Hold to speed up time",
-  again: "Fall in again",
-  write: "Write to me",
+  label: "A task you do again and again",
+  hint: "copy orders into a sheet",
+  drop: "Drop it in",
+  gone: ["One less", "to do."],
+  real: "That was the demo. Tell me how you do it today, and I'll build what does it for you.",
+  hire: "Hire me to automate it",
+  more: "Drop another",
+  brief: "Please automate this:",
 } as const;
