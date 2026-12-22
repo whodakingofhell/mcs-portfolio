@@ -1,0 +1,73 @@
+name: render-play
+# Renders the PlayVault vault on CPU runners, then commits the encoded clips to this branch.
+on:
+  push:
+    branches: [claude/play-render]
+    paths: ['blender/play/**', '.github/workflows/render-play.yml']
+permissions:
+  contents: read
+env:
+  N: '120'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      m: ${{ steps.m.outputs.m }}
+    steps:
+      - id: m
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          j=[dict(kind='wide',w=1600,h=900,k=k,of=11) for k in range(11)]+[dict(kind='tall',w=720,h=1280,k=k,of=6) for k in range(6)]
+          print('m='+json.dumps({'include':j}))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.m) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+          pip install -q bpy==5.3.1 pillow numpy scipy
+      - run: |
+          mkdir raw out
+          python blender/play/scene.py ${{ matrix.w }} ${{ matrix.h }} 32 raw $(seq -s' ' ${{ matrix.k }} ${{ matrix.of }} $((N-1))) | grep -E 'FRAME|Error'
+          python blender/play/post.py raw out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.kind }}-${{ matrix.k }}
+          path: out/
+          retention-days: 3
+  encode:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg webp
+      - uses: actions/download-artifact@v4
+        with: { path: wide, pattern: wide-*, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { path: tall, pattern: tall-*, merge-multiple: true }
+      - run: |
+          mkdir -p public/opening
+          for k in wide tall; do
+            [ "$(ls $k | wc -l)" -eq "$N" ]
+            o=public/opening/play-$k-v1
+            ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libx264 -preset veryslow -crf 23 -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=out_color_matrix=bt709 -movflags +faststart $o.mp4 &
+            for f in 0062 0119; do cwebp -quiet -q 84 $k/$f.png -o $o-$f.webp; done
+          done
+          wait
+          ls -l public/opening
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add public/opening && git commit -qm "Render: PlayVault vault" && git push
