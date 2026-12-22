@@ -2,6 +2,7 @@
  * The introduction in WebGL. The digits of the Fibonacci numbers lie on a sunflower spiral, turning in space. A golden spiral of light
  * sweeps them and each digit it touches flies off to build the sentence. Then they fall as rain and build the portrait, which becomes the photo.
  */
+import { NEBULA } from "@/lib/milkyWay";
 import { NOISE, program } from "./letters";
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -17,7 +18,7 @@ layout(location=1) in vec4 aB; // place in the name (em) or the portrait (0 to 1
 layout(location=2) in vec4 aR; // digit, kind of second place (0 none, 1 name, 2 portrait), two random numbers
 uniform float uCount, uSpin, uZoom, uTilt, uGo, uFall, uScan, uTime, uTan, uAsp, uH, uOut, uMin;
 uniform vec4 uSay, uName, uPic; uniform vec2 uLook;
-out float vI; flat out float vD; ${NOISE}
+uniform float uFoot, uDim, uHue; out float vI; out vec3 vC; flat out float vD; ${NOISE}${NEBULA}
 const float TAU = 6.28318;
 float s3(float t){ return t*t*(3. - 2.*t); }
 void main(){
@@ -27,7 +28,8 @@ void main(){
   float glow = pow(1. - arm, 9.)*1.5 + pow(1. - fract(arm + .5), 12.)*.7;
   vec3 P = vec3(cos(a)*r, sin(a)*r, .16*exp(-r*r*7.)*sin(i*1.7) + .02*sin(a*3. + r*14. - uTime))*1.45;
   float ct = cos(uTilt), st = sin(uTilt); P = vec3(P.x, P.y*ct - P.z*st, P.y*st + P.z*ct)*uZoom;
-  float size = .036*uZoom*(.8 + .4*aR.z)*(.75 + .45*r), light = .2 + 1.3*glow, turn = 0.;
+  float size = .036*uZoom*(.8 + .4*aR.z)*(.75 + .45*r), light = uDim + .35*exp(-r*r*14.) + 1.3*glow, turn = 0.;
+  float hue = r*.95 + arm*.12 + (aR.z - .5)*.16, apart = step(.86, aR.w)*(aR.z - .5)*1.4; // gold at the core, teal at the rim, a few digits out of step
   // to the sentence
   float e = clamp((uGo - lead*.52 - r*.1)/.38, 0., 1.), k = s3(e), has = aA.w; vec3 S = vec3(uSay.xy + aA.xy*uSay.z, 0.);
   float w = (1. - k)*k*(2.2 + aR.w); mat2 m = mat2(cos(w), sin(w), -sin(w), cos(w));
@@ -35,15 +37,16 @@ void main(){
   float col = floor(S.x*400.), beat = h3(vec3(col, 3., 1.));
   float drop = fract((S.y*.55 + uTime*(.16 + beat*.16)) + beat*7.), head = pow(drop, 9.); // rain running down inside the letters
   if(has > .5){ P = F; size = mix(size, aA.z*uSay.z, k); light = mix(light + e*(1. - e)*2.4, 1.55 + 1.1*head, k); turn = e*(1. - e)*4. + step(.93, drop); }
-  else { P *= 1. + uGo*.5; light *= mix(1., .12, s3(clamp(uGo*1.3, 0., 1.))); }
+  else { P *= 1. + uGo*.5; light *= mix(1., .5, s3(clamp(uGo*1.3, 0., 1.)))*mix(1., smoothstep(uFoot, uFoot + .25, P.y), uGo); }
+  float flow = S.x*uHue - S.y*.30 - uTime*.07 + .10*sin(S.y*5. + uTime*.6); if(has > .5) hue = mix(hue, flow, k); // the colour drifts through the letters
   // rain: down out of the sentence, and down into the portrait and the name
   if(uFall > 0.){
     float kind = aR.y; vec3 T = kind > 1.5 ? vec3(uPic.x + (aB.x - .5)*uPic.z, uPic.y + (.5 - aB.y)*uPic.z, 0.) : vec3(uName.xy + aB.xy*uName.z, 0.);
     float c1 = h3(vec3(col, 9., 2.)), c2 = h3(vec3(floor(T.x*90.), 5., 4.)); // whole columns fall together
     float o = clamp((uFall - c1*.2)/.32, 0., 1.), in_ = clamp((uFall - .02 - c2*.36)/.52, 0., 1.), land = 1. - pow(1. - in_, 2.6);
-    if(has > .5){ P.y -= o*o*3.4; light *= 1. + 1.1*step(.001, o); turn += step(.001, o); if(o >= 1.) light = 0.; } else light *= 1. - uFall;
+    if(has > .5){ P.y -= o*o*3.4; light *= 1. + .35*step(.001, o)*pow(drop, 4.); turn += step(.001, o); if(o >= 1.) light = 0.; } else light *= 1. - uFall;
     if(kind > .5 && in_ > 0.){
-      P = T; P.y += (1. - land)*2.3; float cell = kind > 1.5 ? uPic.z : uName.z; size = aB.z*cell; turn = 1. - in_;
+      hue = T.x*uHue - T.y*.34 - uTime*.07 + .10*sin(T.y*5. + uTime*.6); P = T; P.y += (1. - land)*2.3; float cell = kind > 1.5 ? uPic.z : uName.z; size = aB.z*cell; turn = 1. - in_;
       float b2 = h3(vec3(floor(T.x*90.), 3., 1.)), d2 = fract(T.y*.55 + uTime*(.16 + b2*.16) + b2*7.);
       light = mix(1.5, kind > 1.5 ? aB.w : 1.55 + 1.1*pow(d2, 9.), in_*in_); turn += step(.94, d2);
       if(kind > 1.5){ float line = uScan*1.15 - aB.y; light += .9*smoothstep(.12, 0., abs(line))*step(.001, uScan); light *= 1. - smoothstep(0., .1, line); }
@@ -53,12 +56,22 @@ void main(){
   gl_Position = vec4(view.x/(uTan*uAsp), view.y/uTan, 0., z); if(z < .12) gl_Position = vec4(9., 9., 9., 1.);
   float px = size*uH*.5/(uTan*z); gl_PointSize = clamp(px, uMin, 220.); 
   vI = light*uOut*min(1., px/uMin)*smoothstep(.12, .5, z);
-  vD = turn > .02 ? floor(h3(vec3(i, floor(uTime*14. + aR.z*9.), 2.))*10.) : aR.x;
+  vC = nebula(hue + apart); vD = turn > .02 ? floor(h3(vec3(i, floor(uTime*14. + aR.z*9.), 2.))*10.) : aR.x;
 }`;
 const DIGIT_F = `#version 300 es
 precision mediump float;
-in float vI; flat in float vD; out vec4 o; uniform sampler2D uAtlas;
-void main(){ float a = texture(uAtlas, vec2((vD + gl_PointCoord.x)/10., gl_PointCoord.y)).r; o = vec4(mix(vec3(.80,.88,.96), vec3(1.), clamp(vI - .5, 0., 1.))*a*vI, 0.); }`;
+in float vI; in vec3 vC; flat in float vD; out vec4 o; uniform sampler2D uAtlas;
+void main(){ float a = texture(uAtlas, vec2((vD + gl_PointCoord.x)/10., gl_PointCoord.y)).r; o = vec4(mix(vC, vec3(1.), clamp((vI - 1.6)*.8, 0., .85))*a*vI, 0.); }`;
+// Small sharp stars behind the numbers.
+const STAR_V = `#version 300 es
+precision highp float;
+uniform float uH, uTime, uOut; uniform vec2 uLook; out vec3 vC; ${NOISE}${NEBULA}
+void main(){ vec3 s = vec3(float(gl_VertexID), 4., 8.); float a = h3(s), b = h3(s + 11.), c = h3(s + 23.), d = h3(s + 37.), deep = .3 + .7*d;
+  gl_Position = vec4(a*2.1 - 1.05 + uLook.x*deep*.12, b*2.1 - 1.05 + uLook.y*deep*.12, 0., 1.); gl_PointSize = max(2., uH*(.0016 + .0032*pow(c, 8.)));
+  vC = mix(nebula(a*.7 + b*.6 + d*.3), vec3(.87,.92,1.), .45)*(.18 + .8*pow(c, 5.))*(.75 + .25*sin(uTime*(.6 + d) + a*40.))*uOut; }`;
+const STAR_F = `#version 300 es
+precision mediump float;
+in vec3 vC; out vec4 o; void main(){ o = vec4(vC*smoothstep(.5, .2, length(gl_PointCoord - .5)), 0.); }`;
 const PIC_V = `#version 300 es
 uniform vec4 uPic; uniform float uAsp; out vec2 vU; void main(){ vec2 u = vec2(gl_VertexID & 1, gl_VertexID >> 1); vU = u; gl_Position = vec4((uPic.x + (u.x - .5)*uPic.z)/uAsp, uPic.y + (.5 - u.y)*uPic.z, 0., 1.); }`;
 const PIC_F = `#version 300 es
@@ -130,7 +143,7 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
     for (const w of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, w, g.CLAMP_TO_EDGE);
   };
   texture(0, sheet); texture(1, photo); photo.close();
-  const digits = program(g, DIGIT_V, DIGIT_F), pic = program(g, PIC_V, PIC_F);
+  const digits = program(g, DIGIT_V, DIGIT_F), sky = program(g, STAR_V, STAR_F), pic = program(g, PIC_V, PIC_F);
 
   // ---- frame
   const tan = Math.tan(0.28);
@@ -167,6 +180,8 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
 
     const go = seg(p, 0.23, 0.42), fall = seg(p, 0.54, 0.75), scan = seg(p, 0.73, 0.82), open = soft(seg(p, 0, 0.2)), power = ease(seg(p, 0, 0.03));
     g.viewport(0, 0, W, H); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT); g.enable(g.BLEND);
+    g.blendFunc(g.ONE, g.ONE); g.useProgram(sky.p); g.uniform1f(sky.u.uH, H); g.uniform1f(sky.u.uTime, clock); g.uniform1f(sky.u.uOut, power); g.uniform2f(sky.u.uLook, sx * 0.25, sy * 0.2);
+    g.bindVertexArray(null); g.drawArrays(g.POINTS, 0, tall ? 260 : 620);
     if (scan > 0) {
       g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.useProgram(pic.p); const u = pic.u;
       g.uniform4f(u.uPic, px, py, pz, 0); g.uniform1f(u.uAsp, aspect); g.uniform1i(u.uPhoto, 1); g.uniform1f(u.uScan, scan); g.uniform1f(u.uLow, tall ? 1 : 0); g.uniform1f(u.uOut, 1);
@@ -175,7 +190,7 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
     g.blendFunc(g.ONE, g.ONE); g.useProgram(digits.p); const u = digits.u, reach = tall ? 0.8 : 1;
     g.uniform1f(u.uCount, N); g.uniform1f(u.uSpin, clock * 0.05 + p * 2.4); g.uniform1f(u.uZoom, mix(3.4, reach, open)); g.uniform1f(u.uTilt, mix(-1.15, -0.5, open) - sy * 0.12);
     g.uniform1f(u.uGo, go); g.uniform1f(u.uFall, fall); g.uniform1f(u.uScan, scan); g.uniform1f(u.uTime, clock); g.uniform1f(u.uTan, tan); g.uniform1f(u.uAsp, aspect); g.uniform1f(u.uH, H); g.uniform1f(u.uOut, power); g.uniform1f(u.uMin, 2.5);
-    g.uniform4f(u.uSay, sayX, sayY, em, 0); g.uniform4f(u.uName, nx, ny, s, 0); g.uniform4f(u.uPic, px, py, pz, 0); g.uniform2f(u.uLook, sx * 0.25, sy * 0.2); g.uniform1i(u.uAtlas, 0);
+    g.uniform4f(u.uSay, sayX, sayY, em, 0); g.uniform4f(u.uName, nx, ny, s, 0); g.uniform4f(u.uPic, px, py, pz, 0); g.uniform2f(u.uLook, sx * 0.25, sy * 0.2); g.uniform1i(u.uAtlas, 0); g.uniform1f(u.uFoot, 1 - 2 * ledge); g.uniform1f(u.uDim, tall ? 0.6 : 0.42); g.uniform1f(u.uHue, tall ? 1.1 : 0.42); // the narrow screen shows as many colours
     g.bindVertexArray(vao); g.drawArrays(g.POINTS, 0, N); g.disable(g.BLEND);
 
     if (!el.canvas.classList.contains("on")) el.canvas.classList.add("on"); // until now the stage is plain black
