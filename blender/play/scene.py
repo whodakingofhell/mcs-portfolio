@@ -17,8 +17,8 @@ def mat(name,col,rough=.5,metal=0,emit=0,coat=0,spec=.5,bump=0):
     return m
 ORANGE=(.79,.105,.026)
 M=dict(tile=mat('tile',(.006,.006,.006),.16,coat=1),rim=mat('rim',(1,.20,.04),.4,emit=5),wall=mat('wall',(.022,.025,.029),.55,bump=6),floor=mat('floor',(.012,.014,.017),.16,bump=3,coat=.4),
- shelf=mat('shelf',(.030,.033,.037),.35,metal=.7),strip=mat('strip',(1,.80,.56),emit=9),metal=mat('metal',(.30,.31,.33),.26,metal=1,bump=40),steel=mat('steel',(.10,.105,.115),.32,metal=1,bump=20),ped=mat('ped',(.016,.017,.019),.22,coat=.6),
- inner=mat('inner',(.62,.61,.58),.6),logo=mat('logo',ORANGE,.35,emit=.25))
+ shelf=mat('shelf',(.030,.033,.037),.35,metal=.7),strip=mat('strip',(.74,.86,1),emit=7),metal=mat('metal',(.30,.31,.33),.26,metal=1,bump=40),steel=mat('steel',(.10,.105,.115),.32,metal=1,bump=20),ped=mat('ped',(.016,.017,.019),.22,coat=.6),
+ inner=mat('inner',(.050,.056,.064),.35,coat=.5),tick=mat('tick',(.62,.65,.68),.5),star=mat('star',(.86,.93,1),emit=7),ember=mat('ember',(1,.42,.14),emit=7),logo=mat('logo',ORANGE,.35,emit=.25))
 SP=[mat('case%d'%i,c,.28,coat=.7) for i,c in enumerate([(.010,.011,.012),(.010,.011,.012),(.045,.055,.066),(.12,.14,.16),(.55,.53,.49),ORANGE,(.018,.075,.085),(.21,.035,.030),(.30,.20,.075)])]
 def obj(me,loc=(0,0,0),rot=(0,0,0)):
     o=bpy.data.objects.new(me.name,me); o.location=loc; o.rotation_euler=rot; C.objects.link(o); return o
@@ -77,7 +77,7 @@ for sd in(-1,1):
         box(sd*(X-DEP+.012)-.006,sd*(X-DEP+.012)+.006,Y0+.15,Y1-.1,z-.034,z-.028,'strip')
         y=Y0+.2; run=0; ci=0
         while y<Y1-.3:
-            if run<=0: run=R.randint(5,16); ci=R.choices(range(9),[5,5,4,3,2,2,2,1.5,1.5])[0]; y+=R.choice([0,0,0,.05,.16])
+            if run<=0: run=R.randint(5,16); ci=R.choices(range(9),[8,8,6,3,.7,.9,1.6,.5,.4])[0]; y+=R.choice([0,0,0,.05,.16])
             if R.random()<.035:                                 # now and then one faces out, with the shop's own mark
                 y+=.16; c=obj(case[0],(sd*(X-DEP+.07),y,z+.187),(0,sd*.12,math.pi/2)); 
                 g=obj(logo,(sd*(X-DEP+.07-.0205),y,z+.187),(math.pi/2,0,-sd*math.pi/2)); g.rotation_euler=(math.pi/2,sd*0,-sd*math.pi/2); y+=.17; run=0; continue
@@ -93,7 +93,7 @@ def ring(r,t,m,loc,rot=(math.pi/2,0,0)):
     cu.materials.append(M[m]); o=bpy.data.objects.new('ring',cu); o.location=loc; o.rotation_euler=rot; C.objects.link(o); return o
 DZ=.30; cyl(1.16,.10,'steel',(0,Y1-.05,DZ)); ring(1.24,.018,'rim',(0,Y1-.03,DZ)); cyl(.98,.12,'metal',(0,Y1-.12,DZ)); cyl(.80,.06,'steel',(0,Y1-.20,DZ)); 
 for i in range(24): a=i*math.pi/12; cyl(.028,.05,'metal',(1.07*math.cos(a),Y1-.12,DZ+1.07*math.sin(a)),v=20,bev=.004)
-for i in range(60): a=i*math.pi/30; L_=.10 if i%5==0 else .05; o=box(-.004,.004,-.004,.004,-L_/2,L_/2,'inner'); o.location=((.73-L_/2)*math.cos(a),Y1-.235,DZ+(.73-L_/2)*math.sin(a)); o.rotation_euler=(0,math.pi/2-a,0)
+for i in range(60): a=i*math.pi/30; L_=.10 if i%5==0 else .05; o=box(-.004,.004,-.004,.004,-L_/2,L_/2,'tick'); o.location=((.73-L_/2)*math.cos(a),Y1-.235,DZ+(.73-L_/2)*math.sin(a)); o.rotation_euler=(0,math.pi/2-a,0)
 cyl(.20,.16,'metal',(0,Y1-.30,DZ))
 wheel=bpy.data.objects.new('wheel',None); C.objects.link(wheel); wheel.location=(0,Y1-.42,DZ); w_=ring(.42,.026,'metal',(0,0,0)); w_.parent=wheel
 for i in range(3):
@@ -121,9 +121,20 @@ for x,a in((-.29,.10),(.29,-.10)): o=obj(bmesh_('half',(.52,.66,.03),SP[0],.008)
 def area(loc,rot,sx_,sy_,e,col):
     q=bpy.data.lights.new('a','AREA'); q.shape='RECTANGLE'; q.size=sx_; q.size_y=sy_; q.energy=e; q.color=col; o=bpy.data.objects.new('a',q); o.location=loc; o.rotation_euler=rot; C.objects.link(o); o.visible_camera=False; return q
 area((0,PY-1.0,Z1-.05),(.35,0,0),.9,.3,30,(1,.93,.84)); area((0,PY+.8,Z1-.1),(-.5,0,0),1.6,.2,26,(.72,.86,1)); area((0,Y1-1.3,Z1-.1),(.9,0,0),2.2,.2,30,(1,.86,.68)); area((0,2.6,Z1-.05),(0,0,0),.5,3.5,14,(.80,.89,1))
-# ---------- white outside, dark inside
-w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; bg=next(x for x in nt.nodes if x.type=='BACKGROUND'); bg.inputs[0].default_value=(1,1,1,1); lp=nt.nodes.new('ShaderNodeLightPath'); mr=nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value=.16; mr.inputs['To Max'].default_value=14; nt.links.new(lp.outputs['Is Camera Ray'],mr.inputs['Value']); nt.links.new(mr.outputs[0],bg.inputs[1])
-key=bpy.data.lights.new('soft','AREA'); key.size=3.2; key.energy=420; ko=bpy.data.objects.new('soft',key); ko.location=(-5,-5,5); ko.rotation_euler=(Vector((0,0,0))-ko.location).to_track_quat('-Z','Y').to_euler(); ko.visible_camera=False; C.objects.link(ko)
+# ---------- space outside: the logo hangs in the same stars as the galaxy, and they stream in through the keyhole
+import numpy as np
+w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; bg=next(x for x in nt.nodes if x.type=='BACKGROUND'); bg.inputs[0].default_value=(.55,.70,1,1); lp=nt.nodes.new('ShaderNodeLightPath'); mr=nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value=.05; mr.inputs['To Max'].default_value=0; nt.links.new(lp.outputs['Is Camera Ray'],mr.inputs['Value']); nt.links.new(mr.outputs[0],bg.inputs[1])
+rng=np.random.default_rng(5); OV=np.array([(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)],float); OF=np.array([(0,2,4),(2,1,4),(1,3,4),(3,0,4),(2,0,5),(1,2,5),(3,1,5),(0,3,5)])
+def dots(name,P,r,m):
+    n=len(P); me=bpy.data.meshes.new(name); me.vertices.add(n*6); me.vertices.foreach_set('co',(P[:,None]+OV[None]*r[:,None,None]).ravel()); me.loops.add(n*24); me.loops.foreach_set('vertex_index',(OF[None]+np.arange(n)[:,None,None]*6).ravel()); me.polygons.add(n*8); me.polygons.foreach_set('loop_start',np.arange(n*8)*3); me.update(); me.materials.append(M[m]); o=obj(me); o.visible_diffuse=o.visible_shadow=False; return o
+n_=2600; v=rng.normal(size=(n_,3)); v/=np.linalg.norm(v,axis=1)[:,None]; v[:,1]=np.abs(v[:,1]); far=dots('far',v*60,.018+.06*rng.random(n_)**9,'star')
+# two arms round the tile, thinning outwards, each star at its own depth
+n_=42000; r=2.5+5.2*rng.random(n_)**1.7; a=np.floor(rng.random(n_)*2)*math.pi-np.log(r)*2.3+rng.normal(0,.40,n_); P=np.stack([r*np.cos(a),rng.normal(0,.10,n_)*r**.7,r*np.sin(a)],1); sz=.0017+.0095*rng.random(n_)**9
+hot=rng.random(n_)<.16*np.exp(-(r-2.5)*.8)+.03; arms=[dots('arm',P[~hot],sz[~hot],'star'),dots('arm2',P[hot],sz[hot],'ember')]
+for o in arms: o.location=(0,.25,0)
+def rim_(loc,a,b,e,col):
+    q=bpy.data.lights.new('rim','AREA'); q.shape='RECTANGLE'; q.size=a; q.size_y=b; q.energy=e; q.color=col; o=bpy.data.objects.new('rim',q); o.location=loc; o.rotation_euler=(-Vector(loc)).to_track_quat('-Z','Y').to_euler(); o.visible_camera=False; C.objects.link(o)
+rim_((-6,-1.2,4.5),.8,6,1100,(.72,.86,1)); rim_((6,-.6,1.5),.6,6,700,(.72,.86,1)); rim_((-2.5,-7,6),5,.7,160,(.86,.93,1))
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); C.objects.link(co); S.camera=co; cam.clip_start=.01; cam.dof.use_dof=True; cam.sensor_fit='HORIZONTAL'
 def path(keys,t):
     i=min(max(j for j in range(len(keys)) if keys[j][0]<=t+1e-9),len(keys)-2); t0,p1=keys[i]; t1,p2=keys[i+1]; k=(t-t0)/(t1-t0); p0=keys[i-1] if i else (t0-(t1-t0),tuple(2*a-b for a,b in zip(p1,p2))); p3=keys[i+2] if i+2<len(keys) else (t1+(t1-t0),p2); o=[]
@@ -136,7 +147,8 @@ TGT=[(0,(0,0,0)),(.22,(0,.2,.2)),(.40,(0,2,.34)),(.50,(0,4,.32)),(.72,(.05,PY,.1
 def setf(i):
     t=i/(N-1); p=path(CAM,t); q=path(TGT,t); co.location=p; co.rotation_euler=(q-p).to_track_quat('-Z','Y').to_euler(); cam.lens=(30-6*ss(.2,.5,t)+7*ss(.55,1,t))*(1.3 if tall else 1)
     cam.dof.focus_distance=max(.3,((Vector((0,.2,0)) if t<.38 else Vector((0,PY,.15)))-p).length); cam.dof.aperture_fstop=11
-    a=1-ss(.18,.37,t); mx.inputs[0].default_value=a; vo.hide_render=a<=0; S.view_settings.exposure=.25*ss(.35,.6,t)
+    for o in arms: o.rotation_euler=(math.radians(-9),0,0); o.rotation_euler.rotate_axis('Y',1.5*t); o.scale=(k_:=1-.45*ss(.0,.36,t),1,k_); o.hide_render=t>.46
+    far.hide_render=t>.46; a=1-ss(.18,.37,t); mx.inputs[0].default_value=a; vo.hide_render=a<=0; S.view_settings.exposure=.25*ss(.35,.6,t)
     spin.location=(0,PY-.05,.18+.03*math.sin(t*9)); spin.rotation_euler=(math.radians(72),math.radians(10-24*t),0); spin.rotation_euler.rotate_axis('Z',t*5); wheel.rotation_euler=(0,2.6*ss(.55,1,t),0)
 S.render.engine='CYCLES'; c=S.cycles; c.samples=SPP; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.use_denoising=True; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'; c.denoiser='OPENIMAGEDENOISE'; c.max_bounces=5; c.diffuse_bounces=3; c.glossy_bounces=3; c.sample_clamp_indirect=3; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True
 S.render.use_persistent_data=True
