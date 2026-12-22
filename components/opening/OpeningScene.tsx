@@ -22,7 +22,7 @@ export function OpeningScene() {
         screens: Array.from(document.querySelectorAll<HTMLElement>(".op-screens img")),
         place: q(".op-place"),
         hello: q(".op-hello"),
-        next: q("#night"),
+        next: q("#hello"),
         stats: show ? stats.current : null,
       });
     });

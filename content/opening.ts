@@ -82,6 +82,19 @@ export const shots: readonly ShotContent[] = [
     screens: 5,
   },
   {
+    // A clock comes apart, one booking passes through its layers, and it closes and rings.
+    id: "booking",
+    statement:
+      "One request goes in. It gets checked, set to everyone's own timezone and saved. Then three alerts go out, so nobody has to chase.",
+    project: "ai-appointment-assistant",
+    title: "AI Appointment Assistant",
+    note: "A working build, being reworked. The clock is a 3D scene made for this site.",
+    clip: "/opening/booking",
+    version: "v3",
+    stills: ["0093", "0179"],
+    screens: 6,
+  },
+  {
     // A black sphere opens on a clockwork planetarium: the coordinator in the middle, the nine other agents around it.
     id: "paios",
     project: "paios-agent-ops",
