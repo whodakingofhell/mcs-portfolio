@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { nav, site } from "@/content/site";
+import { SoundToggle } from "@/components/sound/SoundToggle";
 
 /** The header bar and its full-screen menu. The bar steps aside while scrolling down and returns on the way up. */
 export function SiteBar() {
@@ -26,6 +27,7 @@ export function SiteBar() {
         <Link href="/">{site.shortName}</Link>
         <button type="button" aria-haspopup="dialog" data-sound="open" onClick={() => menu.current?.showModal()}>Menu</button>
         <Link href="/#contact">Contact</Link>
+        <SoundToggle />
       </header>
       <dialog ref={menu} className="menu" aria-label="Menu" data-lenis-prevent="">
         <div className="menu-in">

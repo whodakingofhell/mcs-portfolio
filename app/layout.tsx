@@ -10,6 +10,7 @@ import { Shortcuts } from "@/components/layout/Shortcuts";
 import { Reveals } from "@/components/layout/Reveals";
 import { ChromeGate, DemoBackGate } from "@/components/layout/ChromeGate";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
+import { SoundLayer } from "@/components/sound/SoundLayer";
 import "./globals.css";
 import "@/components/layout/chrome.css";
 
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Reveals />
         <ChromeGate>
           <Shortcuts />
+          <SoundLayer />
           <SiteBar />
         </ChromeGate>
         <main id="main">{children}</main>
