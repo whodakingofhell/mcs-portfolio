@@ -19,7 +19,7 @@ sc.render.engine = "CYCLES"
 sc.cycles.samples = 48 if kind == "solid" else 80
 sc.cycles.use_denoising = True
 sc.cycles.max_bounces = 8
-sc.render.resolution_x = sc.render.resolution_y = 600
+sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get("SIZE", 1200))
 sc.view_settings.view_transform = "AgX"
 sc.view_settings.look = "AgX - High Contrast"
 sc.render.image_settings.file_format = "PNG"
