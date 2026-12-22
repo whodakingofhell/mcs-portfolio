@@ -1,0 +1,87 @@
+name: render-planets
+# Renders the planets preview (blender/planets) on CPU runners, then commits the encoded clips to this branch.
+# Pushing a change to this file starts it. SHOTS picks what to render again, VER is the version in the file names.
+on:
+  push:
+    branches: [claude/project-thread-6dlrtn]
+    paths: ['.github/workflows/render-planets.yml']
+permissions:
+  contents: read
+env:
+  N: '120'
+  VER: 'v2'
+  SHOTS: 'mars'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      m: ${{ steps.m.outputs.m }}
+    steps:
+      - id: m
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json,os
+          parts=dict(ceiling=(7,4),mars=(7,4),galaxy=(2,1),saturn=(1,1),earth=(1,1),sun=(1,1)); j=[]
+          for s in os.environ['SHOTS'].split():
+              for (kind,w,h),of in zip((('wide',2560,1440),('tall',1080,1920)),parts[s]): j+=[dict(shot=s,kind=kind,w=w,h=h,k=k,of=of) for k in range(of)]
+          print('m='+json.dumps({'include':j}))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix: ${{ fromJson(needs.plan.outputs.m) }}
+    env:
+      SHOT: ${{ matrix.shot }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          pip install -q numpy scipy pillow numba==0.68.1
+          case $SHOT in ceiling|mars) sudo apt-get update -q && sudo apt-get install -yq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 && pip install -q bpy==5.3.1 rasterio==1.5.2 ;; esac
+          sh blender/planets/data.sh $SHOT
+      - run: |
+          set -o pipefail; cd blender/planets; F=$(seq -s' ' ${{ matrix.k }} ${{ matrix.of }} $((N-1))); O=$GITHUB_WORKSPACE/out; W='${{ matrix.w }} ${{ matrix.h }}'
+          case $SHOT in
+            ceiling) S=24 Q=7168 python scenes.py ceiling $W $O $F ;;
+            mars) S=24 Q=6144 python scenes.py mars $W $O $F ;;
+            galaxy) NS=9000000 python galaxy.py $W $O $F ;;
+            sun) SS=3 python sun.py $W $O $F ;;
+            *) SS=3 python space.py $SHOT $W $O $F ;;
+          esac 2>&1 | grep -E 'FRAME|Error|line|built'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.shot }}-${{ matrix.kind }}-${{ matrix.k }}
+          path: out/
+          retention-days: 3
+  encode:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg webp
+      - uses: actions/download-artifact@v4
+        with: { path: dl }
+      - run: |
+          mkdir -p public/planets; X="-c:v libx264 -preset veryslow -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart"
+          for s in $SHOTS; do
+            for k in wide tall; do mkdir -p f/$s-$k; mv dl/$s-$k-*/*.png f/$s-$k/; [ "$(ls f/$s-$k | wc -l)" -eq "$N" ]; done
+            o=public/planets/$s
+            ffmpeg -v error -y -framerate 30 -i f/$s-wide/%04d.png $X -crf 25 -vf scale=out_color_matrix=bt709 $o-wide-$VER.mp4 &
+            ffmpeg -v error -y -framerate 30 -i f/$s-wide/%04d.png $X -crf 25 -vf scale=1600:900:flags=lanczos:out_color_matrix=bt709 $o-mid-$VER.mp4 &
+            ffmpeg -v error -y -framerate 30 -i f/$s-tall/%04d.png $X -crf 27 -vf scale=out_color_matrix=bt709 $o-tall-$VER.mp4 &
+            wait
+            for k in wide tall; do for n in 0024 0066 0084; do cwebp -quiet -q 86 f/$s-$k/$n.png -o $o-$k-$VER-$n.webp; done; done
+          done
+          ls -l public/planets
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add public/planets && git commit -qm "Render: planets preview" && git pull -q --rebase && git push
