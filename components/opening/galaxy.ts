@@ -275,11 +275,11 @@ export function mountGalaxy(els: Els): () => void {
       core: [(cx * 0.5 + 0.5) * w, (cyy * 0.5 + 0.5) * h],
       squash: swirl ? 1 : mix(0.62, 0.8, fall),
       glow: behind ? 0.6 : swirl ? 0.45 * (1 - ss(0.4, 0.7, q)) : 0.8 * (1 - 0.8 * ss(0.05, 0.3, d)) + 0.95 * ss(0.5, 0.95, d),
-      size: behind ? 1 : swirl ? 0.8 : 1 + 6 * Math.pow(clamp((d - 0.6) / 0.4), 2.5),
+      size: behind ? 1 : swirl ? 0.8 : 1 + (tall ? 0.6 : 1.5) * Math.pow(clamp((d - 0.6) / 0.4), 2.5),
       warp: behind ? 0 : ss(0.72, 0.95, q) * (1 - ss(0.58, 0.68, s)) * 0.7,
       gain: behind ? 0.8 : swirl ? 0.95 * ss(0.05, 0.3, q) * (1 - ss(0.9, 1, q)) : 1,
-      dusk: behind ? 0.6 : swirl ? 0.55 * ss(0.1, 0.35, q) * (1 - ss(0.7, 1, q)) : 1 - 0.5 * fall,
-      flash: behind ? 0 : ss(CORE * 0.87, CORE * 0.99, s) * (1 - ss(CORE * 1.02, CORE * 1.32, s)),
+      dusk: behind ? 0.6 : swirl ? 0.55 * ss(0.1, 0.35, q) * (1 - ss(0.7, 1, q)) : (1 - 0.5 * fall) * (1 - ss(0.45, 0.9, d)),
+      flash: behind ? 0 : ss(CORE * 0.9, CORE * 0.995, s) * (1 - ss(CORE * 1.02, CORE * 1.32, s)),
     };
   }
   type Shot = ReturnType<typeof shot>;
