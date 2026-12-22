@@ -2,6 +2,7 @@ import Link from "next/link";
 import { site } from "@/content/site";
 import { PillNav } from "@/components/studio/PillNav";
 import { ThemeToggle } from "./ThemeToggle";
+import { SoundToggle } from "@/components/sound/SoundToggle";
 
 export function SiteHeader() {
   return (
@@ -17,7 +18,8 @@ export function SiteHeader() {
           <span className="logo-caret" aria-hidden="true" />
         </Link>
         <PillNav />
-        <div className="ml-auto md:ml-0">
+        <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <SoundToggle />
           <ThemeToggle />
         </div>
       </div>
