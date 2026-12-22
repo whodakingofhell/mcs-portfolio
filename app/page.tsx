@@ -10,6 +10,7 @@ import { Faq } from "@/components/home/Faq";
 import { Ring } from "@/components/home/Ring";
 import { Finale } from "@/components/home/Finale";
 import { HomeMotion } from "@/components/home/HomeMotion";
+import { Titles } from "@/components/home/Titles";
 import "@/components/home/home.css";
 
 /** The opening, the introduction, the project shots, then the work. The backdrop is shared: white, night, galaxy, white again. */
@@ -33,6 +34,7 @@ export default function HomePage() {
         <Ring />
         <Finale />
         <HomeMotion />
+        <Titles />
       </div>
     </>
   );

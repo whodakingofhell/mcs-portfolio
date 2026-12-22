@@ -3,17 +3,13 @@ import { gmailCompose, site } from "@/content/site";
 import { BriefForm } from "@/components/contact/BriefForm";
 import { CopyEmail } from "@/components/contact/CopyEmail";
 import { SectionHead } from "./Rise";
-import { Photo } from "./Photo";
 import { Replay } from "./Replay";
 
 export function Finale() {
   return (
     <section id="contact" aria-labelledby="contact-title" className="sec on-light sec-contact" data-tone="flare">
       <SectionHead id="contact-title" name={contact.name} headline={contact.headline} />
-      <div className="letter-wrap">
-        <BriefForm />
-        <Photo of="contact" sizes="(min-width: 60rem) 24vw, 60vw" className="letter-photo" />
-      </div>
+      <BriefForm />
       <div className="reach">
         <div>
           <p className="sec-name">{contact.text}</p>

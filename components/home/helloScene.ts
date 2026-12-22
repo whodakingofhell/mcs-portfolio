@@ -3,8 +3,8 @@
  * the repeated word closes into one; the letters break into stars; the stars settle into Chester's portrait.
  * Letters: blender/type/build.py. Portrait and depth: scripts/cut-photos.py.
  */
-const TYPE = "/hello/type-v1.bin";
-type Head = { q: number; mid: number; n: number; g: Record<string, [vertex: number, index: number, count: number, advance: number]> };
+import { LETTER_F, LETTER_V, NOISE, loadLetters, program } from "./letters";
+
 type Letter = { key: string; x: number; y: number; line: number; i: number; echo: boolean };
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -13,37 +13,6 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const out = (t: number) => 1 - (1 - t) ** 3;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-const NOISE = `float h3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y)*p.z); }`;
-const LETTER_V = `#version 300 es
-precision highp float;
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN;
-uniform mat4 uVP; uniform vec4 uAt; uniform vec3 uRot; uniform float uQ;
-out vec3 vP, vN, vL; out float vF;
-mat3 turn(vec3 r){ vec3 s = sin(r), c = cos(r);
-  return mat3(c.y,0.,-s.y, 0.,1.,0., s.y,0.,c.y)*mat3(1.,0.,0., 0.,c.x,s.x, 0.,-s.x,c.x)*mat3(c.z,s.z,0., -s.z,c.z,0., 0.,0.,1.); }
-void main(){
-  vL = aP/uQ; mat3 R = turn(uRot); vec3 mid = vec3(.24,.3,0.);
-  vP = (R*(vL - mid) + mid)*uAt.w + uAt.xyz; vN = R*aN; vF = smoothstep(.8,.99,abs(aN.z));
-  gl_Position = uVP*vec4(vP,1.);
-}`;
-const LETTER_F = `#version 300 es
-precision highp float;
-in vec3 vP, vN, vL; in float vF; out vec4 o;
-uniform vec3 uEye, uLamp; uniform float uWhite, uFog, uGone, uScale; ${NOISE}
-void main(){
-  float n = h3(floor(vL*90.) + 7.);
-  if(n < uGone) discard;
-  vec3 N = normalize(vN), E = normalize(uEye - vP), L = uLamp - vP;
-  float d = length(L)/uScale; L = normalize(L);
-  float lamp = max(dot(N,L),0.)*2.6/(1. + d*d*.35), sky = .5 + .5*N.y;
-  vec3 body = mix(vec3(.34,.38,.43), vec3(1.), vF);
-  vec3 c = body*(vec3(.055,.065,.08)*(.6 + sky) + vF*.13 + lamp*vec3(1.,.985,.96));
-  c += pow(max(dot(N, normalize(L + E)),0.), 46.)*.7/(1. + d*d*.3);
-  c += pow(1. - max(dot(N,E),0.), 3.)*vec3(.5,.62,.78)*.35*(1. - vF);
-  c = c/(1. + max(max(c.r,c.g),c.b)*.12)*uFog;
-  c += smoothstep(.09, 0., n - uGone)*step(.001, uGone)*vec3(.9,.95,1.);
-  o = vec4(mix(c, vec3(1.), uWhite), 1.);
-}`;
 const DOT_V = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aA; layout(location=1) in vec3 aB; layout(location=2) in vec4 aR; // from, to, (delay, size, light, free star)
@@ -96,24 +65,13 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
   const small = Math.min(innerWidth, innerHeight) < 700, count = small ? 18000 : 46000;
   const pic = async (url: string) => createImageBitmap(await (await get(url)).blob(), { premultiplyAlpha: "none" });
   const get = async (url: string) => { const r = await fetch(url, { signal }); if (!r.ok) throw Error(`${url} ${r.status}`); return r; };
-  const [raw, photo, depth] = await Promise.all([
-    get(TYPE).then((r) => new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()),
+  const [{ head, verts, index }, photo, depth] = await Promise.all([
+    loadLetters(),
     pic(`/hello/cover-${small ? 800 : 1440}.webp`), pic("/hello/cover-depth.webp"),
   ]);
   if (signal.aborted) return null;
 
-  const len = new DataView(raw).getUint32(0, true), head: Head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, len)));
-  const from = 4 + len, verts = new Int16Array(raw.slice(from, from + head.n * 12)), index = new Uint16Array(raw.slice(from + head.n * 12));
-
-  const make = (v: string, f: string) => {
-    const p = g.createProgram()!;
-    for (const [t, s] of [[g.VERTEX_SHADER, v], [g.FRAGMENT_SHADER, f]] as const) { const sh = g.createShader(t)!; g.shaderSource(sh, s); g.compileShader(sh); g.attachShader(p, sh); }
-    g.linkProgram(p);
-    if (!g.getProgramParameter(p, g.LINK_STATUS) && !g.isContextLost()) throw Error(g.getProgramInfoLog(p) || "shader");
-    const u: Record<string, WebGLUniformLocation> = {};
-    for (let i = 0; i < g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i++) { const n = g.getActiveUniform(p, i)!.name; u[n] = g.getUniformLocation(p, n)!; }
-    return { p, u };
-  };
+  const make = (v: string, f: string) => program(g, v, f);
   const letterP = make(LETTER_V, LETTER_F), dotP = make(DOT_V, DOT_F), picP = make(PIC_V, PIC_F), backP = make(BACK_V, BACK_F);
   const buffer = (kind: number, data: ArrayBufferView) => { g.bindBuffer(kind, g.createBuffer()); g.bufferData(kind, data, g.STATIC_DRAW); };
   const attr = (i: number, n: number, type: number, norm: boolean, stride: number, at: number) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, type, norm, stride, at); };
@@ -187,11 +145,11 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
 
   // ---- frame
   const FOV = 0.56, tan = Math.tan(FOV / 2), vp = new Float32Array(16);
-  let W = 1, H = 1, aspect = 1, raf = 0, near = false, mx = 0, my = 0, sx = 0, sy = 0, pin = 0, bar = 0.1, roof = 0.45, lost = false;
+  let W = 1, H = 1, aspect = 1, raf = 0, near = false, mx = 0, my = 0, sx = 0, sy = 0, pin = 0, bar = 0.1, roof = 0.45, ledge = 0.85, lost = false, res = 1, last = 0, slow = 0, seen = 0;
   const size = () => {
-    const box = el.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, small ? 1.75 : 2, Math.sqrt(3.4e6 / Math.max(1, box.width * box.height)));
+    const box = el.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, small ? 1.75 : 2, Math.sqrt(3.4e6 / Math.max(1, box.width * box.height))) * res;
     W = el.canvas.width = Math.max(1, Math.round(box.width * dpr)); H = el.canvas.height = Math.max(1, Math.round(box.height * dpr)); aspect = W / H;
-    bar = 80 / box.height; roof = el.panel.offsetTop / box.height;
+    bar = (box.height < 480 ? 56 : 80) / box.height; ledge = el.say.offsetTop / box.height; roof = el.panel.offsetTop / box.height;
   };
   /** View and projection for a camera at `e` that looks at `t`. */
   const look = (e: number[], t: number[]) => {
@@ -213,6 +171,9 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
     raf = 0;
     if (!near || lost) return;
     raf = requestAnimationFrame(frame);
+    // A device that can't keep up gets fewer pixels, in steps, and keeps the motion.
+    const dt = now - last; last = now;
+    if (dt < 200) { slow += dt; if (++seen === 24) { if (slow / 24 > 23 && res > 0.5) { res *= 0.8; size(); } slow = seen = 0; } }
     const box = el.section.getBoundingClientRect(), want = clamp(-box.top / Math.max(1, box.height - innerHeight));
     pin = Math.abs(want - pin) > 0.2 ? want : pin + (want - pin) * 0.22; // smooths touch steps; a jump lands at once
     const p = pin, t = now / 1000, tall = aspect < 0.95;
@@ -220,13 +181,17 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
 
     // The sentence fills most of the frame, whatever its shape.
     const fit = Math.max(say.wide / (tall ? 0.88 : 0.7) / aspect, (el.lines.length * LEAD) / 0.74) / (2 * tan);
+    const read = ease(seg(p, 0.35, 0.42));
     const pull = ease(seg(p, 0, 0.2)), go = ease(seg(p, 0.5, 0.64));
     const start = say.all[0], sX = start.x + 0.116, sY = start.y + 0.36;
-    const dist = 0.13 * (fit / 0.13) ** out(pull), q = 1 - (dist / fit) ** 1.6, turn = seg(p, 0.03, 0.2) * (1 - go);
+    // While the line of text shows, the sentence steps back and up to leave it room.
+    const tallness = (el.lines.length * LEAD) / (2 * fit * tan), back = Math.max(1, tallness / (ledge - 0.1)), lift = (0.5 - Math.min(0.44, (ledge - 0.02) / 2 + 0.01)) * 2 * fit * tan * back;
+    const near0 = Math.min(0.13, 0.055 / (2 * tan * aspect)); // close enough for one letter's face to fill the frame
+    const dist = mix(1, back, read * (1 - go)) * near0 * (fit / near0) ** out(pull), q = 1 - (dist / fit) ** 1.6, turn = seg(p, 0.03, 0.2) * (1 - go);
     const yaw = turn * mix(-0.62, 0.5, ease(seg(p, 0.1, 0.5))) + sx * 0.1, tilt = turn * mix(-0.22, 0.12, ease(seg(p, 0.1, 0.44))) + sy * 0.05;
     const shut = ease(seg(p, 0.25, 0.36)), far = pull * (1 - shut);
-    const up = (far * -0.3 + ease(seg(p, 0.35, 0.42)) * (1 - go) * -0.34) * (tall ? 1.6 : 1);
-    const target = [sX * q, sY * q + up, 0], eye = [target[0] + Math.sin(yaw) * Math.cos(tilt) * dist, target[1] + Math.sin(tilt) * dist, 0.11 * (1 - Math.min(1, dist / fit * 8)) + Math.cos(yaw) * Math.cos(tilt) * dist];
+    const up = far * (tall ? -0.48 : -0.3) - read * (1 - go) * lift;
+    const target = [sX * q, sY * q + up, 0], eye = [target[0] + Math.sin(yaw) * Math.cos(tilt) * dist, target[1] + Math.sin(tilt) * dist, 0.11 * (1 - pull) + Math.cos(yaw) * Math.cos(tilt) * dist];
     look(eye, target);
     const VH = 2 * fit * tan, VW = VH * aspect; // what the camera sees at z = 0 once it has settled
 
@@ -273,7 +238,7 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
     }
     if (named > 0) {
       const top = tall ? pz * 0.4 : VH * bar, room = VH * roof - top; // between the site bar, or the chin, and the panel
-      const s = Math.min((tall ? VW * 0.9 : VW * 0.36) / name.wide, room / (el.name.length * LEAD)), x0 = -VW / 2 + (tall ? VW * 0.05 : VW * 0.035);
+      const s = Math.min((tall ? Math.min(VW * 0.9, VH * 0.42) : VW * 0.36) / name.wide, room / (el.name.length * LEAD)), x0 = -VW / 2 + (tall ? VW * 0.05 : VW * 0.035);
       const y0 = VH * 0.5 - VH * roof + s * ((el.name.length - 1) * LEAD + 0.2);
       g.uniform1f(letterP.u.uGone, 0); g.uniform1f(letterP.u.uWhite, 0); g.uniform1f(letterP.u.uScale, fit * 0.42);
       g.uniform3f(letterP.u.uLamp, x0 + VW * (0.2 + Math.sin(t * 0.4) * 0.16), y0 + VH * 0.16, fit * 0.36); g.uniform1f(letterP.u.uFog, 1);
@@ -283,10 +248,11 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
       });
     }
 
+    if (!el.canvas.classList.contains("on")) el.canvas.classList.add("on"); // until now the stage shows its own white
     const a = ease(seg(p, 0.36, 0.42)) * (1 - ease(seg(p, 0.5, 0.54)));
     style(el.say, a, (1 - ease(seg(p, 0.36, 0.42))) * 40 - ease(seg(p, 0.5, 0.54)) * 40);
     const b = ease(seg(p, 0.77, 0.84)); style(el.panel, b, (1 - b) * 36);
-    const f = seg(p, 0.94, 0.995); el.flash.style.transform = `translate(-50%, -50%) scale(${(ease(f) * Math.hypot(innerWidth, innerHeight) * 2.1 / 1000).toFixed(3)})`; el.flash.style.visibility = f > 0 ? "visible" : "hidden";
+    const f = seg(p, 0.94, 0.995); el.flash.style.transform = `translate(-50%, -50%) scale(${(ease(f) * Math.hypot(innerWidth, innerHeight) * 2.8 / 1000).toFixed(3)})`; el.flash.style.visibility = f > 0 ? "visible" : "hidden";
   };
   const wake = () => { if (near && !raf && !document.hidden) raf = requestAnimationFrame(frame); };
   const io = new IntersectionObserver(([e]) => { near = e.isIntersecting; wake(); });

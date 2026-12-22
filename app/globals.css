@@ -103,7 +103,7 @@
   .tap { display: inline-flex; align-items: center; min-height: 44px; }
 
   /* Display type: the opening headline's voice, reused at three sizes. */
-  .display { font-weight: 500; font-stretch: 84%; letter-spacing: -0.04em; line-height: 0.94; font-size: clamp(2.75rem, 1rem + 7.4vw, 9rem); }
+  .display { font-weight: 500; font-stretch: 84%; letter-spacing: -0.04em; line-height: 0.94; font-size: clamp(2.75rem, 1.4rem + 5vw, 6.75rem); }
   .display-2 { font-weight: 500; font-stretch: 84%; letter-spacing: -0.035em; line-height: 0.98; font-size: clamp(2rem, 1rem + 4.2vw, 5.25rem); }
 
   .btn-primary, .btn-line {

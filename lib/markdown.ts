@@ -1,5 +1,5 @@
 import { concepts, getConcept } from "@/content/concepts";
-import { about, contact, hello, maker, offers, photos, work } from "@/content/home";
+import { about, contact, hello, offers, work } from "@/content/home";
 import { designGroups } from "@/content/gallery";
 import { faq } from "@/content/faq";
 import { labs } from "@/content/labs";
@@ -41,9 +41,7 @@ const home = join(
   hello.promise,
   hello.text,
   "## About",
-  ...about.paras,
-  ...maker.text,
-  `${photos.questions.note}`,
+  ...about.chapters.map((c) => `### ${c.title}\n\n${c.text.join("\n\n")}`),
   "## Selected work",
   "These are my own products and systems, designed and built by me. They are not client projects.",
   ...ordered.map((p) => `### ${link(p.title, `/work/${p.slug}`)}\n\nProblem: ${p.bottleneck}\n\nResult: ${p.outcome}\n\nBuilt with: ${p.stack.join(", ")}`),

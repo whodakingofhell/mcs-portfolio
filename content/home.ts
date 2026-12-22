@@ -40,25 +40,34 @@ export const hello = {
   pick: "A role on your team",
 } as const;
 
+/** The story below the work. One photo per chapter; the introduction uses the portrait. `word` needs 3D letters, see blender/type/build.py. */
 export const about = {
   name: "About",
-  headline: "I used to answer the tickets.",
-  paras: [
-    "Most of my career has been on the support side: triaging tickets, reproducing bugs, walking people through fixes. The same questions kept coming back, so I learned to build the thing that stops them.",
-    "I started automating the parts of my own job that didn't need me, then kept going. Today I build with Next.js, TypeScript, PostgreSQL and Prisma, wire up workflows in n8n, Make and Zapier, and design interfaces in Figma.",
-    "Support still shapes every decision. If a user or a teammate has to ask how something works, I treat that as a bug.",
+  chapters: [
+    {
+      word: "Support",
+      title: "I used to answer the tickets.",
+      text: [
+        "Most of my career has been on the support side: triaging tickets, reproducing bugs, walking people through fixes. The same questions kept coming back, so I learned to build the thing that stops them.",
+      ],
+      photo: { img: "standing", small: 640, large: 1080, w: 1080, h: 1611, sizes: "(min-width: 60rem) 66svh, 50svh", alt: "Mark Chester Santos standing in a dark barong, hands clasped" },
+    },
+    {
+      word: "2023",
+      title: "BS Information Technology",
+      text: ["South Mansfield College, class of 2023.", "Today I build with Next.js, TypeScript, PostgreSQL and Prisma, wire up workflows in n8n, Make and Zapier, and design interfaces in Figma."],
+      photo: { img: "graduation", small: 800, large: 1440, w: 1440, h: 2162, sizes: "(min-width: 60rem) 60svh, 50svh", alt: "Mark Chester Santos in a black and gold graduation gown" },
+      card: { img: "class-of-2023", alt: "South Mansfield College graduation card: Congratulations, class of 2023, Mark Chester R. Santos, Bachelor of Science in Information Technology" },
+    },
+    {
+      word: "Maker",
+      title: "I made this site.",
+      text: ["The galaxy at the top, the projects you can try, the form at the bottom. I designed and built all of it.", "If it held your attention this far, that's what I'd like to do for your product."],
+      photo: { img: "beanie", small: 540, large: 540, w: 540, h: 960, sizes: "540px", alt: "Mark Chester Santos relaxing in an orange beanie" },
+      action: "Hire the person who made this",
+      pick: "A role on your team",
+    },
   ],
-} as const;
-
-/** The pitch under About. Ches asked for it on 2026-12-22: say who made this site and invite employers to write. */
-export const maker = {
-  headline: "I made this site.",
-  text: [
-    "The galaxy at the top, the projects you can try, the form at the bottom. I designed and built all of it.",
-    "If it held your attention this far, that's what I'd like to do for your product. Tell me what you're building.",
-  ],
-  action: "Hire the person who made this",
-  pick: "A role on your team",
 } as const;
 
 export const offers = {
@@ -115,12 +124,4 @@ export const ring = {
     { img: "bground-studio", title: "BGround studio", href: "/design", w: 960, h: 540, concept: false },
     { img: "playvault-filters", title: "PlayVault filters", href: "/work/playvault-game-store", w: 390, h: 664, concept: false },
   ],
-} as const;
-
-/** One photo per section, so they are met one at a time. The introduction uses the portrait. */
-export const photos = {
-  about: { img: "graduation", large: 1200, w: 1200, h: 1802, alt: "Mark Chester Santos in a black and gold graduation gown" },
-  maker: { img: "beanie", large: 540, w: 540, h: 960, alt: "Mark Chester Santos relaxing in an orange beanie" },
-  questions: { img: "class-of-2023", large: 1080, w: 1080, h: 1074, alt: "South Mansfield College graduation card: Congratulations, class of 2023, Mark Chester R. Santos, Bachelor of Science in Information Technology", note: "BS Information Technology, South Mansfield College, class of 2023." },
-  contact: { img: "standing", large: 1080, w: 1080, h: 1611, alt: "Mark Chester Santos standing in a dark barong, hands clasped" },
 } as const;
