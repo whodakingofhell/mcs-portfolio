@@ -26,3 +26,6 @@
 @media (max-width: 23.5rem) {
   header.site-bar > [href="/#contact"] { display: none; }
 }
+@media (max-width: 22rem) {
+  .sound-choice { bottom: calc(12rem + env(safe-area-inset-bottom, 0px)); }
+}
