@@ -104,7 +104,7 @@ export function Voyage() {
       load(i);
       if (ready[i] || p > 0.3) load(i + 1);
       if (ready[i] && !v.seeking) {
-        const t = clipAt(stop.kind, p) * (stop.until ?? 1) * (v.duration - 0.04);
+        const t = clipAt(stop.kind, p) * (v.duration - 0.04);
         if (Math.abs(v.currentTime - t) > 0.012) v.currentTime = t;
       }
       // Planet clips begin and end on black by themselves. Project clips stay on their last frame, so they dip to black here.
