@@ -24,7 +24,7 @@ export function SiteFooter() {
           <span className="mt-1 block text-xs">
             Earth surface from NASA Blue Marble. Clouds and city lights from{" "}
             <a href="https://www.solarsystemscope.com/textures/" className="text-link">Solar System Scope</a>,{" "}
-            <a href="https://creativecommons.org/licenses/by/4.0/" className="text-link">CC BY 4.0</a>, merged and recoloured.
+            <a href="https://creativecommons.org/licenses/by/4.0/" className="text-link">CC BY 4.0</a>, merged and recoloured. Terrain around the Philippines courtesy of the U.S. Geological Survey (SRTM, GMTED2010) and NOAA (ETOPO1).
           </span>
         </p>
         <ul className="flex flex-wrap gap-6">

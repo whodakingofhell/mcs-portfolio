@@ -83,7 +83,7 @@ export const GLOW_V = `#version 300 es
 void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(p*2. - 1., 0., 1.); }`;
 export const GLOW_F = `#version 300 es
 precision highp float;
-uniform vec2 uRes, uCore; uniform float uGlow, uSquash, uGain, uDusk, uSize, uWarp, uRush;
+uniform vec2 uRes, uCore; uniform float uGlow, uSquash, uGain, uDusk, uSize, uWarp, uRush, uFlash;
 out vec4 o;
 float n(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
 void main(){
@@ -103,13 +103,13 @@ void main(){
       w += step(.45, h1)*smoothstep(1.3, .3, across)*smoothstep(0., .12, along)*smoothstep(1., .2, along)*(1. - z)*(.35 + .65*h2);
     }
   }
-  o = vec4(dusk + vec3(g*uGain + w*uWarp + (n(gl_FragCoord.xy) - .5)/200.), 0.);  // noise hides 8-bit banding
+  o = vec4(dusk + uFlash + vec3(g*uGain + w*uWarp + (n(gl_FragCoord.xy) - .5)/200.), 0.);  // noise hides 8-bit banding
 }`;
 // Earth is ray-traced, so its edge stays sharp at any size. The same pass closes the cloud deck at the end.
 export const EARTH_F = `#version 300 es
 precision highp float;
 uniform vec2 uRes; uniform float uF, uWhite, uTime, uReady, uTexW;
-uniform vec3 uC, uSun; uniform mat3 uRot; uniform sampler2D uMap;
+uniform vec3 uC, uSun, uLand; uniform mat3 uRot; uniform sampler2D uMap, uRegion; uniform vec4 uBox; uniform float uNear, uPing;
 out vec4 o;
 float h3(vec3 p){ p = fract(p*.3183099 + .1); p *= 17.; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }
 float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3. - 2.*f);
@@ -129,24 +129,45 @@ void main(){
       float t = b - sqrt(max(1. - l*l, 0.));
       vec3 n = rd*t - uC, q = uRot*n, sl = uRot*uSun;
       float ndv = max(-dot(n, rd), .02), ndl = dot(n, uSun);
-      float lod = clamp(log2(uTexW/6.2831853*(2.*t/(uRes.y*uF))/sqrt(ndv)), 0., 7.);
+      float foot = 2.*t/(uRes.y*uF)/sqrt(ndv), lod = clamp(log2(uTexW/6.2831853*foot), 0., 7.);
       float cs = cos(uTime*.004), sn = sin(uTime*.004);
       mat3 drift = mat3(cs,0.,-sn, 0.,1.,0., sn,0.,cs);              // clouds slide over the ground
-      vec3 m = map(q, lod), qc = drift*q;
+      // The clouds are a shell above the ground, so they shift against it as the camera moves.
+      float hc = max(1.018*1.018 - l*l, 0.);
+      vec3 qc = drift*(uRot*normalize(rd*(b - sqrt(hc)) - uC));
+      vec3 m = map(q, lod);
       float ground = mix(.18, m.r, uReady), city = m.b*uReady;
+      // Around the Philippines a sharper map takes over, with real mountains and sea floor.
+      vec2 ll = vec2(atan(q.x, q.z), asin(clamp(q.y, -1., 1.))), uv = (ll - uBox.xy)/uBox.zw;
+      vec2 e2 = smoothstep(vec2(0.), vec2(.14), uv)*smoothstep(vec2(1.), vec2(.86), uv);
+      float reg = e2.x*e2.y*uNear;
+      vec3 N = n;
+      if(reg > 0.){
+        vec3 pm = textureLod(uRegion, vec2(uv.x, 1. - uv.y), clamp(log2(float(textureSize(uRegion, 0).x)/uBox.z*foot) - .3, 0., 8.)).rgb;
+        ground = mix(ground, pm.r, reg);
+        vec2 sl2 = (pm.gb - .5)*3.4*reg;
+        vec3 east = normalize(vec3(q.z, 0., -q.x)), north = cross(q, east);
+        N = transpose(uRot)*normalize(q - east*sl2.x - north*sl2.y);
+      }
+      float raised = dot(N, uSun);
+      float open = exp(-pow(distance(q, uLand)/.30, 2.))*uNear;       // the weather clears over the Philippines
       float fine = fbm(qc*34.);
       float raw = mix(fbm(qc*4.)*.8, map(qc, lod).g, uReady);
-      float cloud = smoothstep(.12, .66, raw + (fine - .5)*.75*smoothstep(.03, .35, raw));
-      float shade = mix(1., .45, smoothstep(.2, .8, mix(raw, map(normalize(drift*(q + sl*.014)), lod).g, uReady)));  // cloud shadows
+      float cloud = smoothstep(.12, .66, raw + (fine - .5)*.75*smoothstep(.03, .35, raw))*(1. - .86*open);
+      float shade = mix(1., .42, smoothstep(.2, .8, mix(raw, map(normalize(drift*(q + sl*.022)), lod).g, uReady))*(1. - .8*open));
       float day = smoothstep(-.10, .32, ndl), sea = smoothstep(.27, .19, ground);
-      ground *= mix(.75 + .5*fbm(q*90.), 1., sea);                    // grain, so land holds up close
+      ground *= mix(.75 + .5*fbm(q*90.), 1., max(sea, reg));          // grain, so land holds up close
       vec3 land = ground*mix(vec3(.92,.97,1.), vec3(.42,.66,1.), sea)*shade;
       vec3 hv = normalize(uSun - rd);
-      land += sea*pow(max(dot(n, hv), 0.), 14.)*vec3(.13,.16,.20)*(1. - cloud);
-      float relief = .80 + .55*(fine - .35);
+      land += sea*pow(max(dot(n, hv), 0.), 26.)*vec3(.16,.20,.25)*(1. - cloud);
+      float relief = .74 + .75*(fine - .35);
       vec3 sky = vec3(.95,.98,1.)*relief;
-      col = mix(land*.86, sky, cloud*.96)*day*(.25 + .95*max(ndl, 0.));
+      vec3 lit3 = land*1.05*day*(.16 + 1.15*max(raised, 0.));
+      col = mix(lit3, sky*.98*day*(.20 + .98*max(ndl, 0.)), cloud*.96);
       col += vec3(1.,.93,.82)*pow(city, 1.3)*1.5*(1. - day)*(1. - cloud*.8);
+      // The light the whole shot follows, waiting at the landing point.
+      float ld = distance(q, uLand), ring = abs(ld - uPing*.075)/.0022;
+      col += vec3(1.,.90,.74)*uNear*(1.5*exp(-ld*ld*90000.) + .5*exp(-ld*60.) + .55*exp(-ring*ring)*(1. - uPing));
       float rim = pow(1. - ndv, 3.2);
       col = mix(col, vec3(.50,.68,.92)*day, rim*.75);
       col = col/(1. + col*.12);

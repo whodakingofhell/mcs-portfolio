@@ -1,52 +1,58 @@
 /* The opening is black and white in both themes: the scene sets its own light. */
 .op-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #000; }
-.op-dive { position: relative; height: 560svh; }
+.op-dive { position: relative; height: 820svh; }
 .op-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; color: #fff; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
 /* Once the cloud has closed the page itself is white, so nothing depends on the last canvas frame. */
 .op-white { background: #fff; }
-.op-scrim { position: absolute; inset: auto 0 0; height: 50%; background: linear-gradient(#0000, #1a2229b3 80%, #1a2229e6); pointer-events: none; transition: opacity 0.6s; }
-.op-copy { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); pointer-events: none; transition: opacity 0.25s; }
-.op-copy h1 { font-weight: 500; font-stretch: 84%; line-height: 0.94; letter-spacing: -0.04em; text-wrap: initial; }
-.op-head { display: block; font-size: 6.6vw; white-space: nowrap; }
-.op-word, .op-char { display: inline-block; }
-.op-bar { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 0.5rem 1.5rem; padding-top: 0.875rem; border-top: 1px solid #ffffff59; }
+.op-scrim { position: absolute; inset: auto 0 0; height: 34%; background: linear-gradient(#0000, #10171dd9); pointer-events: none; transition: opacity 0.6s; }
+
+/* One line above the core, one below it. The gap between them is where the core burns. */
+.op-copy { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.25s; }
+.op-head { position: absolute; inset: 0; font-size: min(13.2vw, 25svh); font-weight: 500; font-stretch: 84%; line-height: 0.82; letter-spacing: -0.045em; text-wrap: initial; }
+.op-line { position: absolute; left: 0; right: 0; bottom: 60%; text-align: center; white-space: nowrap; }
+.op-line + .op-line { bottom: auto; top: 54%; }
+.op-char { display: inline-block; will-change: transform; }
+.op-orbit > span { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform; }
+.op-orbit > span > span { display: block; transform: translate(-50%, -50%); font-size: 1rem; white-space: nowrap; text-shadow: 0 0 12px #000, 0 0 4px #000; }
+
+.op-screens { position: absolute; inset: 0; perspective: 1400px; pointer-events: none; }
+.op-screens img { position: absolute; left: 50%; top: 50%; width: min(78vw, 66rem); max-width: none; visibility: hidden; border-radius: 1.25rem; box-shadow: 0 0 0 0.5rem #0b0f13, 0 0 0 0.6rem #46525c; will-change: transform; }
+.op-screens .op-tall { width: min(48vw, 27rem); border-radius: 2.5rem; }
+.op-place { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+.op-place span { position: absolute; left: 1.5rem; top: -0.75em; padding-left: 2.75rem; font-size: clamp(1.25rem, 2vw, 1.75rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.5; text-shadow: 0 0 16px #000a; }
+.op-place span::before { content: ""; position: absolute; left: 0; top: 50%; width: 2.25rem; height: 1px; background: currentColor; }
+
+.op-bar { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 0.5rem 1.5rem; }
 .op-role { flex: 1; }
 .op-hint { font-variant-numeric: tabular-nums; }
 .op-stay { min-height: 44px; padding: 0 1.125rem; background: #000; color: #fff; border: 1px solid #fff; font-weight: 500; cursor: pointer; }
 .op-stay:hover, .op-stay[aria-pressed="true"] { background: #fff; color: #000; }
 .op-stay:focus-visible { outline-color: #fff; }
-.op-staying .op-copy { opacity: 0; }
+.op-staying .op-head { opacity: 0; }
 .op-staying .op-scrim { opacity: 0.35; }
 .op-staying .op-stage { cursor: grab; }
 .op-staying .op-stage.op-drag { cursor: grabbing; }
 
-/* The dive ends in pure white just as this starts to enter, so the join cannot be seen. */
-.op-intro { position: relative; margin-top: -100svh; min-height: 125svh; padding: 13svh var(--gutter); display: flex; align-items: center; background: #fff; color: #000; }
-.op-intro p { max-width: 19ch; font-size: clamp(2.125rem, 5.9vw, 6.5rem); font-weight: 500; font-stretch: 84%; line-height: 1; letter-spacing: -0.04em; }
 /* Everything after the shot covers the canvas. A section marked data-galaxy lets it show through again. */
 .op-after { position: relative; background: var(--color-bg); }
 .op-stats { position: fixed; z-index: 30; left: 0; bottom: 0; margin: 0; padding: 0.375rem 0.75rem; background: #000; color: #fff; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 
 /* One still frame, no pin, no dive: reduced motion, or no WebGL. */
 .op-still .op-dive { height: 100svh; }
-.op-still .op-intro { margin-top: 0; min-height: 100svh; }
 .op-still .op-stage { cursor: default; }
 .op-still :is(.op-hint, .op-stay) { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .op-dive { height: 100svh; }
-  .op-intro { margin-top: 0; min-height: 100svh; }
   .op-hint, .op-stay { display: none; }
 }
-
 @media (max-width: 700px) {
-  .op-copy { bottom: calc(9.25rem + env(safe-area-inset-bottom, 0px)); }
-  .op-head { white-space: normal; font-size: 16.4vw; line-height: 0.9; }
-  .op-scrim { height: 68%; }
+  .op-head { font-size: 21vw; }
+  .op-line { bottom: 59%; }
+  .op-line + .op-line { top: 52%; }
+  .op-orbit > span > span { font-size: 0.875rem; }
   .op-bar { flex-wrap: wrap; justify-content: space-between; }
   .op-role { flex: 1 0 100%; }
-  .op-intro { min-height: 100svh; }
 }
-@media (max-height: 480px) { .op-copy { bottom: 5.5rem; } }
 
 /* On the home page the header floats over the shot as solid chips, readable on black, white and footage. */
 html:has(.op-dive) .site-header { position: fixed; inset: 0 0 auto; border: 0; background: none; color: #fff; pointer-events: none; }

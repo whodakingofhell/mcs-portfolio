@@ -1,0 +1,34 @@
+/* Default: two stills in the page flow. This is what reduced motion and no-script visitors get. */
+.night { position: relative; background: #fff; color: #fff; }
+.night-clip { display: none; }
+.night-panel { position: relative; height: 100svh; overflow: hidden; background: #0b1118; }
+.night-still img, .night-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.night-text { position: absolute; inset: auto 0 0; padding: 7rem var(--gutter) calc(2.25rem + env(safe-area-inset-bottom, 0px)); background: linear-gradient(#0000, #060a0fd9 62%); }
+.night-line { font-size: clamp(1.75rem, 3.7vw, 4rem); font-weight: 500; font-stretch: 84%; line-height: 1.04; letter-spacing: -0.03em; }
+p.night-line { padding-right: max(var(--gutter), 100vw - 30ch); text-wrap: balance; }
+.night-card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) auto; align-items: end; gap: 1rem 2.5rem; }
+.night-card h2 { font-size: clamp(2.25rem, 5.4vw, 6rem); font-weight: 500; font-stretch: 84%; line-height: 0.94; letter-spacing: -0.04em; }
+.night-card p { max-width: 46ch; }
+.night-note { margin-top: 0.375rem; font-size: 0.875rem; color: #d3d8de; }
+.night-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.125rem; background: #fff; color: #000; font-weight: 500; white-space: nowrap; }
+.night-link:hover { background: #000; color: #fff; }
+.night-link:focus-visible { outline-color: #fff; }
+
+/* With motion: one pinned frame, scroll moves the camera. data-theme is set by script, so it doubles as a script check. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme] .night { height: 700svh; margin-top: -100svh; background: none; pointer-events: none; }
+  html[data-theme] .night-frame { position: sticky; top: 0; height: 100svh; overflow: hidden; background: #fff; visibility: hidden; }
+  html[data-theme] .night-on .night-frame { visibility: visible; }
+  html[data-theme] .night-window { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+  html[data-theme] .night-clip { display: block; opacity: 0; }
+  html[data-theme] .night-panel { position: absolute; inset: 0; height: auto; background: none; pointer-events: none; }
+  html[data-theme] :is(.night-still, .night-text) { visibility: hidden; opacity: 0; }
+  html[data-theme] .night-card { pointer-events: auto; }
+  /* No WebGL: the opening is a still, so there is nothing to overlap. */
+  html[data-theme].op-still .night { margin-top: 0; }
+}
+@media (max-width: 700px) {
+  .night-card { grid-template-columns: minmax(0, 1fr); }
+  .night-link { justify-self: start; }
+  p.night-line { padding-right: var(--gutter); }
+}
