@@ -102,6 +102,8 @@ export function letterflight(item: HTMLElement, stop: Stop, video: HTMLVideoElem
         const dx = tx - ox, dy = ty - oy, m = e0, r = mix(Math.hypot(dx, dy), size * (0.16 + 0.26 * f), m), th = Math.atan2(dy, dx) + m * (2.5 + f * 1.4);
         x = ox + Math.cos(th) * r;
         y = oy + Math.sin(th) * r * mix(1, 0.72, m);
+        // On a narrow screen the arm is wider than the picture, so they keep inside the edges.
+        x = Math.min(W - h * 0.3, Math.max(Math.min(tx, h * 0.3), x));
         s = mix(1, 0.2, m);
         turn = m * 1.1;
       } else if (stop.letters === "rings") {
