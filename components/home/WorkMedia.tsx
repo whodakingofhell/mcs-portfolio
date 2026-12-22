@@ -1,0 +1,190 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useSeen } from "./useSeen";
+
+/** The picture for each project. Real screens where they exist, otherwise the project's own numbers drawn live. */
+export function WorkMedia({ slug }: { slug: string }) {
+  if (slug === "paios-agent-ops") return <Runs />;
+  if (slug === "ai-appointment-assistant") return <Zones />;
+  if (slug === "job-finder") return <Sift />;
+  if (slug === "skyland-real-estate") return <Skyland />;
+  if (slug === "playvault-game-store") return <PlayVault />;
+  return null;
+}
+
+/* ---------- PAIOS: every scheduled run is one dot ---------- */
+const RUNS = 601, DONE = 47; // 7.8% of 601
+const lit = (() => {
+  const s = new Set<number>();
+  let seed = 11;
+  while (s.size < DONE) { seed = (seed * 16807) % 2147483647; s.add(seed % RUNS); }
+  return s;
+})();
+
+function Runs() {
+  const cv = useRef<HTMLCanvasElement>(null);
+  const [box, seen] = useSeen<HTMLDivElement>(0.3);
+  useEffect(() => {
+    const c = cv.current, el = box.current;
+    if (!c || !el) return;
+    const g = c.getContext("2d")!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0, t0 = 0, mx = -1e4, my = -1e4, W = 0, H = 0;
+    const size = () => {
+      const d = Math.min(devicePixelRatio || 1, 2);
+      W = el.clientWidth; H = el.clientHeight;
+      c.width = W * d; c.height = H * d;
+      g.setTransform(d, 0, 0, d, 0, 0);
+      paint(still || !document.documentElement.classList.contains("motion") ? 1 : seen ? 1 : 0);
+    };
+    const paint = (k: number) => {
+      g.clearRect(0, 0, W, H);
+      const pad = Math.max(20, W * 0.06), low = 92, w = W - pad * 2, h = H - pad - low;
+      const cols = Math.max(12, Math.round(Math.sqrt((RUNS * w) / Math.max(h, 1)))), rows = Math.ceil(RUNS / cols);
+      const step = Math.min(w / cols, h / rows), r = step * 0.34;
+      const n = k * (RUNS + 60);
+      for (let i = 0; i < RUNS; i++) {
+        const a = Math.max(0, Math.min(1, (n - i) / 60));
+        if (!a) break;
+        const x = pad + ((i % cols) + 0.5) * step, y = pad + (Math.floor(i / cols) + 0.5) * step;
+        const near = Math.max(0, 1 - Math.hypot(x - mx, y - my) / 110);
+        const on = lit.has(i);
+        g.globalAlpha = a * (on ? 1 : 0.24 + near * 0.5);
+        g.fillStyle = "#fff";
+        g.beginPath();
+        g.arc(x, y, r * (on ? 1 : 0.42 + near * 0.4) * (0.4 + 0.6 * a), 0, 7);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    };
+    size();
+    const ro = new ResizeObserver(size);
+    ro.observe(el);
+    const run = (now: number) => {
+      t0 ||= now;
+      const k = Math.min(1, (now - t0) / 2200);
+      paint(1 - Math.pow(1 - k, 2));
+      if (k < 1) raf = requestAnimationFrame(run);
+    };
+    if (seen && !still) raf = requestAnimationFrame(run);
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const b = el.getBoundingClientRect();
+      mx = e.clientX - b.left; my = e.clientY - b.top;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => paint(1));
+    };
+    const leave = () => { mx = my = -1e4; paint(1); };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerleave", leave);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); };
+  }, [seen, box]);
+  return (
+    <div ref={box} className="m m-runs on-dark" role="img" aria-label="601 dots, one for each scheduled agent run. The 47 bright ones finished, which is 7.8 percent.">
+      <canvas ref={cv} aria-hidden="true" />
+      <p aria-hidden="true"><b>601</b> scheduled agent runs. The bright 7.8% finished. Free model limits stopped the rest.</p>
+    </div>
+  );
+}
+
+/* ---------- Appointment Assistant: one moment, three clocks ---------- */
+const ZONES = [["Manila", 8], ["UTC, as stored", 0], ["New York", -5]] as const;
+const clock = (min: number) => {
+  const m = ((Math.round(min) % 1440) + 1440) % 1440, h = Math.floor(m / 60);
+  return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+
+function Zones() {
+  const [t, setT] = useState(780); // 13:00 UTC
+  const [box, seen] = useSeen<HTMLDivElement>(0.4);
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!seen || touched.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0, t0 = 0;
+    const run = (now: number) => {
+      t0 ||= now;
+      const k = Math.min(1, (now - t0) / 1900);
+      if (touched.current) return;
+      setT(Math.round((240 + 540 * (1 - Math.pow(1 - k, 3))) / 15) * 15);
+      if (k < 1) raf = requestAnimationFrame(run);
+    };
+    raf = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(raf);
+  }, [seen]);
+  return (
+    <div ref={box} className="m m-zones on-dark">
+      <ul>
+        {ZONES.map(([name, off]) => {
+          const local = t + off * 60;
+          return (
+            <li key={name}>
+              <span>{name}</span>
+              <b>{clock(local)}</b>
+              <i aria-hidden="true" style={{ "--t": local / 1440 } as React.CSSProperties} />
+            </li>
+          );
+        })}
+      </ul>
+      <label>
+        <span>Move the booking</span>
+        <input type="range" className="range" min={0} max={1425} step={15} value={t} aria-valuetext={`${clock(t + 480)} in Manila, ${clock(t - 300)} in New York`}
+          onChange={(e) => { touched.current = true; setT(Number(e.target.value)); }} />
+      </label>
+    </div>
+  );
+}
+
+/* ---------- Job Finder: what gets dropped, and why ---------- */
+const ROWS = [
+  [62, "Hires in one country only", 0], [78, "Title and skills match", 91], [48, "Scam wording", 0], [70, "On-site only", 0], [56, "Posted on two feeds, merged", 84], [66, "Needs a clearance", 0],
+] as const;
+
+function Sift() {
+  const [box, seen] = useSeen<HTMLDivElement>(0.45);
+  return (
+    <div ref={box} className={`m m-sift on-dark${seen ? " in" : ""}`}>
+      <ul aria-label="Example of how listings are filtered">
+        {ROWS.map(([w, why, score], i) => (
+          <li key={i} className={score ? "keep" : "drop"} style={{ "--i": i, "--w": `${w}%` } as React.CSSProperties}>
+            <span className="bar" aria-hidden="true" />
+            <span className="why">{score ? why : `Dropped: ${why.toLowerCase()}`}</span>
+            {score ? <b>{score}<span className="sr-only"> out of 99 fit score</span></b> : null}
+          </li>
+        ))}
+      </ul>
+      <p>Illustration of the filter rules. Listings are private, so none are shown.</p>
+    </div>
+  );
+}
+
+/* ---------- Real screens ---------- */
+const ui = (n: string) => `/design/ui/${n}.webp`;
+
+function Skyland() {
+  return (
+    <div className="m m-sky">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="pano" src={ui("skyland-tour")} srcSet={`${ui("skyland-tour-sm")} 1536w, ${ui("skyland-tour")} 3072w`} sizes="(min-width: 60rem) 120vw, 260vw" width={3072} height={938} loading="lazy" decoding="async" alt="360 degree render of a living room, from the Skyland listing tours" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="phone" src={ui("skyland-phone")} srcSet={`${ui("skyland-phone-sm")} 390w, ${ui("skyland-phone")} 780w`} sizes="20rem" width={780} height={1688} loading="lazy" decoding="async" alt="Skyland home page on a phone, with buttons to browse properties or book an appraisal above a 3D house" />
+    </div>
+  );
+}
+
+function PlayVault() {
+  const shots = [
+    ["playvault-shop", "PlayVault shop page: filters on the left and a grid of games with prices"],
+    ["playvault-game", "PlayVault game page: a photo of the actual copy for sale, its price and its details"],
+  ];
+  return (
+    <div className="m m-vault">
+      {shots.map(([n, alt]) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={n} className="desk" src={ui(n)} srcSet={`${ui(`${n}-sm`)} 960w, ${ui(n)} 1920w`} sizes="(min-width: 60rem) 60vw, 130vw" width={1920} height={1200} loading="lazy" decoding="async" alt={alt} />
+      ))}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="phone" src={ui("playvault-filters")} srcSet={`${ui("playvault-filters-sm")} 390w, ${ui("playvault-filters")} 780w`} sizes="18rem" width={780} height={1328} loading="lazy" decoding="async" alt="PlayVault on a phone with the filter sheet open" />
+    </div>
+  );
+}

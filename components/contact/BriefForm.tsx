@@ -1,20 +1,23 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { useLens } from "@/components/lens/LensProvider";
-import { gmailCompose, site } from "@/content/site";
-import { briefRoles, roleForLens } from "@/content/contact";
+import { gmailCompose } from "@/content/site";
+import { briefRoles } from "@/content/contact";
 
 type Status = "idle" | "sending" | "sent" | "fallback" | "error";
 
 export function BriefForm() {
   const id = useId();
-  const { lens } = useLens();
-  const [role, setRole] = useState<string>(roleForLens[lens]);
+  const [role, setRole] = useState<string>(briefRoles[0]);
   const [status, setStatus] = useState<Status>("idle");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => setRole(roleForLens[lens]), [lens]);
+  // The "Hire me" cards pick the matching option on their way here.
+  useEffect(() => {
+    const on = (e: Event) => setRole((e as CustomEvent<string>).detail);
+    window.addEventListener("mcs:pick", on);
+    return () => window.removeEventListener("mcs:pick", on);
+  }, []);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -30,6 +33,7 @@ export function BriefForm() {
       });
       if (res.ok) {
         setStatus("sent");
+        window.dispatchEvent(new CustomEvent("mcs:sound", { detail: "success" }));
         form.reset();
         return;
       }
@@ -41,7 +45,7 @@ export function BriefForm() {
       if (res.status === 503) {
         // Email service unavailable: open Gmail compose with the brief filled in.
         const bodyText = `${data.message}\n\n${data.name}${data.company ? `, ${data.company}` : ""}\n${data.email}`;
-        window.open(gmailCompose(`Brief: ${role} role`, bodyText), "_blank", "noopener,noreferrer");
+        window.open(gmailCompose(`Portfolio: ${role}`, bodyText), "_blank", "noopener,noreferrer");
         setStatus("fallback");
         return;
       }
@@ -51,62 +55,49 @@ export function BriefForm() {
     }
   }
 
-  const input = "w-full rounded-sm border border-border bg-bg px-3 py-3 text-base text-ink hover:border-ink-muted";
-  const label = "text-sm font-medium text-ink";
-  const err = (k: string) =>
-    errors[k] ? (
-      <p id={`${id}-${k}-err`} className="text-sm text-accent">
-        {errors[k]}
-      </p>
-    ) : null;
+  const err = (k: string) => (errors[k] ? <p id={`${id}-${k}-err`} className="field-err">{errors[k]}</p> : null);
 
   if (status === "sent") {
     return (
-      <div className="grid gap-2 border-t border-border pt-6" role="status">
-        <p className="text-xl font-semibold">Got it. Thanks for the brief.</p>
+      <div className="grid content-start gap-2" role="status">
+        <p className="display-2">Got it. Thank you.</p>
         <p className="text-ink-muted">I&apos;ll reply to the email you gave me.</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-5">
-      <fieldset className="grid gap-2">
-        <legend className={`${label} mb-2`}>Role you&apos;re hiring for</legend>
-        <div className="lens-options">
+    <form onSubmit={onSubmit} noValidate className="grid content-start gap-7">
+      <fieldset>
+        <legend className="legend mb-2">What is this about?</legend>
+        <div className="picks">
           {briefRoles.map((r) => (
-            <label key={r} className="lens-option">
+            <label key={r} className="pick">
               <input type="radio" name="role-choice" value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
               {r}
             </label>
           ))}
         </div>
       </fieldset>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <label htmlFor={`${id}-name`} className={label}>Your name</label>
-          <input id={`${id}-name`} name="name" autoComplete="name" required className={input}
-            aria-invalid={!!errors.name} aria-describedby={errors.name ? `${id}-name-err` : undefined} />
+      <div className="grid gap-7 sm:grid-cols-2">
+        <div className="field">
+          <label htmlFor={`${id}-name`}>Your name</label>
+          <input id={`${id}-name`} name="name" autoComplete="name" required aria-invalid={!!errors.name} aria-describedby={errors.name ? `${id}-name-err` : undefined} />
           {err("name")}
         </div>
-        <div className="grid gap-1.5">
-          <label htmlFor={`${id}-email`} className={label}>Work email</label>
-          <input id={`${id}-email`} name="email" type="email" autoComplete="email" required className={input}
-            aria-invalid={!!errors.email} aria-describedby={errors.email ? `${id}-email-err` : undefined} />
+        <div className="field">
+          <label htmlFor={`${id}-email`}>Email</label>
+          <input id={`${id}-email`} name="email" type="email" autoComplete="email" required aria-invalid={!!errors.email} aria-describedby={errors.email ? `${id}-email-err` : undefined} />
           {err("email")}
         </div>
       </div>
-
-      <div className="grid gap-1.5">
-        <label htmlFor={`${id}-company`} className={label}>Company (optional)</label>
-        <input id={`${id}-company`} name="company" autoComplete="organization" className={input} />
+      <div className="field">
+        <label htmlFor={`${id}-company`}>Company (optional)</label>
+        <input id={`${id}-company`} name="company" autoComplete="organization" />
       </div>
-
-      <div className="grid gap-1.5">
-        <label htmlFor={`${id}-msg`} className={label}>The role or problem, in a few lines</label>
-        <textarea id={`${id}-msg`} name="message" rows={4} required className={input}
-          aria-invalid={!!errors.message} aria-describedby={errors.message ? `${id}-message-err` : undefined} />
+      <div className="field">
+        <label htmlFor={`${id}-msg`}>The role or the problem, in a few lines</label>
+        <textarea id={`${id}-msg`} name="message" rows={4} required aria-invalid={!!errors.message} aria-describedby={errors.message ? `${id}-message-err` : undefined} />
         {err("message")}
       </div>
 
@@ -125,7 +116,7 @@ export function BriefForm() {
           {status === "error" && (
             <>
               That didn&apos;t send.{" "}
-              <a href={gmailCompose(`Brief: ${role} role`)} target="_blank" rel="noopener noreferrer" className="text-link">
+              <a href={gmailCompose(`Portfolio: ${role}`)} target="_blank" rel="noopener noreferrer" className="text-link">
                 Email me through Gmail
               </a>{" "}
               instead.

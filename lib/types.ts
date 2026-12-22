@@ -1,12 +1,3 @@
-export type LensId = "all" | "automation" | "fullstack" | "design";
-
-export interface Lens {
-  id: LensId;
-  label: string;
-  pitch: string;
-  tools: string[];
-}
-
 export interface FlowStep {
   label: string;
   tool: string;
@@ -35,18 +26,12 @@ export interface EstimatorPreset {
 export interface Project {
   slug: string;
   title: string;
-  /** One short verb shown huge on the home work stage. */
-  stageWord: string;
   bottleneck: string;
   outcome: string;
   stack: string[];
-  /** Lower number = listed earlier under that lens. */
-  order: Record<LensId, number>;
   teardown: Teardown;
   /** Optional time-saved calculator with example inputs for this kind of task. */
   estimator?: EstimatorPreset;
-  /** Optional looping clip for the teardown media slot. Files live in public/work/<slug>/. */
-  media?: { mp4: string; webm?: string; poster: string; label: string; caption: string };
 }
 
 export interface ExperienceItem {

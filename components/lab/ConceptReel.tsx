@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 type Props = {
   /** Path without extension: expects .webm, .mp4 and -poster.webp next to each other. */
   src: string;
+  poster?: string;
   label: string;
   caption: string;
   width: number;
@@ -15,7 +16,7 @@ type Props = {
  * A short muted screen recording of a concept demo. Plays only while on screen,
  * can be paused, and shows the still frame when reduced motion is on.
  */
-export function ConceptReel({ src, label, caption, width, height }: Props) {
+export function ConceptReel({ src, poster = `${src}-poster.webp`, label, caption, width, height }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [still, setStill] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -46,19 +47,19 @@ export function ConceptReel({ src, label, caption, width, height }: Props) {
   const media = "block h-auto w-full";
   return (
     <figure className="grid gap-2">
-      <div className="overflow-hidden rounded-xl border border-border bg-surface" style={{ aspectRatio: `${width} / ${height}` }}>
+      <div className="overflow-hidden bg-surface" style={{ aspectRatio: `${width} / ${height}` }}>
         {still ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`${src}-poster.webp`} alt={label} width={width} height={height} className={media} loading="lazy" />
+          <img src={poster} alt={label} width={width} height={height} className={media} loading="lazy" />
         ) : (
-          <video ref={video} muted loop playsInline preload="none" poster={`${src}-poster.webp`} aria-label={label} width={width} height={height} className={media}>
+          <video ref={video} muted loop playsInline preload="none" poster={poster} aria-label={label} width={width} height={height} className={media}>
             <source src={`${src}.webm`} type="video/webm" />
             <source src={`${src}.mp4`} type="video/mp4" />
           </video>
         )}
       </div>
       <figcaption className="flex items-center justify-between gap-4">
-        <span className="font-mono text-xs text-ink-muted">{caption}</span>
+        <span className="text-sm text-ink-muted">{caption}</span>
         {!still && (
           <button type="button" onClick={toggle} className="text-link tap whitespace-nowrap text-sm" aria-pressed={paused}>
             {paused ? "Play" : "Pause"}

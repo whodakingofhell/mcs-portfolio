@@ -1,46 +1,39 @@
-import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { concepts } from "@/content/concepts";
-import { ConceptBadge } from "@/components/lab/ConceptBadge";
-import { Tag } from "@/components/ui/Tag";
+import { PageHead } from "@/components/page/Page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Concepts",
-  description: "Concept projects by Mark Chester Santos: made-up brands built end to end, each with a Figma file, a working demo and a write-up.",
-  alternates: { canonical: "/lab" },
-};
+export const metadata = pageMeta("/lab", "The Lab: games and concept sites", "Playable games and concept sites by Mark Chester Santos. Made-up brands built end to end, each with a working demo and a write-up.");
+
+/** Games first: they are the part people can play. */
+const pieces = [...concepts].sort((a, b) => Number(b.demo.endsWith(".html")) - Number(a.demo.endsWith(".html")));
 
 export default function LabPage() {
   return (
-    <div className="container-page grid gap-10 pt-14 pb-20 md:pt-20">
-      <header className="grid gap-4">
-        <Link href="/#concepts" className="text-link tap w-fit text-sm">
-          ← Home
-        </Link>
-        <h1 className="text-3xl font-semibold">Concepts</h1>
-        <p className="prose-measure text-lg text-ink-muted">
-          Each concept is a made-up brand with a real problem to solve. I design it in Figma, build it, and write up the decisions. None of
-          them are client work, and every number in them is sample data.
-        </p>
-      </header>
-      <ul className="grid gap-6">
-        {concepts.map((c) => (
-          <li key={c.slug} className="grid gap-3 border-t border-border pt-6 md:grid-cols-[6rem_minmax(0,1fr)_auto] md:gap-8">
-            <p className="font-mono text-sm text-ink-muted">{c.number}</p>
-            <div className="grid gap-2">
-              <h2 className="text-xl font-semibold">{c.status === "live" ? <Link href={`/lab/${c.slug}`}>{c.title}</Link> : c.title}</h2>
-              <p className="prose-measure text-ink-muted">{c.summary}</p>
-              <div className="flex flex-wrap gap-2">
-                {c.skills.map((s) => (
-                  <Tag key={s}>{s}</Tag>
-                ))}
+    <div className="container-page page">
+      <PageHead back={{ href: "/", label: "Home" }} title="The Lab" lede="Two games you can play in the browser, and two sites for a brand I made up. None of it is client work, and every number inside is sample data." />
+      <ul className="lab-list">
+        {pieces.map((c) => {
+          const game = c.demo.endsWith(".html");
+          return (
+            <li key={c.slug}>
+              <span className="rule" aria-hidden="true" />
+              <Link href={`/lab/${c.slug}`} className="lab-shot" tabIndex={-1} aria-hidden="true">
+                <Image src={c.cover} alt="" width={1440} height={900} className="shot" sizes="(min-width: 60rem) 58vw, 100vw" />
+              </Link>
+              <div>
+                <p className="text-ink-muted">{c.kind}. {game ? "Original game." : "Concept brand."}</p>
+                <h2 className="display-2"><Link href={`/lab/${c.slug}`}>{c.title.split(":")[0]}</Link></h2>
+                <p>{c.summary}</p>
+                <p className="flex flex-wrap gap-x-6">
+                  {game ? <a href={c.demo} className="text-link tap">Play it</a> : <Link href={c.demo} className="text-link tap">Open the demo</Link>}
+                  <Link href={`/lab/${c.slug}`} className="text-link tap">Read the write-up<span className="sr-only"> for {c.title.split(":")[0]}</span></Link>
+                </p>
               </div>
-            </div>
-            <div className="grid content-start gap-2">
-              {c.status === "live" ? <ConceptBadge /> : <span className="font-mono text-xs text-ink-muted">In progress</span>}
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
