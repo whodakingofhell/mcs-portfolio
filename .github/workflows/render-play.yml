@@ -1,5 +1,5 @@
 name: render-play
-# Renders the PlayVault vault on CPU runners, then commits the encoded clips to this branch.
+# Renders the PlayVault shop on CPU runners, then commits the encoded clips to this branch.
 on:
   push:
     branches: [claude/play-render]
@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 200
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 14
       matrix: ${{ fromJson(needs.plan.outputs.m) }}
     steps:
       - uses: actions/checkout@v4
@@ -62,15 +62,15 @@ jobs:
           mkdir -p public/opening
           for k in wide tall; do
             [ "$(ls $k | wc -l)" -eq "$N" ]
-            o=public/opening/play-$k-v2
+            o=public/opening/play-$k-v3
             ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libx264 -preset veryslow -crf $([ $k = tall ] && echo 25 || echo 23) -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=out_color_matrix=bt709 -movflags +faststart $o.mp4 &
             for f in 0062 0119; do cwebp -quiet -q 86 $k/$f.png -o $o-$f.webp; done
           done
           wait
           # The same frames at laptop size: scaled down, so still sharp, and lighter to fetch.
-          ffmpeg -v error -y -framerate 30 -i wide/%04d.png -c:v libx264 -preset veryslow -crf 24 -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=1600:900:flags=lanczos:out_color_matrix=bt709 -movflags +faststart public/opening/play-mid-v2.mp4
+          ffmpeg -v error -y -framerate 30 -i wide/%04d.png -c:v libx264 -preset veryslow -crf 24 -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=1600:900:flags=lanczos:out_color_matrix=bt709 -movflags +faststart public/opening/play-mid-v3.mp4
           ls -l public/opening
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add public/opening && git commit -qm "Render: PlayVault vault" && git push
+          git add public/opening && git commit -qm "Render: PlayVault shop" && git push
