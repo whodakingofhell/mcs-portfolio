@@ -8,6 +8,10 @@ permissions:
   contents: read
 env:
   N: '180'
+  # Only the frames up to LAST are rendered. The rest did not change, so they come from the run in KEEP.
+  # After a change to later frames, set LAST to 179 and KEEP to ''. Artifacts are kept for 3 days.
+  LAST: '37'
+  KEEP: '51020850051'
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -18,7 +22,7 @@ jobs:
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'PY'
           import json
-          j=[dict(kind='wide',w=2560,h=1440,k=k,of=14) for k in range(14)]+[dict(kind='tall',w=1080,h=1920,k=k,of=6) for k in range(6)]
+          j=[dict(kind='wide',w=2560,h=1440,k=k,of=10) for k in range(10)]+[dict(kind='tall',w=1080,h=1920,k=k,of=5) for k in range(5)]
           print('m='+json.dumps({'include':j}))
           PY
   render:
@@ -40,7 +44,7 @@ jobs:
           pip install -q bpy==5.3.1 pillow numpy scipy
       - run: |
           mkdir raw out
-          python blender/booking/scene.py ${{ matrix.w }} ${{ matrix.h }} 48 raw $(seq -s' ' ${{ matrix.k }} ${{ matrix.of }} $((N-1))) | grep -E 'FRAME|Error'
+          python blender/booking/scene.py ${{ matrix.w }} ${{ matrix.h }} 48 raw $(seq -s' ' ${{ matrix.k }} ${{ matrix.of }} $LAST) | grep -E 'FRAME|Error'
           python blender/booking/post.py raw out
       - uses: actions/upload-artifact@v4
         with:
@@ -52,9 +56,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg webp
+      - uses: actions/download-artifact@v4
+        if: env.KEEP != ''
+        with: { path: wide, pattern: wide-*, merge-multiple: true, run-id: '${{ env.KEEP }}', github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        if: env.KEEP != ''
+        with: { path: tall, pattern: tall-*, merge-multiple: true, run-id: '${{ env.KEEP }}', github-token: '${{ github.token }}' }
       - uses: actions/download-artifact@v4
         with: { path: wide, pattern: wide-*, merge-multiple: true }
       - uses: actions/download-artifact@v4
@@ -63,11 +74,11 @@ jobs:
           mkdir -p public/opening
           for k in wide tall; do
             [ "$(ls $k | wc -l)" -eq "$N" ]
-            o=public/opening/booking-$k-v2
+            o=public/opening/booking-$k-v3
             ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libx264 -preset veryslow -crf 20 -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=out_color_matrix=bt709 -movflags +faststart $o.mp4 &
             for f in 0093 0179; do cwebp -quiet -q 88 $k/$f.png -o $o-$f.webp; done
           done
-          ffmpeg -v error -y -framerate 30 -i wide/%04d.png -c:v libx264 -preset veryslow -crf 20 -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=1600:900:flags=lanczos:out_color_matrix=bt709 -movflags +faststart public/opening/booking-mid-v2.mp4 &
+          ffmpeg -v error -y -framerate 30 -i wide/%04d.png -c:v libx264 -preset veryslow -crf 20 -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=1600:900:flags=lanczos:out_color_matrix=bt709 -movflags +faststart public/opening/booking-mid-v3.mp4 &
           wait
           ls -l public/opening
       - run: |

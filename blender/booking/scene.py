@@ -22,6 +22,7 @@ def mat(name,col,rough=.5,metal=0,emit=0,coat=0,brush=None):
 WARM=(1,.62,.27)
 M=dict(steel=mat('steel',(.46,.47,.49),.24,1,brush=60),dark=mat('dark',(.13,.135,.145),.30,1,brush=50),black=mat('black',(.008,.0085,.010),.22,coat=.8),blade=mat('blade',(.12,.125,.135),.30,1),
  polish=mat('polish',(.62,.63,.65),.09,1),ink=mat('ink',(.86,.87,.88),.45,emit=.35),hand=mat('hand',(.90,.90,.89),.25,coat=.5),brass=mat('brass',(.62,.42,.20),.24,1,brush=70),floor=mat('floor',(.016,.018,.022),.55))
+ink_e=next(x for x in M['ink'].node_tree.nodes if x.type=='BSDF_PRINCIPLED').inputs['Emission Strength']
 def grain(m,scale,k):                                           # fine sandblasted surface
     n=m.node_tree.nodes; l=m.node_tree.links; p=next(x for x in n if x.type=='BSDF_PRINCIPLED'); tc=n.new('ShaderNodeTexCoord'); t=n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=scale; t.inputs['Detail'].default_value=3; l.new(tc.outputs['Object'],t.inputs['Vector']); b=n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=k; b.inputs['Distance'].default_value=.002; l.new(t.outputs[0],b.inputs['Height']); l.new(b.outputs[0],p.inputs['Normal'])
 M['bridge']=mat('bridge',(.20,.205,.215),.30,1); grain(M['blade'],90,.10)
@@ -137,9 +138,9 @@ rl=bpy.data.lights.new('rl','POINT'); rl.color=WARM; rl.shadow_soft_size=.03; ad
 fl=bpy.data.objects.new('floor',bpy.data.meshes.new('f')); fl.data.from_pydata([(-40,-40,-1.252),(40,-40,-1.252),(40,40,-1.252),(-40,40,-1.252)],[],[(0,1,2,3)]); fl.data.materials.append(M['floor']); C.objects.link(fl)
 def area(loc,tgt,sx,sy,e,col=(1,1,1)):
     q=bpy.data.lights.new('a','AREA'); q.shape='RECTANGLE'; q.size=sx; q.size_y=sy; q.energy=e; q.color=col; o=bpy.data.objects.new('a',q); o.location=loc; o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); o.visible_camera=False; C.objects.link(o); return q
-LT=[(area((-4.5,-3.5,4.5),(0,0,0),3.6,1.6,1),160,620),(area((5.5,-2.5,2.2),(0,0,0),1.0,4.5,1,(.80,.89,1)),60,430),(area((0,1.5,5),(0,0,0),6,1.2,1,(.92,.96,1)),60,420),(area((-5,3.5,1.6),(0,0,.2),1,3.5,1,(.72,.84,1)),0,240),(area((-1.5,-6.5,2.6),(0,0,0),3.4,.5,1),60,150)]
+LT=[(area((-4.5,-3.5,4.5),(0,0,0),3.6,1.6,1),620),(area((5.5,-2.5,2.2),(0,0,0),1.0,4.5,1,(.80,.89,1)),430),(area((0,1.5,5),(0,0,0),6,1.2,1,(.92,.96,1)),420),(area((-5,3.5,1.6),(0,0,.2),1,3.5,1,(.72,.84,1)),240),(area((-1.5,-6.5,2.6),(0,0,0),3.4,.5,1),150)]
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; bg=next(x for x in nt.nodes if x.type=='BACKGROUND'); bg.inputs[0].default_value=(1,1,1,1); lp=nt.nodes.new('ShaderNodeLightPath'); mr=nt.nodes.new('ShaderNodeMapRange'); nt.links.new(lp.outputs['Is Camera Ray'],mr.inputs['Value']); nt.links.new(mr.outputs[0],bg.inputs[1])
-# Metal needs something to mirror: a studio with bright and dark bands, which the camera itself sees as plain white.
+# Metal needs something to mirror: a studio with bright and dark bands, which the camera itself sees as black.
 gm=nt.nodes.new('ShaderNodeNewGeometry'); sp=nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(gm.outputs['Incoming'],sp.inputs[0]); mp=nt.nodes.new('ShaderNodeMapRange'); mp.inputs['From Min'].default_value=1; mp.inputs['From Max'].default_value=-1; nt.links.new(sp.outputs[2],mp.inputs['Value'])
 rp=nt.nodes.new('ShaderNodeValToRGB'); el=rp.color_ramp.elements; el[0].color=(.35,.35,.35,1); el[1].color=(1,1,1,1)
 for q_,v in((.40,.55),(.47,.04),(.56,.06),(.60,1.5),(.72,1.5),(.76,.10),(.86,.15)): e_=el.new(q_); e_.color=(v,v,v,1)
@@ -163,8 +164,9 @@ def setf(i):
     t=i/(N-1); az,el,d,lx,ly,lz=path(CAM,t); az,el=math.radians(az),math.radians(el); q=Vector((lx,ly,lz)); p=q+Vector((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)))*d
     co.location=p; co.rotation_euler=(q-p).to_track_quat('-Z','Y').to_euler(); cam.lens=52 if tall else 40; cam.dof.focus_distance=max(.4,d-.35 if t<.3 or t>.75 else d-.5); cam.dof.aperture_fstop=16
     for k,g in P.items(): g.location.z=z_of(k,t)
-    inside=ss(.17,.205,t); fl.hide_render=inside<.5; mr.inputs['To Min'].default_value=.9*(1-inside)+.05*inside; mr.inputs['To Max'].default_value=16*(1-inside)+.003*inside
-    for ld,a,b in LT: ld.energy=a+(b-a)*inside
+    up=[ss(.06,.14,t),ss(.045,.11,t),ss(.032,.09,t),ss(.10,.195,t),ss(.06,.14,t)]; room=ss(.032,.12,t); ink_e.default_value=.35*ss(.04,.11,t)   # out of black: the edges catch light first, then the dial
+    mr.inputs['To Min'].default_value=.05*room; mr.inputs['To Max'].default_value=.003*room
+    for (ld,e),k in zip(LT,up): ld.energy=e*k
     # the booking travels front to back, then waits in the middle until the clock is whole
     s=ss(.34,.66,t); zf=3.6; z=zf+(-.9-zf)*s; z=z*(1-ss(.62,.80,t))+(-.05)*ss(.62,.80,t) if t>.62 else z; req.location=(0,0,z); on=ss(.26,.34,t); req.hide_render=on<=0
     req.scale=(max(on,.01),)*3; req_e.default_value=60*on; rl.energy=16*on*(1-.55*ss(.72,.84,t))

@@ -88,7 +88,7 @@ export const shots: readonly ShotContent[] = [
     title: "AI Appointment Assistant",
     note: "A working build, being reworked. The clock is a 3D scene made for this site.",
     clip: "/opening/booking",
-    version: "v2",
+    version: "v3",
     stills: ["0093", "0179"],
     screens: 6,
   },
