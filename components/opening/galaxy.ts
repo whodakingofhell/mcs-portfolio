@@ -509,7 +509,7 @@ export function mountGalaxy(els: Els): () => void {
 
   /* ---------- Loop: runs only while the canvas can be seen ---------- */
   const cues = [cue("core", CORE), cue("earth", SWIRL), cue("clouds", 0.91)];
-  let fN = 0, fT = 0, slow = 0;
+  let fN = 0, fT = 0, slow = 0, odd = false;
   function frame(now: number) {
     raf = 0;
     const raw = now - last, dt = Math.min(raw, 50) / 1000;
@@ -545,7 +545,9 @@ export function mountGalaxy(els: Els): () => void {
     const behind = !!back && back.length > 0, seen = !past || behind;
     if (behind) bk = clamp((H - back[0].top) / (back[0].height + H));
     if (seen && gl) {
-      if (!still || dirty || behind !== wasBehind) {
+      // As a page background the galaxy drifts slowly: on phones every second frame is enough, and leaves the time to the scroll.
+      odd = !odd;
+      if ((!still && !(small && behind && odd)) || dirty || behind !== wasBehind) {
         const c = shot(prog, behind);
         draw(gl, c, prog, still ? 1 : ss(0, 900, now - born));
         if (!behind) {

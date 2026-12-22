@@ -124,13 +124,16 @@ void main(){
     }
   }
   // Through the light at the core: a burst of rays that leaves the corners black, never a grey wash over the picture.
-  vec2 fd = (gl_FragCoord.xy - uCore)/min(uRes.x*1.3, uRes.y); float fl = length(fd), ray = 0.;
-  for(float i = 0.; i < 3.; i++){                                            // uneven spokes, long and short, that thin out with distance
-    float k = floor(26.*exp2(i*1.3)), a = (atan(fd.y, fd.x)/6.2831853 + .5)*k, f = fract(a), c0 = n(vec2(mod(floor(a), k), i + 3.)), c1 = n(vec2(mod(floor(a) + 1., k), i + 3.));
-    ray += mix(c0, c1, f*f*(3. - 2.*f))*.4;
+  float burst = 0.;
+  if(uFlash > 0.){
+    vec2 fd = (gl_FragCoord.xy - uCore)/min(uRes.x*1.3, uRes.y); float fl = length(fd), ray = 0.;
+    for(float i = 0.; i < 3.; i++){                                            // uneven spokes, long and short, that thin out with distance
+      float k = floor(26.*exp2(i*1.3)), a = (atan(fd.y, fd.x)/6.2831853 + .5)*k, f = fract(a), c0 = n(vec2(mod(floor(a), k), i + 3.)), c1 = n(vec2(mod(floor(a) + 1., k), i + 3.));
+      ray += mix(c0, c1, f*f*(3. - 2.*f))*.4;
+    }
+    burst = uFlash*(.85*exp(-fl*fl*46.) + .30*exp(-fl*4.2) + .75*pow(ray, 3.)*exp(-fl*2.6)*smoothstep(0., .16, fl));
+    burst /= 1. + burst*.35;
   }
-  float burst = uFlash*(.85*exp(-fl*fl*46.) + .30*exp(-fl*4.2) + .75*pow(ray, 3.)*exp(-fl*2.6)*smoothstep(0., .16, fl));
-  burst /= 1. + burst*.35;
   o = vec4(dusk + burst*vec3(1., .985, .955) + vec3(g*uGain + w*uWarp + (n(gl_FragCoord.xy) - .5)/200.), 0.);  // noise hides 8-bit banding
 }`;
 // Earth is ray-traced, so its edge stays sharp at any size. The same pass closes the cloud deck at the end.
