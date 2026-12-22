@@ -5,7 +5,7 @@
 import { greeting, scene } from "@/content/opening";
 import { cue } from "@/lib/cue";
 import { invited, spell } from "./greeting";
-import { DUST_F, EARTH_F, GLOW_F, GLOW_V, STREAK_F, STREAK_V, WORD_V } from "./shaders";
+import { DUST_F, EARTH_F, GLOW_F, GLOW_V, POINTER_F, STREAK_F, STREAK_V, WORD_V } from "./shaders";
 
 type Els = {
   canvas: HTMLCanvasElement;
@@ -41,11 +41,14 @@ const HINT = "Scroll to fall in";
 const COUNT_MS = 1200;
 /** Seconds the greeting takes: gathering, holding, going home, and going home when the visitor scrolls on. */
 const GATHER = 2.6, HELD = 2.8, HOME = 2.2, HURRY = 0.8;
+/** Loading order of a row of pictures: every eighth, then every fourth, and so on. */
+const rank = (i: number, n: number) => (i === n - 1 ? 0 : i % 8 === 0 ? 1 : i % 4 === 0 ? 2 : i % 2 === 0 ? 3 : 4);
 /** Stages of the shot, as a share of the scroll: core reached, swirl left behind. */
 const CORE = 0.27, SWIRL = 0.56;
 export function mountGalaxy(els: Els): () => void {
   const { canvas: cv, dive, stage, bar, hint, stay, scrim, next, place, stats } = els;
-  const [beam, sat, pin, lockOn, named, coords] = [".op-beam", ".op-sat", ".op-pin", ".op-lock", ".op-name", ".op-coords"].map((q) => place.querySelector<HTMLElement>(q)!);
+  const [beam, pin, named, coords] = [".op-beam", ".op-pin", ".op-name", ".op-coords"].map((q) => place.querySelector<HTMLElement>(q)!);
+  const sat = place.querySelector<HTMLCanvasElement>(".op-sat")!;
   const root = document.documentElement;
   const mq = matchMedia("(prefers-reduced-motion: reduce)");
   const ac = new AbortController();
@@ -60,7 +63,7 @@ export function mountGalaxy(els: Els): () => void {
   let nDust: number = scene.dust[size], nLine: number = scene.lines[size];
   let cap = 2;
   let gl: WebGL2RenderingContext | null = null;
-  let P: Record<"dust" | "line" | "glow" | "earth", Prog>;
+  let P: Record<"dust" | "line" | "glow" | "earth" | "pointer", Prog>;
   let vao: WebGLVertexArrayObject[] = [];
   let tex: WebGLTexture | null = null, tex2: WebGLTexture | null = null, ready = 0, near = 0, texW = 4096;
   let map: ImageBitmap | null = null, region: ImageBitmap | null = null;
@@ -130,7 +133,7 @@ export function mountGalaxy(els: Els): () => void {
     if (dead || !gl || gl.isContextLost()) return;
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(0, 0, 1, 1);
-    for (const s of [0.45, 0.62, 0.9]) draw(gl, shot(s, false), s, 0);
+    for (const s of [0.45, 0.62, 0.86]) draw(gl, shot(s, false), s, 0);
     gl.disable(gl.SCISSOR_TEST);
     dirty = true;
     kick();
@@ -140,7 +143,7 @@ export function mountGalaxy(els: Els): () => void {
     gl = cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
     if (!gl) return false;
     const g = gl;
-    P = { dust: program(g, WORD_V, DUST_F), line: program(g, STREAK_V, STREAK_F), glow: program(g, GLOW_V, GLOW_F), earth: program(g, GLOW_V, EARTH_F.replace("OCTAVES", small ? "3" : "5")) };
+    P = { dust: program(g, WORD_V, DUST_F), line: program(g, STREAK_V, STREAK_F), glow: program(g, GLOW_V, GLOW_F), earth: program(g, GLOW_V, EARTH_F.replace("OCTAVES", small ? "3" : "5")), pointer: program(g, GLOW_V, POINTER_F) };
     let s = 7; // fixed seed: the same sky on every visit
     const rnd = () => ((s = (Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5) | 0) >>> 0) / 4294967296;
     const a = new Float32Array(scene.dust[size] * 4);
@@ -349,7 +352,45 @@ export function mountGalaxy(els: Els): () => void {
       g.uniform1i(u.uMap, 0);
       g.uniform1i(u.uRegion, 1);
       g.drawArrays(g.TRIANGLES, 0, 3);
+      const at = fix(c, s);
+      if (at.show) {
+        const { p, u } = P.pointer, box = g.isEnabled(g.SCISSOR_TEST), half = ((at.size * 2.6 * c.f) / -at.at[2]) * (c.h / 2);
+        g.useProgram(p);
+        if (!box) {
+          g.enable(g.SCISSOR_TEST);
+          g.scissor(Math.floor(at.x * c.w - half), Math.floor((1 - at.y) * c.h - half * 0.75), Math.ceil(half * 2), Math.ceil(half * 1.75));
+        }
+        g.uniform2f(u.uRes, c.w, c.h);
+        g.uniform1f(u.uF, c.f);
+        g.uniform1f(u.uSize, at.size);
+        g.uniform1f(u.uLock, at.lock);
+        g.uniform1f(u.uTime, t);
+        g.uniform1f(u.uShow, at.show);
+        g.uniform3fv(u.uAt, at.at);
+        g.uniform3fv(u.uSun, E.sun);
+        g.uniform3fv(u.uLean, at.lean);
+        g.uniformMatrix3fv(u.uB, false, at.axes);
+        g.drawArrays(g.TRIANGLES, 0, 3);
+        if (!box) g.disable(g.SCISSOR_TEST);
+      }
     }
+  }
+
+  /** Where the satellite is and how the pointer stands: x, y are the landing point and hx, hy the lamp, as shares of the screen. */
+  function fix(c: Shot, s: number) {
+    const E = c.earth!, asp = c.w / c.h, tall = asp < 0.8, show = ss(0.72, 0.76, s) * (1 - ss(0.89, 0.925, s)), pass = clamp((s - 0.72) / 0.205);
+    const unit = (v: number[]) => { const m = Math.hypot(...v); return v.map((a) => a / m); };
+    const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const at = [0, 1, 2].map((i) => E.C[i] + E.R[i * 3] * E.land[0] + E.R[i * 3 + 1] * E.land[1] + E.R[i * 3 + 2] * E.land[2]), z = -at[2];
+    const sx = mix(tall ? 0.72 : 0.9, tall ? 0.64 : 0.77, pass), sy = mix(tall ? 0.17 : 0.2, tall ? 0.21 : 0.25, pass);
+    const Y = unit(at.map((v, i) => v - E.C[i])), X = unit([Y[1], -Y[0], 0]), Z = [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]];
+    // It leans half way from straight up towards the satellite.
+    const far = z * 0.72, to = unit([((sx * 2 - 1) * asp * far) / c.f - at[0], ((1 - sy * 2) * far) / c.f - at[1], -far - at[2]]);
+    const lean = unit(to.map((v, i) => v * 0.8 + Y[i] * 0.62)), size = ((tall ? 0.2 : 0.27) * Math.pow(z, 0.35)) / c.f, lock = ss(0.735, 0.805, s);
+    const head = at.map((v, i) => v + lean[i] * size * (1.22 + (1 - lock) * 1.3));
+    const put = (p: number[]) => [((p[0] * c.f) / asp / -p[2]) * 0.5 + 0.5, 0.5 - ((p[1] * c.f) / -p[2]) * 0.5];
+    const [x, y] = put(at), [hx, hy] = put(head);
+    return { f: c.f, show, pass, lock, at, size, x, y, hx, hy, sx, sy, tall, lean: [dot(X, lean), dot(Y, lean), dot(Z, lean)], axes: [X[0], Y[0], Z[0], X[1], Y[1], Z[1], X[2], Y[2], Z[2]] };
   }
 
   /** No WebGL2: the same spiral, drawn once on a 2D canvas. */
@@ -384,18 +425,65 @@ export function mountGalaxy(els: Els): () => void {
     }
   }
 
-  /* The satellite crosses, its beam finds the landing point and the coordinates settle there. x, y: that point on screen. */
-  function locate(x: number, y: number, s: number) {
-    const lock = ss(0.735, 0.805, s), tall = W < H * 0.8, pass = clamp((s - 0.72) / 0.205);
-    const size = tall ? W * 0.5 : Math.min(W * 0.27, H * 0.5);
-    const sx = W * mix(tall ? 0.96 : 0.93, tall ? 0.66 : 0.75, pass), sy = H * mix(tall ? 0.17 : 0.2, tall ? 0.23 : 0.27, pass);
-    // The dish sits a little under the middle of the picture.
-    const dx = x - (sx + size * 0.02), dy = y - (sy + size * 0.13);
-    pin.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    sat.style.width = `${Math.round(size)}px`;
-    sat.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%) rotate(${mix(5, -4, pass).toFixed(2)}deg) scale(${mix(0.86, 1, pass).toFixed(3)})`;
-    beam.style.transform = `translate(${(x - dx).toFixed(1)}px,${(y - dy).toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(4)}rad) scale(${((Math.hypot(dx, dy) * lock) / 1000).toFixed(4)},${(0.5 * ss(0, 0.6, lock)).toFixed(3)})`;
-    lockOn.style.transform = `rotate(${((1 - lock) * 90).toFixed(1)}deg) scale(${mix(3.2, 1, lock).toFixed(3)})`;
+  /* The satellite's own turn is a row of rendered pictures. They are fetched once the fall has begun, sized for this screen,
+     and only the few round the one in view are kept unpacked. */
+  const files: Blob[] = [], turns = new Map<number, ImageBitmap | null>();
+  let shown = -1, asked = false;
+  async function loadTurn() {
+    asked = true;
+    const n = scene.satellite.frames, dir = scene.satellite[size];
+    // Last and every eighth come first, so there is always a near one to show.
+    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => rank(a, n) - rank(b, n));
+    for (let i = 0; i < n; i += 4)
+      await Promise.all(order.slice(i, i + 4).map(async (k) => {
+        const r = await fetch(`${dir}/${String(k).padStart(2, "0")}.webp`, { signal, priority: "low" } as RequestInit);
+        if (r.ok) files[k] = await r.blob();
+      }));
+  }
+  /** The frame nearest to i that passes the test. */
+  const nearest = (i: number, has: (k: number) => unknown) => {
+    for (let d = 0; d < scene.satellite.frames; d++) {
+      if (has(i - d)) return i - d;
+      if (has(i + d)) return i + d;
+    }
+    return -1;
+  };
+  function turnTo(q: number) {
+    const want = Math.round(q * (scene.satellite.frames - 1));
+    for (let i = want - 2; i <= want + 2; i++) {
+      const k = i === want ? nearest(want, (j) => files[j]) : i;
+      if (!files[k] || turns.has(k)) continue;
+      turns.set(k, null);
+      createImageBitmap(files[k]).then((b) => (dead ? b.close() : void turns.set(k, b)), () => turns.delete(k));
+    }
+    const i = nearest(want, (k) => turns.get(k)), pic = turns.get(i);
+    for (const [k, b] of turns) if (b && k !== i && Math.abs(k - want) > 6) {
+      b.close();
+      turns.delete(k);
+    }
+    if (!pic || i === shown) return;
+    if (sat.width !== pic.width) {
+      sat.width = pic.width;
+      sat.height = pic.height;
+    }
+    const pen = sat.getContext("2d")!;
+    pen.clearRect(0, 0, pic.width, pic.height);
+    pen.drawImage(pic, 0, 0);
+    shown = i;
+  }
+
+  /* The satellite crosses and turns, its signal reaches the lamp on the pointer, and the coordinates settle. */
+  function locate(at: ReturnType<typeof fix>, s: number) {
+    const { lock, pass, tall } = at, wide = tall ? W * 0.7 : Math.min(W * 0.4, H * 0.76);
+    const sx = W * at.sx, sy = H * at.sy, hx = W * at.hx, hy = H * at.hy, fromX = sx - wide * 0.02, fromY = sy + wide * 0.13;
+    // The dial's radius on screen.
+    const dial = (at.size * 0.73 * at.f * H) / 2 / -at.at[2];
+    turnTo(pass);
+    pin.style.setProperty("--dial", `${dial.toFixed(1)}px`);
+    pin.style.transform = `translate(${(at.x * W).toFixed(1)}px,${(at.y * H).toFixed(1)}px)`;
+    sat.style.width = `${Math.round(wide)}px`;
+    sat.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%) scale(${mix(0.8, 1, pass).toFixed(3)})`;
+    beam.style.transform = `translate(${fromX.toFixed(1)}px,${fromY.toFixed(1)}px) rotate(${Math.atan2(hy - fromY, hx - fromX).toFixed(4)}rad) scaleX(${((Math.max(0, Math.hypot(hx - fromX, hy - fromY) - dial * 0.2) * lock) / 1000).toFixed(4)})`;
     named.style.opacity = ss(0.76, 0.8, s).toFixed(2);
     const off = 1 - lock, lat = scene.land.lat + (scene.look.lat - scene.land.lat - 9) * off, lon = scene.land.lon + 38 * off;
     const text = `${lat.toFixed(2)}° N, ${lon.toFixed(2)}° E`;
@@ -461,12 +549,9 @@ export function mountGalaxy(els: Els): () => void {
         const c = shot(prog, behind);
         draw(gl, c, prog, still ? 1 : ss(0, 900, now - born));
         if (!behind) {
-          const E = c.earth, show = E ? ss(0.72, 0.76, prog) * (1 - ss(0.89, 0.925, prog)) : 0;
-          if (E && show) {
-            const at = [0, 1, 2].map((i) => E.C[i] + E.R[i * 3] * E.land[0] + E.R[i * 3 + 1] * E.land[1] + E.R[i * 3 + 2] * E.land[2]);
-            const asp = c.w / c.h, z = -at[2];
-            locate((((at[0] * c.f) / asp / z) * 0.5 + 0.5) * W, (0.5 - ((at[1] * c.f) / z) * 0.5) * H, prog);
-          }
+          if (!asked && !still && prog > 0.04) void loadTurn().catch(() => {});
+          const at = c.earth && fix(c, prog), show = at ? at.show : 0;
+          if (at && show) locate(at, prog);
           place.style.opacity = show.toFixed(2);
         }
       }
@@ -623,5 +708,6 @@ export function mountGalaxy(els: Els): () => void {
     if (gl) for (const { p } of Object.values(P)) gl.deleteProgram(p);
     map?.close();
     region?.close();
+    for (const b of turns.values()) b?.close();
   };
 }

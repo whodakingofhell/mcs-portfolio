@@ -24,7 +24,7 @@ export function Shot({ shot }: { shot: ShotContent }) {
     <section id={shot.id} className={shot.follows ? "shot shot-follows" : "shot"} style={{ "--screens": shot.screens } as React.CSSProperties} aria-labelledby={`${shot.id}-title`}>
       <div className="shot-frame">
         <div className="shot-window">
-          <ShotClip clip={shot.clip} version={shot.version} early={!shot.follows} />
+          <ShotClip clip={shot.clip} version={shot.version} early={!shot.follows} leaves={shot.leaves} />
           <div className="shot-panel">
             <Still shot={shot} frame={shot.stills[0]} />
             {shot.statement ? (

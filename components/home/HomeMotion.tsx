@@ -53,7 +53,7 @@ export function HomeMotion() {
         if (r.top > v * 1.2 || r.bottom < -v * 0.2) continue;
         const p = n ? clamp(1 - (n.top - r.top) / (r.height * 1.02)) : 0; // how far the next card has covered this one
         const s = inner[i].style;
-        s.filter = fine && p > 0.02 && p < 1 ? `blur(${(p * 7).toFixed(1)}px)` : "";
+        s.filter = fine && p > 0.02 && p < 1 ? `brightness(${(1 - p * 0.6).toFixed(3)})` : ""; // it steps back into the dark, still sharp
         s.visibility = p === 1 ? "hidden" : "";
         // Dwell: 0 as the card arrives, 1 as the next one starts to cover it.
         const gap = n ? n.top - r.bottom : 0;
