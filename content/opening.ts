@@ -73,7 +73,7 @@ export const shots: readonly ShotContent[] = [
     title: "PlayVault",
     note: "My own shop for pre-owned game discs. The vault is a 3D scene made for this site.",
     clip: "/opening/play",
-    version: "v0",
+    version: "v1",
     stills: ["0062", "0119"],
     screens: 5,
   },
