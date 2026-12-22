@@ -33,7 +33,7 @@ export function ShotClip({ clip, version, early }: { clip: string; version: stri
       video.style.opacity = "0";
       if (mq.matches || saveData || !near) return;
       // "mid" is the wide clip at laptop size: as sharp there, and lighter to fetch.
-      const kind = tallQuery.matches ? "tall" : version !== "v1" && innerWidth * devicePixelRatio <= 1700 ? "mid" : "wide";
+      const kind = tallQuery.matches ? "tall" : innerWidth * devicePixelRatio <= 1700 ? "mid" : "wide";
       video.preload = "auto";
       video.src = `${clip}-${kind}-${version}.mp4`;
       // iPhones only fetch frames after a play call. Muted inline clips may do that without a tap.

@@ -19,7 +19,8 @@ p.shot-line { padding-right: max(var(--gutter), 100vw - 30ch); text-wrap: balanc
   html[data-theme] .shot { height: calc(var(--screens) * 100svh); }
   html[data-theme] .shot-follows { margin-top: -100svh; background: none; pointer-events: none; }
   html[data-theme] .shot-frame { position: sticky; top: 0; height: 100svh; overflow: hidden; background: #fff; }
-  html[data-theme] .shot-follows .shot-frame { visibility: hidden; }
+  html[data-theme] .shot-lit { background: none; }
+  html[data-theme] :is(.shot-follows, .shot-lit) .shot-frame { visibility: hidden; }
   html[data-theme] .shot-on .shot-frame { visibility: visible; }
   html[data-theme] .shot-window { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
   html[data-theme] .shot-clip { display: block; opacity: 0; }

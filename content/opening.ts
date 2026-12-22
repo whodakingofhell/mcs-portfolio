@@ -36,7 +36,10 @@ export const scene = {
 
 export type ShotContent = {
   id: string;
-  project: string;
+  /** Slug of the project it shows. Without one, `text` and `link` stand in. */
+  project?: string;
+  text?: string;
+  link?: { href: string; label: string };
   title: string;
   note: string;
   clip: string;
@@ -79,4 +82,29 @@ export const shots: readonly ShotContent[] = [
     stills: ["0062", "0119"],
     screens: 5,
   },
+  {
+    // A black sphere opens on a clockwork planetarium: the coordinator in the middle, the nine other agents around it.
+    id: "paios",
+    project: "paios-agent-ops",
+    title: "PAIOS",
+    // 601 lights are modelled, 47 of them bright. The figures are the ones on the project page.
+    note: "Each light on the walls is one of 601 scheduled runs. The bright 7.8% finished. Free model limits stopped the rest.",
+    clip: "/opening/paios",
+    version: "v1",
+    stills: ["0056", "0119"],
+    screens: 5,
+  },
 ];
+
+/** The last shot, before the contact section: back from the screen to the desk, then out of the window to the galaxy. */
+export const closing: ShotContent = {
+  id: "desk",
+  title: "It all starts at one desk.",
+  text: "The house, the vault, the clock and the planetarium are on it. There is room for your project.",
+  note: "The desk is a 3D scene made for this site.",
+  link: { href: "#contact", label: "Write to me" },
+  clip: "/opening/desk",
+  version: "v1",
+  stills: ["0052", "0119"],
+  screens: 5,
+};

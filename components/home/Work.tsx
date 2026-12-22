@@ -6,7 +6,7 @@ import { SectionHead } from "./Rise";
 import { WorkMedia } from "./WorkMedia";
 
 // A project with its own rendered shot above has just been shown full screen, so it gets no second card.
-const filmed = new Set<string>(shots.map((s) => s.project));
+const filmed = new Set<string>(shots.flatMap((s) => s.project ?? []));
 const cards = work.order.filter((slug) => !filmed.has(slug));
 
 /** Stacked case cards. Each one pins, and the next slides over it. */

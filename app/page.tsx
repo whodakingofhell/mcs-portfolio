@@ -1,6 +1,6 @@
 import { Opening } from "@/components/opening/Opening";
 import { Shot } from "@/components/shot/Shot";
-import { shots } from "@/content/opening";
+import { closing, shots } from "@/content/opening";
 import { Work } from "@/components/home/Work";
 import { About } from "@/components/home/About";
 import { Offers } from "@/components/home/Offers";
@@ -29,6 +29,7 @@ export default function HomePage() {
         <Services />
         <Faq />
         <Ring />
+        <Shot shot={closing} tone="flare" />
         <Finale />
         <HomeMotion />
       </div>
