@@ -274,11 +274,30 @@
 
 /* ---------- Contact ---------- */
 .motion .sec-contact { padding-top: 62svh; }
-.contact-grid { display: grid; gap: 3.5rem clamp(2rem, 7vw, 8rem); margin-top: clamp(3rem, 7vw, 7rem); }
-.contact-side { display: grid; align-content: start; gap: 2.5rem; }
 .contact-mail { font-size: clamp(1.375rem, 1rem + 1.6vw, 2.25rem); font-weight: 500; font-stretch: 88%; letter-spacing: -0.025em; overflow-wrap: anywhere; }
 .contact-row { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
-@media (min-width: 60rem) { .contact-grid { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); } }
+/* The contact form: a letter in big type, with gaps to fill in. */
+.letter { display: grid; gap: 0.7em; margin-top: clamp(3rem, 7vw, 7rem); max-width: 27em; font-size: clamp(1.5rem, 0.95rem + 2.4vw, 3.5rem); font-weight: 500; font-stretch: 86%; line-height: 1.3; letter-spacing: -0.03em; }
+.letter input:not([type="radio"]), .letter textarea { padding: 0 0.1em; border: 0; border-bottom: 2px solid #000; border-radius: 0; background: none; color: #000; font: inherit; letter-spacing: inherit; field-sizing: content; max-width: 100%; }
+.letter input:not([type="radio"]) { min-width: 5.5em; }
+.letter textarea { display: block; width: 100%; min-height: 2.7em; resize: vertical; }
+.letter ::placeholder { color: #6a6a6a; opacity: 1; }
+.letter input:focus-visible, .letter textarea:focus-visible { outline: none; background: #000; color: #fff; }
+.letter input:focus-visible::placeholder, .letter textarea:focus-visible::placeholder { color: #b5b5b5; }
+.letter [aria-invalid="true"] { border-bottom-color: #b3261e; }
+.letter fieldset { display: flex; flex-wrap: wrap; gap: 0 0.7em; margin: 0; padding: 0; border: 0; }
+.letter legend { float: left; margin-right: 0.1em; padding: 0; }
+.letter-pick { position: relative; padding-inline: 0.1em; color: #6a6a6a; cursor: pointer; transition: color 0.25s; }
+.letter-pick:hover, .letter-pick:has(:checked) { color: #000; }
+.letter-pick:has(:checked) { box-shadow: inset 0 -2px #000; }
+.letter-pick:has(:focus-visible) { outline: 2px solid #000; outline-offset: 3px; }
+.letter-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em; margin-top: 0.5em; }
+.letter-end button { min-height: 3rem; padding: 0.35em 0.9em 0.4em; background: #000; color: #fff; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.letter-end button:disabled { opacity: 0.6; }
+.letter-end div { font-size: 1.125rem; font-stretch: 100%; letter-spacing: 0; line-height: 1.4; }
+.letter-quiet { color: #555; }
+.reach { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2.5rem 4rem; margin-top: clamp(4.5rem, 9vw, 9rem); }
+.reach .sec-name { margin-bottom: 0.4rem; }
 .replay { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 2rem; width: 100%; margin-top: clamp(5rem, 11vw, 11rem); padding-top: 1.25rem; border-top: 1px solid #000; text-align: left; }
 .replay .display-2 { transition: transform 0.8s var(--ease-out); }
 @media (hover: hover) { .replay:hover .display-2 { transform: translateX(0.35em); } }

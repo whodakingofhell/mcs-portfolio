@@ -231,4 +231,4 @@
 .design-wall { display: grid; gap: 1.25rem; align-items: start; }
 .design-wall figcaption { margin-top: 0.5rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
 @media (min-width: 60rem) { .design-group > header { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: end; } }
-@media (min-width: 48rem) { .design-wall { display: flex; } .design-wall > * { flex: var(--ar) 1 0; min-width: 0; } }
+@media (min-width: 48rem) { .design-wall { display: flex; } .design-wall > * { flex: var(--ar) 1 0; min-width: 0; max-width: calc(var(--ar) * 44rem); } }

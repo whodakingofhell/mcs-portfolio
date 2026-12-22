@@ -45,7 +45,7 @@ export function PixelPortrait() {
   return (
     <div ref={box} className="portrait">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/me/portrait-560.webp" srcSet="/me/portrait-560.webp 560w, /me/portrait-1000.webp 1000w" sizes="(min-width: 60rem) 38vw, 92vw" width={1000} height={1250} loading="lazy" decoding="async" alt="Mark Chester Santos in a dark barong, arms folded, smiling" />
+      <img src="/me/portrait-560.webp" srcSet="/me/portrait-560.webp 560w, /me/portrait-1152.webp 1152w" sizes="(min-width: 60rem) 38vw, 92vw" width={1152} height={1440} loading="lazy" decoding="async" alt="Mark Chester Santos in a dark barong, arms folded, smiling" />
       <canvas ref={cv} width={C} height={R} aria-hidden="true" />
     </div>
   );

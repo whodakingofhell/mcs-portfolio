@@ -9,24 +9,22 @@ export function Finale() {
   return (
     <section id="contact" aria-labelledby="contact-title" className="sec on-light sec-contact" data-tone="flare">
       <SectionHead id="contact-title" name={contact.name} headline={contact.headline} />
-      <div className="contact-grid">
-        <div className="contact-side">
-          <p className="about-lead">{contact.text}</p>
-          <div>
-            <a href={`mailto:${site.email}`} className="contact-mail text-link">{site.email}</a>
-            <p className="contact-row">
-              <CopyEmail email={site.email} />
-              <a href={gmailCompose()} target="_blank" rel="noopener noreferrer" className="text-link tap">Open in Gmail</a>
-            </p>
-          </div>
-          <div>
-            <p className="sec-name">Resume, PDF</p>
-            <p className="contact-row">
-              {contact.resumes.map((r) => <a key={r.file} href={`/resume/${r.file}`} className="text-link tap" download>{r.label}</a>)}
-            </p>
-          </div>
+      <BriefForm />
+      <div className="reach">
+        <div>
+          <p className="sec-name">{contact.text}</p>
+          <a href={`mailto:${site.email}`} className="contact-mail text-link">{site.email}</a>
+          <p className="contact-row">
+            <CopyEmail email={site.email} />
+            <a href={gmailCompose()} target="_blank" rel="noopener noreferrer" className="text-link tap">Open in Gmail</a>
+          </p>
         </div>
-        <BriefForm />
+        <div>
+          <p className="sec-name">Resume, PDF</p>
+          <p className="contact-row">
+            {contact.resumes.map((r) => <a key={r.file} href={`/resume/${r.file}`} className="text-link tap" download>{r.label}</a>)}
+          </p>
+        </div>
       </div>
       <Replay />
     </section>

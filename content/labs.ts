@@ -27,7 +27,7 @@ export const labs: LabPage[] = [
     metaTitle: "Shadeline Air Co. (concept)",
     description: "Concept project: an HVAC lead site designed in Figma and built in Next.js, with a symptom check, sample price ranges and a live CSS 3D rooftop.",
     open: "Open the live demo",
-    hero: { src: "/lab/shadeline/desktop-home.webp", alt: "Shadeline home page: headline 'It's 112° out. Let's make it 76° in.', a rooftop scene with an AC unit, and a thermostat card.", width: 1440, height: 900, caption: "The live demo at desktop width. The rooftop is CSS 3D, not a video." },
+    hero: { src: "/lab/shadeline/desktop-home.webp", alt: "Shadeline home page: headline 'It's 112° out. Let's make it 76° in.', a rooftop scene with an AC unit, and a thermostat card.", width: 2880, height: 1800, caption: "The live demo at desktop width. The rooftop is CSS 3D, not a video." },
     blocks: [
       { heading: "The brief I set", paras: [
         "Someone in Phoenix opens an AC company's site because their house is getting hot. They want to know three things: what's wrong, roughly what it costs, and when someone can come. Most trades sites ask for their details before answering any of that.",
@@ -88,7 +88,7 @@ export const labs: LabPage[] = [
       { heading: "On a phone", paras: [
         "Owners check this from a truck, so the board stacks by stage on a phone, and tapping a lead scrolls straight to its texts.",
         "Status changes are announced to screen readers through a polite live region, and everything works with a keyboard.",
-      ], images: [{ src: "/lab/missed-lead-desk/phone.webp", alt: "The Lead Desk on a phone: stats in two columns, then the board stacked by stage.", width: 585, height: 1266 }] },
+      ], images: [{ src: "/lab/missed-lead-desk/phone.webp", alt: "The Lead Desk on a phone: stats in two columns, then the board stacked by stage.", width: 1170, height: 2532 }] },
       { heading: "What I'd measure with a real client", paras: [
         "There are no results here, because a concept has no real callers. With a real business I'd track missed calls per week, how many get a text inside a minute, how many reply, and how many of those turn into a booked visit.",
         "In this demo nothing is sent and nothing leaves your browser.",
@@ -136,7 +136,7 @@ export const labs: LabPage[] = [
     metaTitle: "Kanto Lights (concept game)",
     description: "Concept project: a cozy pixel-art street of Filipino mini-games. Sungka with two bots, a lantern-making puzzle, online rooms with no accounts, and a shop that sells looks only.",
     open: "Walk the street",
-    hero: { src: "/lab/kanto-lights/street.webp", alt: "Pixel-art barrio street at night: a nipa house with a Sungka sign, a lantern workshop with four glowing star lanterns, a striped tiangge stall and a dark lot marked Opens soon, under string lights.", width: 1440, height: 900, caption: "The home screen at 8:56 PM, game time. Drawn at low resolution and scaled up pixel for pixel." },
+    hero: { src: "/lab/kanto-lights/street.webp", alt: "Pixel-art barrio street at night: a nipa house with a Sungka sign, a lantern workshop with four glowing star lanterns, a striped tiangge stall and a dark lot marked Opens soon, under string lights.", width: 2880, height: 1800, caption: "The home screen at 8:56 PM, game time. Drawn at low resolution and scaled up pixel for pixel." },
     blocks: [
       { heading: "The brief I set", paras: [
         "Make a gentle mini-game collection you can play alone, on one phone with someone next to you, or online with a friend far away. The games come from Filipino childhood: Sungka, Christmas lanterns, and later Tumbang Preso and a jeepney route puzzle.",

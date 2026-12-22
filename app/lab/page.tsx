@@ -20,7 +20,7 @@ export default function LabPage() {
             <li key={c.slug}>
               <span className="rule" aria-hidden="true" />
               <Link href={`/lab/${c.slug}`} className="lab-shot" tabIndex={-1} aria-hidden="true">
-                <Image src={c.cover} alt="" width={1440} height={900} className="shot" sizes="(min-width: 60rem) 58vw, 100vw" />
+                <Image quality={90} src={c.cover} alt="" width={1440} height={900} className="shot" sizes="(min-width: 60rem) 58vw, 100vw" />
               </Link>
               <div>
                 <p className="text-ink-muted">{c.kind}. {game ? "Original game." : "Concept brand."}</p>

@@ -41,6 +41,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Screens hold small text, which the default quality of 75 smears.
+  images: { qualities: [75, 90] },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

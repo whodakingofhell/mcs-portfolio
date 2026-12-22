@@ -14,6 +14,8 @@ export function StarLoop({ name }: { name: string }) {
   }, []);
   return (
     <video ref={ref} className="star" muted loop playsInline preload="none" poster={`/star/${name}.webp`} aria-hidden="true" tabIndex={-1} width={600} height={600}>
+      <source src={`/star/${name}-1200.webm`} type="video/webm" media="(min-width: 60rem)" />
+      <source src={`/star/${name}-1200.mp4`} type="video/mp4" media="(min-width: 60rem)" />
       <source src={`/star/${name}.webm`} type="video/webm" />
       <source src={`/star/${name}.mp4`} type="video/mp4" />
     </video>

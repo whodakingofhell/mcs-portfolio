@@ -28,7 +28,7 @@ export const personLd = {
   name: site.name,
   alternateName: site.shortName,
   url: site.url,
-  image: `${site.url}/me/portrait-1000.webp`,
+  image: `${site.url}/me/portrait-1152.webp`,
   email: `mailto:${site.email}`,
   address: { "@type": "PostalAddress", addressCountry: "PH" },
   jobTitle: site.role,

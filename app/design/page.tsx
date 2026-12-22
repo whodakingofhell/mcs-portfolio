@@ -25,7 +25,7 @@ export default function DesignPage() {
                   {s.clip ? (
                     <ConceptReel src={`/design/ui/${s.name}`} poster={`/design/ui/${s.name}.webp`} label={s.alt} caption="Screen recording" width={s.width} height={s.height} />
                   ) : (
-                    <Image src={`/design/ui/${s.name}.webp`} alt={s.alt} width={s.width} height={s.height} className="shot" sizes={`(min-width: 48rem) ${s.width > s.height ? 70 : 30}vw, 100vw`} />
+                    <Image quality={90} src={`/design/ui/${s.name}.webp`} alt={s.alt} width={s.width} height={s.height} className="shot" sizes={`(min-width: 48rem) ${s.width > s.height ? 70 : 30}vw, 100vw`} />
                   )}
                 </div>
               ))}

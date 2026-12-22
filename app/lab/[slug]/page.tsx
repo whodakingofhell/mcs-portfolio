@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 function Fig({ img, priority = false }: { img: LabImage; priority?: boolean }) {
   return (
     <figure className="grid content-start gap-2" style={{ flex: `${img.width / img.height} 1 0` }}>
-      <Image src={img.src} alt={img.alt} width={img.width} height={img.height} className="shot" priority={priority} sizes="(min-width: 60rem) 66vw, 100vw" />
+      <Image quality={90} src={img.src} alt={img.alt} width={img.width} height={img.height} className="shot" priority={priority} sizes="(min-width: 60rem) 66vw, 100vw" />
       {img.caption && <figcaption className="text-sm text-ink-muted">{img.caption}</figcaption>}
     </figure>
   );

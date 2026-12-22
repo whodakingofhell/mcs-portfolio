@@ -103,7 +103,7 @@ export function Ring() {
               <li key={i.img} style={{ "--ratio": i.ratio, "--deg": `${i.deg}deg`, "--rad": RADIUS } as React.CSSProperties}>
                 <Link href={i.href} draggable={false}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <b><img src={`/design/ui/${i.img}-sm.webp`} width={i.w} height={i.h} alt="" loading="lazy" decoding="async" draggable={false} /></b>
+                  <b><img src={`/design/ui/${i.img}-sm.webp`} srcSet={`/design/ui/${i.img}-sm.webp ${i.w > i.h ? 960 : 390}w, /design/ui/${i.img}.webp ${i.w > i.h ? 1920 : 780}w`} sizes={i.w > 3 * i.h ? "80vw" : i.w > i.h ? "(min-width: 60rem) 37vw, 84vw" : "(min-width: 60rem) 11vw, 24vw"} width={i.w} height={i.h} alt="" loading="lazy" decoding="async" draggable={false} /></b>
                   <span>{i.title}{i.concept ? <small> Concept</small> : null}</span>
                 </Link>
               </li>

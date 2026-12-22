@@ -22,9 +22,9 @@ export const work = {
 
 export const about = {
   name: "About",
-  headline: "I learned to build by watching where people get stuck.",
+  headline: "I used to answer the tickets.",
   paras: [
-    "Most of my career has been on the support side. I've triaged tickets, reproduced bugs, and walked people through fixes. It's repetitive work, and it shows you exactly where a product or process breaks down.",
+    "Most of my career has been on the support side: triaging tickets, reproducing bugs, walking people through fixes. The same questions kept coming back, so I learned to build the thing that stops them.",
     "I started automating the parts of my own job that didn't need me, then kept going. Today I build with Next.js, TypeScript, PostgreSQL and Prisma, wire up workflows in n8n, Make and Zapier, and design interfaces in Figma.",
     "Support still shapes every decision. If a user or a teammate has to ask how something works, I treat that as a bug.",
   ],
@@ -76,7 +76,7 @@ export const offers = {
 export const contact = {
   name: "Contact",
   headline: "Send me the work you repeat.",
-  text: "Four fields, about a minute. I'll reply with how I'd approach it. If you'd rather skip the form, email me directly.",
+  text: "Or skip the letter and email me.",
   resumes: [
     { label: "Automation", file: "mark-chester-santos-resume-automation.pdf" },
     { label: "Web development", file: "mark-chester-santos-resume-webdev.pdf" },
