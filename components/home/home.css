@@ -19,8 +19,8 @@
 /* ---------- Stacked case cards ---------- */
 .stack { display: grid; gap: 22svh; margin-top: clamp(4rem, 9vw, 9rem); }
 .case { position: relative; }
-.case-in { display: grid; overflow: hidden; background: #e9eded; color: #000; transform-origin: 50% 0; }
-.case-media { position: relative; min-height: 20rem; overflow: hidden; background: #000; }
+.case-in { display: grid; overflow: clip; background: #e9eded; color: #000; transform-origin: 50% 0; }
+.case-media { position: relative; min-height: 20rem; overflow: clip; background: #000; }
 .case-copy { display: grid; align-content: space-between; gap: 1.5rem; padding: clamp(1.25rem, 2.6vw, 2.75rem); }
 .case-kind { color: #4c5558; }
 .case-text { display: grid; gap: 0.9em; font-size: clamp(1.125rem, 0.9rem + 0.85vw, 1.625rem); line-height: 1.28; letter-spacing: -0.012em; }
@@ -142,7 +142,7 @@
 .sec-offers { padding-top: max(22vw, 16rem); }
 .motion .sec-offers { margin-top: 8svh; }
 .offers { display: grid; gap: 1.25rem; margin-top: clamp(3rem, 7vw, 7rem); }
-.offer { position: relative; display: grid; align-content: space-between; gap: 5rem; min-height: 34rem; padding: clamp(1.25rem, 2.6vw, 2.75rem); overflow: hidden; border: 1px solid #ffffff4d; background: #000; }
+.offer { position: relative; display: grid; align-content: space-between; gap: 5rem; min-height: 34rem; padding: clamp(1.25rem, 2.6vw, 2.75rem); overflow: clip; border: 1px solid #ffffff4d; background: #000; }
 .offer h3 { position: relative; max-width: 8ch; }
 .offer > div { position: relative; display: grid; gap: 1.25rem; justify-items: start; max-width: 27rem; font-size: 1.125rem; }
 .offer ul { display: grid; gap: 0.25rem; color: #c3cbce; }
