@@ -7,10 +7,7 @@ import map from "./sound-map.json";
  * Scenes fire: window.dispatchEvent(new CustomEvent("mcs:sound", { detail: "core" }))
  * The files are made by scripts/build-sounds.py.
  */
-type Ui = keyof typeof map.ui.at;
-type Scene = keyof typeof map.scene.at;
-export type Sound = Ui | Exclude<Scene, "bed">;
-type Group = "ui" | "scene";
+type Group = keyof typeof map;
 
 const KEY = "mcs-sound";
 const LEVEL = 0.7;
@@ -18,18 +15,19 @@ const LEVEL = 0.7;
 const HUM = 0.32;
 /** Extra audio either side of the hum, so its loop points never touch silence. See pack() in the script. */
 const PAD = 0.25;
-/** Each press moves along the same five notes the scenes use, in semitones. */
-const STEPS = [0, 5, 2, 7, 5, 9, 7, 2];
+/** Each press moves along the Sun's own scale, the same notes the scenes use. See scripts/build-sounds.py. */
+const STEPS = [11.95, 17.95, 13.45, 19.95, 14.95, 19.95, 17.95, 13.45].map((n) => n / 11.95);
 /** A scene sound that is not ready this long after its moment is skipped, because late is worse than silent. */
 const LATE_MS = 2500;
 
 const spots: Record<string, { group: Group; at: number; len: number }> = {};
-for (const group of ["ui", "scene"] as const)
+for (const group of Object.keys(map) as Group[])
   for (const [name, [at, len]] of Object.entries(map[group].at)) spots[name] = { group, at, len };
 
 let choice: "on" | "off" | null | undefined;
 let ctx: AudioContext | null = null, out: GainNode | null = null;
 let hum: { src: AudioBufferSourceNode; gain: GainNode; air: BiquadFilterNode } | null = null;
+let greetedAt = -1e9;
 let inScene = false, step = 0, introDue = false, humStop = 0, calm = 0;
 const files: Partial<Record<Group, Promise<AudioBuffer | null>>> = {};
 const lastPlayed: Record<string, number> = {};
@@ -90,20 +88,32 @@ const glide = (p: AudioParam, to: number, secs: number) => {
   p.setTargetAtTime(to, ctx!.currentTime, secs / 3);
 };
 
-export async function play(name: string) {
+/** from: seconds into the sound to start at. */
+export async function play(name: string, from = 0) {
   const spot = Object.hasOwn(spots, name) && name !== "bed" ? spots[name] : null;
+  if (name === "greet" && !from) greetedAt = performance.now();
   if (!spot || !isOn() || !ctx || document.hidden) return;
   const asked = performance.now();
   // Scrolling back and forth over one point, or a double click, must not stack copies.
-  if (asked - (lastPlayed[name] ?? -1e9) < (spot.group === "scene" ? 1500 : 45)) return;
+  if (asked - (lastPlayed[name] ?? -1e9) < (spot.group === "ui" ? 45 : 1500)) return;
   lastPlayed[name] = asked;
   const [buffer] = await Promise.all([load(spot.group), ctx.state === "running" ? null : ctx.resume().catch(() => {})]);
   if (!buffer || !isOn() || ctx.state !== "running" || performance.now() - asked > LATE_MS) return;
   const src = ctx.createBufferSource();
   src.buffer = buffer;
-  if (name === "tap") src.playbackRate.value = 2 ** (STEPS[step++ % STEPS.length] / 12);
+  if (name === "tap") src.playbackRate.value = STEPS[step++ % STEPS.length];
   src.connect(out!);
-  src.start(0, spot.at, spot.len);
+  if (from) {
+    // Joining partway: catch up with what is on screen, and fade in so the cut can't click.
+    from += (performance.now() - asked) / 1000;
+    if (from > spot.len - 1) return;
+    const fade = ctx.createGain();
+    fade.gain.setValueAtTime(0, ctx.currentTime);
+    fade.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.4);
+    src.disconnect();
+    src.connect(fade).connect(out!);
+  }
+  src.start(0, spot.at + from, spot.len - from);
 }
 
 /* ---------- Background hum ---------- */
@@ -163,7 +173,12 @@ export function begin() {
   glide(out!.gain, LEVEL, 0.05);
   void load("ui");
   void tune();
-  if (introDue && atTop()) void play("intro");
+  if (introDue && atTop()) {
+    // The star greeting starts on its own time, so sound that comes on during it joins in instead of playing the intro.
+    const into = (performance.now() - greetedAt) / 1000;
+    if (into < spots.greet.len - 2) void play("greet", Math.max(into, 0.01));
+    else void play("intro");
+  }
   introDue = false;
 }
 
