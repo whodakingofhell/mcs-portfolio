@@ -24,13 +24,8 @@ export function Opening() {
           </div>
           <div className="op-place" aria-hidden="true">
             <i className="op-beam" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="op-sat" src="/opening/satellite-v1.webp" alt="" decoding="async" fetchPriority="low" />
+            <canvas className="op-sat" width={2} height={1} />
             <div className="op-pin">
-              <svg className="op-lock" viewBox="-40 -40 80 80">
-                <path d="M-30-14V-30H-14M14-30H30V-14M30 14V30H14M-14 30H-30V14" />
-                <path d="M0-22V-12M22 0H12M0 22V12M-22 0H-12" />
-              </svg>
               <p>
                 <span className="op-name">{opening.place}</span>
                 <span className="op-coords" />

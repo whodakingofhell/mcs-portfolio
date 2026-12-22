@@ -17,8 +17,7 @@ export function HelloScene() {
       io.disconnect();
       import("./helloScene")
         .then(({ mountHello }) => mountHello({
-          section, canvas: q("canvas") as unknown as HTMLCanvasElement, say: q(".hello-say"), panel: q(".hello-panel"), flash: q(".hello-flash"),
-          lines: [...hello.lines], name: [...hello.nameLines], echo: hello.echo,
+          section, canvas: q("canvas") as unknown as HTMLCanvasElement, say: q(".hello-say"), panel: q(".hello-panel"), flash: q(".hello-flash"), lines: [...hello.lines], name: [...hello.nameLines],
         }, ac.signal))
         .then((stop) => { if (ac.signal.aborted) stop?.(); else if (stop) off = stop; else plain(); })
         .catch(plain);

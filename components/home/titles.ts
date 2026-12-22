@@ -7,7 +7,7 @@ import { LETTER_F, LETTER_V, loadLetters, program } from "./letters";
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const out = (t: number) => 1 - (1 - t) ** 3;
 type Glyph = { key: string; x: number; y: number };
-type Title = { el: HTMLElement; text: HTMLElement; canvas: HTMLCanvasElement; pen: CanvasRenderingContext2D; glyphs: Glyph[]; fs: number; w: number; h: number; pad: number; dpr: number; dark: boolean; near: boolean; drawn: string; span: Element | null };
+type Title = { el: HTMLElement; text: HTMLElement; canvas: HTMLCanvasElement; pen: CanvasRenderingContext2D; glyphs: Glyph[]; fs: number; w: number; h: number; pad: number; dpr: number; near: boolean; drawn: string; span: Element | null };
 
 export async function mountTitles(root: HTMLElement, signal: AbortSignal) {
   const { head, verts, index } = await loadLetters();
@@ -20,13 +20,13 @@ export async function mountTitles(root: HTMLElement, signal: AbortSignal) {
   g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 3, g.SHORT, false, 12, 0);
   g.enableVertexAttribArray(1); g.vertexAttribPointer(1, 3, g.BYTE, true, 12, 8);
   g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, index, g.STATIC_DRAW);
-  g.useProgram(p); g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); g.uniform1f(u.uQ, head.q); g.uniform1f(u.uGone, 0); g.uniform1f(u.uWhite, 0); g.uniform1f(u.uBase, 0.4);
+  g.useProgram(p); g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); g.uniform1f(u.uQ, head.q); g.uniform1f(u.uBase, 0.4);
 
   const titles: Title[] = [];
   for (const el of root.querySelectorAll<HTMLElement>("[data-letters]")) {
     const text = el.querySelector<HTMLElement>(".t3-text")!, canvas = el.querySelector("canvas")!, pen = canvas.getContext("2d");
     if (!pen || [...text.textContent!].some((c) => c !== " " && !head.g[c])) continue; // a character without a mesh: keep the plain heading
-    titles.push({ el, text, canvas, pen, glyphs: [], fs: 0, w: 0, h: 0, pad: 0, dpr: 1, dark: !!el.closest(".on-dark"), near: false, drawn: "", span: el.closest("[data-span]") });
+    titles.push({ el, text, canvas, pen, glyphs: [], fs: 0, w: 0, h: 0, pad: 0, dpr: 1, near: false, drawn: "", span: el.closest("[data-span]") });
   }
 
   const measure = (t: Title) => {
@@ -55,7 +55,7 @@ export async function mountTitles(root: HTMLElement, signal: AbortSignal) {
     const d = Math.max(t.w, t.fs * 5) * 1.25, n = d * 0.2, f = d * 3, a = (f + n) / (n - f), b = (2 * f * n) / (n - f);
     vp.set([(2 * d) / t.w, 0, 0, 0, 0, (2 * d) / t.h, 0, 0, 0, 0, a, -1, 0, 0, b - a * d, d]);
     g.uniformMatrix4fv(u.uVP, false, vp); g.uniform3f(u.uEye, 0, 0, d);
-    g.uniform1f(u.uInk, t.dark ? 0 : 1); g.uniform1f(u.uFog, 1); g.uniform1f(u.uScale, t.fs * 1.1);
+    g.uniform1f(u.uFog, 1); g.uniform1f(u.uScale, t.fs * 1.1);
     g.uniform3f(u.uLamp, (turn * 0.75 + 0.1) * t.w, t.fs * 0.9, t.fs * 1.5);
     const N = t.glyphs.length;
     t.glyphs.forEach((l, i) => {

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import type { ShotContent } from "@/content/opening";
 import { cue } from "@/lib/cue";
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -8,11 +9,16 @@ const ss = (a: number, b: number, x: number) => {
   return k * k * (3 - 2 * k);
 };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+/** PlayVault's own mark as a clip path, from covering the screen (k = 1) down to nothing. */
+const keyhole = (w: number, h: number, k: number) => {
+  const u = Math.hypot(w, h) * 1.9 * k, x = w / 2, y = h * 0.47, at = (a: number, b: number) => `${(x + a * u).toFixed(1)} ${(y + b * u).toFixed(1)}`;
+  return `path("M${at(-0.284, 0.242)}A${(0.648 * u).toFixed(1)} ${(0.648 * u).toFixed(1)} 0 1 1 ${at(0.284, 0.242)}L${at(0.56, 1.14)}L${at(-0.56, 1.14)}Z")`;
+};
 /** The clip ends here and holds, so the project can be read before the page moves on. */
 const HOLD = 0.8;
 
 /** Ties the clip to the scroll. The stills underneath stand in until it is ready, or if it never is. */
-export function ShotClip({ clip, version, early }: { clip: string; version: string; early: boolean }) {
+export function ShotClip({ clip, version, early, leaves }: { clip: string; version: string; early: boolean; leaves: ShotContent["leaves"] }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const video = ref.current, root = video?.closest<HTMLElement>(".shot");
@@ -61,12 +67,12 @@ export function ShotClip({ clip, version, early }: { clip: string; version: stri
       const line = first.querySelector<HTMLElement>(".shot-text");
       if (line) set(line, ss(0.14, 0.17, p) * (1 - ss(0.42, 0.48, p)));
       words.forEach((w, i) => (w.style.opacity = mix(0.22, 1, ss(0, 1, (p - 0.15) / 0.2 * (words.length + 4) / 4 - i / 4)).toFixed(2)));
-      set(second.querySelector<HTMLElement>(".shot-text")!, ss(0.7, 0.78, p));
+      set(second.querySelector<HTMLElement>(".shot-text")!, ss(0.7, 0.78, p) * (1 - ss(0.86, 0.9, p)));
       for (const c of cues) c(p);
-      // The shot closes into a window on black before the page goes on.
-      const out = ss(0.88, 1, p);
-      shell.style.transform = out ? `scale(${mix(1, tallQuery.matches ? 0.86 : 0.74, out).toFixed(4)})` : "";
-      shell.style.borderRadius = `${(out * 2.5).toFixed(2)}rem`;
+      // Each picture leaves in its own way, always to black. The words go first.
+      const out = clamp((p - 0.9) / 0.1), w = innerWidth, h = innerHeight;
+      if (leaves === "lights") shell.style.filter = out ? `contrast(${(1 + out * 1.6).toFixed(3)}) brightness(${(1 - ss(0, 1, out)).toFixed(3)})` : "";
+      else shell.style.clipPath = out ? (leaves === "dial" ? `circle(${(Math.hypot(w, h) * 0.56 * Math.pow(1 - out, 1.6)).toFixed(1)}px at 50% 46%)` : keyhole(w, h, Math.pow(1 - out, 2.2))) : "";
       if (p !== target || (ready && video.seeking)) kick();
     };
     const kick = () => {
@@ -108,6 +114,6 @@ export function ShotClip({ clip, version, early }: { clip: string; version: stri
       video.removeAttribute("src");
       video.load();
     };
-  }, [clip, version, early]);
+  }, [clip, version, early, leaves]);
   return <video ref={ref} className="shot-clip" muted playsInline preload="none" disablePictureInPicture disableRemotePlayback tabIndex={-1} aria-hidden="true" />;
 }

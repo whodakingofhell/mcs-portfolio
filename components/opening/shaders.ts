@@ -123,7 +123,18 @@ void main(){
       w += step(.45, h1)*smoothstep(1.3, .3, across)*smoothstep(0., .12, along)*smoothstep(1., .2, along)*(1. - z)*(.35 + .65*h2);
     }
   }
-  o = vec4(dusk + uFlash + vec3(g*uGain + w*uWarp + (n(gl_FragCoord.xy) - .5)/200.), 0.);  // noise hides 8-bit banding
+  // Through the light at the core: a burst of rays that leaves the corners black, never a grey wash over the picture.
+  float burst = 0.;
+  if(uFlash > 0.){
+    vec2 fd = (gl_FragCoord.xy - uCore)/min(uRes.x*1.3, uRes.y); float fl = length(fd), ray = 0.;
+    for(float i = 0.; i < 3.; i++){                                            // uneven spokes, long and short, that thin out with distance
+      float k = floor(26.*exp2(i*1.3)), a = (atan(fd.y, fd.x)/6.2831853 + .5)*k, f = fract(a), c0 = n(vec2(mod(floor(a), k), i + 3.)), c1 = n(vec2(mod(floor(a) + 1., k), i + 3.));
+      ray += mix(c0, c1, f*f*(3. - 2.*f))*.4;
+    }
+    burst = uFlash*(.85*exp(-fl*fl*46.) + .30*exp(-fl*4.2) + .75*pow(ray, 3.)*exp(-fl*2.6)*smoothstep(0., .16, fl));
+    burst /= 1. + burst*.35;
+  }
+  o = vec4(dusk + burst*vec3(1., .985, .955) + vec3(g*uGain + w*uWarp + (n(gl_FragCoord.xy) - .5)/200.), 0.);  // noise hides 8-bit banding
 }`;
 // Earth is ray-traced, so its edge stays sharp at any size. The same pass closes the cloud deck at the end.
 export const EARTH_F = `#version 300 es
@@ -209,4 +220,104 @@ void main(){
     col = mix(col, cl, w); al = mix(al, 1., w);
   }
   o = vec4(col, al);
+}`;
+
+/**
+ * The pointer: a steel dial lying on the globe at the landing point, a brass gimbal inside it, and a needle that leans towards the
+ * satellite with a lamp at its head. Solid shapes, traced per pixel in the small box of screen they cover, lit by the Earth's own sun.
+ * Local space: the landing point is the origin and y is straight up from the ground.
+ */
+export const POINTER_F = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform float uF, uSize, uLock, uTime, uShow;
+uniform vec3 uAt, uSun, uLean; uniform mat3 uB; // uB: rows are the local axes in view space
+out vec4 o;
+vec2 pick(vec2 a, vec2 b){ return a.x < b.x ? a : b; }
+float torus(vec3 p, float r, float t){ return length(vec2(length(p.xz) - r, p.y)) - t; }
+float band(vec3 p, float r, float w, float h, float e){ vec2 q = abs(vec2(length(p.xz) - r, p.y)) - vec2(w, h) + e; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - e; }
+mat3 frame(vec3 y){ vec3 x = normalize(cross(y, vec3(.31,.17,.94))); return mat3(x, y, cross(x, y)); }
+mat2 rot(float a){ float s = sin(a), c = cos(a); return mat2(c, -s, s, c); }
+mat3 along; vec3 lampAt; float spin;
+// x: distance, y: material. 1 steel dial, 2 brass, 3 needle, 4 lamp
+vec2 map(vec3 p){
+  float up = 1. - uLock, k = 1. + up*.7;
+  vec3 d = p - vec3(0., .055 + up*.5, 0.); d.xz *= rot(up*2.4); d /= k;
+  vec2 r = vec2(band(d, .62, .062, .026, .010)*k, 1.);
+  float a = atan(d.z, d.x), s4 = floor(a/1.5707963 + .5)*1.5707963; vec3 l = d; l.xz *= rot(s4); 
+  vec3 lug = abs(l - vec3(.700, 0., 0.)) - vec3(.030, .017, .030); r = pick(r, vec2((length(max(lug, 0.)) + min(max(lug.x, max(lug.y, lug.z)), 0.) - .004)*k, 2.));
+  vec3 g = d - vec3(0., .15, 0.); g.xz *= rot(spin); g.xy *= rot(.36 + up); r = pick(r, vec2(band(g, .47, .010, .022, .006)*k, 2.));
+  vec3 q = (p - uLean*(.02 + up*1.3))*along;                                  // needle: y runs up it
+  float y = clamp(q.y, 0., 1.04), w = .004 + .030*smoothstep(0., .8, y) - .014*smoothstep(.8, 1.04, y);
+  r = pick(r, vec2((length(q - vec3(0., y, 0.)) - w)*.9, 3.));
+  r = pick(r, vec2(torus(q - vec3(0., .80, 0.), .036, .014), 2.));
+  vec3 c = q - vec3(0., 1.20, 0.);
+  r = pick(r, vec2(length(c) - .112, 4.));
+  vec3 m = c; m.xz *= rot(spin*1.3); r = pick(r, vec2(torus(m.xzy, .166, .0075), 2.));
+  m.xz *= rot(1.5707963); r = pick(r, vec2(torus(m.xzy, .166, .0075), 2.)); r = pick(r, vec2(torus(c, .166, .0095), 2.));
+  return r;
+}
+vec3 normal(vec3 p){ vec2 e = vec2(.0012, -.0012); return normalize(e.xyy*map(p + e.xyy).x + e.yyx*map(p + e.yyx).x + e.yxy*map(p + e.yxy).x + e.xxx*map(p + e.xxx).x); }
+float shade(vec3 p, vec3 l, float far){ float t = .02, s = 1.; for(int i = 0; i < 18; i++){ float d = map(p + l*t).x; s = min(s, 9.*d/t); t += clamp(d, .02, .16); if(s < .02 || t > far) break; } return clamp(s, 0., 1.); }
+// What polished metal sees up here: black sky, a long cold panel, a warm lamp, and the bright sea below.
+vec3 around(vec3 d, vec3 l, float soft){
+  vec3 c = vec3(.012,.016,.022);
+  c += vec3(.20,.32,.48)*smoothstep(.25, -.7, d.y);
+  c += vec3(.95,1.,1.05)*1.15*smoothstep(.30 + soft, .02, abs(d.x*.8 + d.y*.55 - .52))*smoothstep(-.2, .3, d.y);
+  c += vec3(.55,.68,.85)*.7*smoothstep(.20 + soft, .02, abs(d.z*.7 - d.x*.6 + .30));
+  float s = max(dot(d, l), 0.); c += vec3(1.,.97,.92)*(5.*pow(s, mix(420., 60., soft*3.)) + .9*pow(s, 9.));
+  return c;
+}
+void main(){
+  vec3 rv = normalize(vec3((gl_FragCoord.xy*2. - uRes)/uRes.y/uF, -1.)), ro = uB*(-uAt)/uSize, rd = uB*rv, l = normalize(uB*uSun);
+  along = frame(uLean); spin = uTime*.55; lampAt = uLean*(1.22 + (1. - uLock)*1.3);
+  float px = 2./(uRes.y*uF), b = dot(ro, rd), R = 2.9, q = b*b - dot(ro, ro) + R*R;
+  if(q <= 0.) discard;
+  float t = max(-b - sqrt(q), 0.), end = -b + sqrt(q), near = 1e3, nt = t; vec2 m = vec2(1.);
+  float G = 1./uSize, gb = dot(ro + vec3(0., G, 0.), rd), gd = gb*gb - dot(ro + vec3(0., G, 0.), ro + vec3(0., G, 0.)) + G*G, tg = gd > 0. ? -gb - sqrt(gd) : 1e5;
+  end = min(end, tg);
+  bool hit = false;
+  // Most of the box is empty: only trace rays that pass the dial's ball or the needle's line.
+  float up = 1. - uLock; vec3 mid = vec3(0., .14 + up*.5, 0.); vec3 w0 = ro - uLean*(up*1.3);
+  float s0 = clamp((dot(uLean, w0) - dot(rd, uLean)*dot(rd, w0))/max(1. - dot(rd, uLean)*dot(rd, uLean), 1e-3), 0., 1.4);
+  float line = length(cross(w0 - uLean*s0, rd));
+  bool may = length(cross(ro - mid, rd)) < .80*(1. + up*.7) || line < .24;
+  if(may) for(int i = 0; i < 72; i++){
+    m = map(ro + rd*t); float r = m.x/(t*px);
+    if(r < near){ near = r; nt = t; }
+    if(m.x < .0006){ hit = true; break; }
+    t += m.x; if(t > end) break;
+  }
+  vec3 col = vec3(0.); float al = 0.;
+  if(tg < 1e4){                                                                 // its shadow and the lamp's light on the ground
+    vec3 g = ro + rd*tg; float far = smoothstep(2.3, .9, length(g));
+    if(length(g.xz) < 1.75 + up*1.2) al = .62*(1. - shade(g + vec3(0., .012, 0.), l, 2.4))*far;
+    vec3 v = lampAt - g; float n = max(v.y, 0.)/length(v)/(1. + 2.2*dot(v, v));
+    col += vec3(1.,.80,.52)*n*.34*far;
+  }
+  float cover = hit ? 1. : clamp(1. - near, 0., 1.);
+  if(cover > 0.){
+    vec3 p = ro + rd*(hit ? t : nt), n = normal(p), e = reflect(rd, n); float id = map(p).y, ndl = max(dot(n, l), 0.), f = pow(1. - max(-dot(n, rd), 0.), 5.);
+    vec3 v = lampAt - p; float ld = dot(v, v); vec3 c;
+    if(id > 3.5) c = mix(vec3(.62,.40,.20), vec3(1.75,1.55,1.28), pow(max(-dot(n, rd), 0.), 1.2));
+    else {
+      vec3 tint = id < 1.5 ? vec3(.30,.32,.35) : id < 2.5 ? vec3(.80,.60,.36) : vec3(.86,.89,.93);
+      float soft = id < 1.5 ? .22 : .10, sh = ndl > 0. ? shade(p + n*.012, l, 1.8) : 0.;
+      if(id < 1.5 && n.y > .8){                                                 // the dial's scale, cut into the steel
+        float up = 1. - uLock; vec3 d = p; d.xz *= rot(up*2.4); d.xz /= 1. + up*.7;
+        float a = atan(d.z, d.x)*(72./6.2831853), i = floor(a + .5), w = abs(a - i)/72.*6.2831853*.62, r = length(d.xz);
+        float major = step(abs(mod(i + .5, 6.) - .5), .2), sheen = pow(abs(cos(atan(p.z, p.x) - .9)), 14.), aa = max(px*nt*1.2, .0015);
+        float cut = smoothstep(.0022 + .0026*major + aa, .0022 + .0026*major - aa, w)*smoothstep(.628 - .034*major - aa, .628 - .034*major + aa, r)*smoothstep(.668 + aa, .668 - aa, r);
+        float groove = smoothstep(.0035 + aa, .0035 - aa, abs(r - .578));
+        tint = mix(vec3(.075,.080,.088) + sheen*vec3(.55,.57,.60), vec3(.93,.95,.98)*(.62 + .3*major), max(cut, groove*.35)); soft = .3;
+        e = normalize(e + .05*sin(r*900.)*normalize(vec3(p.x, 0., p.z)));
+      }
+      c = tint*(around(e, l, soft)*mix(.45, 1., sh) + ndl*sh*vec3(1.,.97,.92)*.62 + .02) + f*vec3(.35,.45,.6)*.5;
+      c += tint*vec3(1.,.80,.52)*(max(dot(n, normalize(v)), 0.) + .25)*.30/(.25 + ld*3.);
+    }
+    c = c/(1. + max(c.r, max(c.g, c.b))*.18);
+    col = mix(col, c, cover); al = mix(al, 1., cover);
+  }
+  vec3 w = ro + rd*max(dot(lampAt - ro, rd), 0.) - lampAt; float g = length(w);   // the lamp's glow in the air
+  col += vec3(1.,.86,.64)*(.34*exp(-g*9.) + .10*exp(-g*3.2))*smoothstep(1.5, .6, g);
+  o = vec4(col, al)*uShow;
 }`;

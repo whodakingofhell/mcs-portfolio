@@ -1,7 +1,7 @@
-"""Turns the letters used by the introduction, the section headings and the ending into beveled 3D meshes.
+"""Turns the letters used by the section headings and the ending into beveled 3D meshes.
 A heading with a character that is missing here stays plain text, so run this again after new wording.
 
-usage: python build.py ../../lib/share/display.ttf "I automate the work you repeat. Hi, I'm Chester. <every heading>" ../../public/hello/type-v5.bin
+usage: python build.py ../../lib/share/display.ttf "<every heading, and end.lines and end.orbit>" ../../public/hello/type-v5.bin
 needs: pip install fonttools numpy "shapely>=2.1"
 Font: Instrument Sans (SIL Open Font License), github.com/google/fonts/tree/main/ofl/instrumentsans
 Then gzip it (gzip -9 -n) and keep the name.
@@ -94,12 +94,13 @@ def letter(c):
             A, B, C, D = ((*a, -z), na), ((*b, -z), nb), ((*b, z), nb), ((*a, z), na); add([A, B, C]); add([A, C, D])
     return np.array(V), np.array(I)
 
-head, verts, idx, nv, ni = {'q': Q, 'asc': hh.ascent / upm, 'mid': (hh.ascent + hh.descent) / 2 / upm, 'g': {}}, [], [], 0, 0
-for c in sorted(set(text) - {' '}):
-    V, I = letter(c)
-    a = np.zeros(len(V), dtype=[('p', '<i2', 4), ('n', 'i1', 4)]); a['p'][:, :3] = np.round(V[:, :3] * Q); a['n'][:, :3] = np.round(V[:, 3:] * 127)
-    head['g'][c] = [nv, ni, len(I), round(adv[cmap[ord(c)]][0] / upm, 4)]
-    verts.append(a.tobytes()); idx.append((I + nv).astype('<u2').tobytes()); nv += len(V); ni += len(I); print(c, len(V), len(I) // 3, end='  ')
-assert nv < 65536
-head['n'] = nv; j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
-open(out, 'wb').write(struct.pack('<I', len(j)) + j + b''.join(verts) + b''.join(idx)); print(out, nv, os.path.getsize(out))
+if __name__ == '__main__':
+    head, verts, idx, nv, ni = {'q': Q, 'asc': hh.ascent / upm, 'mid': (hh.ascent + hh.descent) / 2 / upm, 'g': {}}, [], [], 0, 0
+    for c in sorted(set(text) - {' '}):
+        V, I = letter(c)
+        a = np.zeros(len(V), dtype=[('p', '<i2', 4), ('n', 'i1', 4)]); a['p'][:, :3] = np.round(V[:, :3] * Q); a['n'][:, :3] = np.round(V[:, 3:] * 127)
+        head['g'][c] = [nv, ni, len(I), round(adv[cmap[ord(c)]][0] / upm, 4)]
+        verts.append(a.tobytes()); idx.append((I + nv).astype('<u2').tobytes()); nv += len(V); ni += len(I); print(c, len(V), len(I) // 3, end='  ')
+    assert nv < 65536
+    head['n'] = nv; j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
+    open(out, 'wb').write(struct.pack('<I', len(j)) + j + b''.join(verts) + b''.join(idx)); print(out, nv, os.path.getsize(out))

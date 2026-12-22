@@ -5,7 +5,7 @@ import { PickLink } from "./PickLink";
 import "./hello.css";
 
 /**
- * The introduction. Every word is in the page, so it reads without the scene; with it, the promise and the name are drawn as 3D letters.
+ * The introduction. Every word is in the page, so it reads without the scene; with it, the promise and the name are built from numbers.
  */
 export function Hello() {
   return (

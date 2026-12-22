@@ -4,7 +4,6 @@ import { site } from "@/content/site";
 import { JsonLd, pageMeta, personLd } from "@/lib/seo";
 import { SiteBar } from "@/components/layout/SiteBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { themeBootScript } from "@/components/layout/ThemeToggle";
 import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import { Shortcuts } from "@/components/layout/Shortcuts";
 import { Reveals } from "@/components/layout/Reveals";
@@ -38,12 +37,12 @@ export const metadata: Metadata = {
   verification: { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION ?? "YcaeUuoo-kEFDwEuasEwqpO5Ihl06qTV3i_UCVUo3NI" },
 };
 
+/** Runs in <head> before paint. data-theme tells the scenes that scripts work; .motion arms the reveals and is dropped if the page never starts. */
+const boot = `document.documentElement.dataset.theme="dark";if(!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("motion");setTimeout(function(){window.mcsLive||document.documentElement.classList.remove("motion")},6000)}`;
+
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-  ],
-  colorScheme: "light dark",
+  themeColor: "#000000",
+  colorScheme: "dark",
 };
 
 /** Same facts on every page: who this is, and that the site is theirs. */
@@ -59,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: boot }} />
       </head>
       <body>
         <JsonLd data={siteLd} />

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { work } from "@/content/home";
@@ -29,6 +30,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 /** Home order first, then anything not on the home page. */
 const order: string[] = [...work.order, ...projects.map((p) => p.slug).filter((s) => !(work.order as readonly string[]).includes(s))];
 
+/** Projects that open on their real screens. The others open on their own numbers. */
+const shown: Record<string, string[]> = {
+  "playvault-game-store": ["playvault-shop", "playvault-filters"],
+  "skyland-real-estate": ["skyland-tour", "skyland-phone"],
+  "ui-ux-brand-graphics": ["shadeline-quote", "kanto-phone"],
+};
+
 export default async function CasePage({ params }: Params) {
   const { slug } = await params;
   const project = getProject(slug);
@@ -36,7 +44,7 @@ export default async function CasePage({ params }: Params) {
   const t = project.teardown;
   const next = getProject(order[(order.indexOf(slug) + 1) % order.length])!;
   const note = notes.find((n) => n.project === slug);
-  const wall = slug === "ui-ux-brand-graphics" ? designGroups[0].screens.slice(0, 2) : null;
+  const screens = shown[slug]?.map((name) => designGroups.flatMap((g) => g.screens).find((s) => s.name === name)!);
 
   return (
     <article className="container-page page">
@@ -44,15 +52,16 @@ export default async function CasePage({ params }: Params) {
       <PageHead back={{ href: "/#work", label: "All work" }} title={project.title} lede={t.summary} badge={isDraft(slug) ? "Unlisted draft. Not linked from the site yet." : undefined}
         facts={[["Role", t.role], ["Year", t.year], ["Built with", project.stack.join(", ")]]} />
 
-      {(work.order as readonly string[]).includes(slug) ? (
-        <div className="case-visual"><WorkMedia slug={slug} /></div>
-      ) : wall ? (
+      {screens ? (
         <div className="design-wall my-14 md:my-24">
-          {wall.map((s) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={s.name} src={`/design/ui/${s.name}.webp`} srcSet={`/design/ui/${s.name}-sm.webp 960w, /design/ui/${s.name}.webp 1920w`} sizes="50vw" width={s.width} height={s.height} alt={s.alt} className="shot" />
+          {screens.map((s, k) => (
+            <div key={s.name} style={{ "--ar": s.width / s.height } as React.CSSProperties}>
+              <Image quality={90} src={`/design/ui/${s.name}.webp`} alt={s.alt} width={s.width} height={s.height} className="shot" priority={k === 0} sizes={`(min-width: 48rem) ${s.width > s.height ? 70 : 30}vw, 100vw`} />
+            </div>
           ))}
         </div>
+      ) : (work.order as readonly string[]).includes(slug) ? (
+        <div className="case-visual"><WorkMedia slug={slug} /></div>
       ) : null}
 
       <Row id="bottleneck" title="What was slow">
