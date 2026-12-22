@@ -107,35 +107,12 @@
   .about-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.maker { margin-top: clamp(7rem, 16vw, 16rem); }
-.maker-copy { display: grid; gap: 2rem clamp(2rem, 6vw, 7rem); align-items: end; }
+.maker { display: grid; gap: 2.5rem clamp(2rem, 6vw, 7rem); margin-top: clamp(7rem, 16vw, 16rem); }
+.maker-photo { width: min(70vw, 100%); aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 62%; }
+.maker-copy { display: grid; align-content: end; gap: 2rem; }
 .maker-copy p + p { margin-top: 1em; color: var(--color-ink-muted); }
 .maker-copy .btn-primary { margin-top: 2rem; }
-.prints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(0.75rem, 1.6vw, 1.75rem); align-items: end; margin-top: clamp(3rem, 6vw, 6rem); perspective: 1400px; }
-.prints img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; filter: grayscale(1); transition: filter 0.6s var(--ease-out); }
-.prints li:nth-child(3) img { aspect-ratio: 1; }
-.prints li:nth-child(4) img { object-position: 50% 62%; }
-.maker-note { margin-top: 1rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
-@media (hover: hover) { .prints li:hover img { filter: none; } }
-@media (min-width: 60rem) {
-  .maker-copy { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-  .prints { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@supports (animation-timeline: view()) {
-  .motion .prints { view-timeline: --deal block; }
-  .motion .prints li { animation: deal linear both; animation-timeline: --deal; animation-range: entry 5% cover 46%; }
-  .prints li:nth-child(1) { --x: 52%; --y: 52%; --r: -9deg; --t: 24deg; }
-  .prints li:nth-child(2) { --x: -52%; --y: 52%; --r: 5deg; --t: -18deg; }
-  .prints li:nth-child(3) { --x: 52%; --y: -52%; --r: 12deg; --t: 20deg; }
-  .prints li:nth-child(4) { --x: -52%; --y: -52%; --r: -4deg; --t: -26deg; }
-  @media (min-width: 60rem) {
-    .prints li:nth-child(1) { --x: 156%; --y: 6%; }
-    .prints li:nth-child(2) { --x: 52%; --y: 0%; }
-    .prints li:nth-child(3) { --x: -52%; --y: -5%; }
-    .prints li:nth-child(4) { --x: -156%; --y: 3%; }
-  }
-  @keyframes deal { from { transform: translate3d(var(--x), var(--y), calc(var(--i) * 30px - 260px)) rotateX(38deg) rotateY(var(--t)) rotateZ(var(--r)); } to { transform: none; } }
-}
+@media (min-width: 60rem) { .maker { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); } .maker-photo { order: 1; justify-self: end; width: min(100%, 22rem); } }
 
 /* ---------- Offers ---------- */
 .sec-services { overflow-x: clip; }
@@ -235,6 +212,8 @@
 
 /* ---------- Questions ---------- */
 .sec-faq { padding-bottom: 20svh; }
+.faq-photo { display: grid; gap: 0.75rem; width: min(22rem, 78vw); margin: clamp(4rem, 9vw, 9rem) auto 0; padding: 0.75rem; background: #000000d9; border: 1px solid #ffffff4d; }
+.faq-photo img { width: 100%; height: auto; }
 .faq { display: grid; justify-items: start; gap: 0.5rem; width: min(60rem, 100%); margin: clamp(3rem, 6vw, 6rem) auto 0; }
 .faq details { width: 100%; background: #000000c7; border: 1px solid #ffffff4d; }
 .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4rem; padding: 0.9rem 1.25rem; cursor: pointer; list-style: none; }
@@ -296,6 +275,9 @@
 .letter-end button:disabled { opacity: 0.6; }
 .letter-end div { font-size: 1.125rem; font-stretch: 100%; letter-spacing: 0; line-height: 1.4; }
 .letter-quiet { color: #555; }
+.letter-wrap { display: grid; gap: 0 clamp(2rem, 5vw, 6rem); }
+.letter-photo { width: min(60vw, 18rem); height: auto; margin-top: clamp(3rem, 7vw, 7rem); }
+@media (min-width: 60rem) { .letter-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 24vw); align-items: end; } .letter-photo { width: 100%; } }
 .reach { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2.5rem 4rem; margin-top: clamp(4.5rem, 9vw, 9rem); }
 .reach .sec-name { margin-bottom: 0.4rem; }
 .replay { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 2rem; width: 100%; margin-top: clamp(5rem, 11vw, 11rem); padding-top: 1.25rem; border-top: 1px solid #000; text-align: left; }

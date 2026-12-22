@@ -1,5 +1,5 @@
 import { concepts, getConcept } from "@/content/concepts";
-import { about, contact, maker, offers, work } from "@/content/home";
+import { about, contact, hello, maker, offers, photos, work } from "@/content/home";
 import { designGroups } from "@/content/gallery";
 import { faq } from "@/content/faq";
 import { labs } from "@/content/labs";
@@ -38,10 +38,12 @@ const ordered = [...work.order.map((s) => getProject(s)!), ...projects.filter((p
 const home = join(
   `# ${site.name}`,
   `${site.role} in the Philippines.`,
+  hello.promise,
+  hello.text,
   "## About",
   ...about.paras,
   ...maker.text,
-  maker.note,
+  `${photos.questions.note}`,
   "## Selected work",
   "These are my own products and systems, designed and built by me. They are not client projects.",
   ...ordered.map((p) => `### ${link(p.title, `/work/${p.slug}`)}\n\nProblem: ${p.bottleneck}\n\nResult: ${p.outcome}\n\nBuilt with: ${p.stack.join(", ")}`),

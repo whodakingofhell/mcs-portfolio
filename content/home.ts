@@ -20,6 +20,24 @@ export const work = {
   } as Record<string, string>,
 } as const;
 
+/** The introduction, shown as a book: the cover, the inside of the cover, then the contents page. */
+export const hello = {
+  title: "Hi, I'm Chester.",
+  role: "AI automation and full-stack developer",
+  promise: "I take over the work your team repeats.",
+  text: "Give me a task someone does by hand every week. I build the software that does it, and a person still approves anything that matters.",
+  place: "Based in the Philippines. Open to remote and local roles.",
+  listTitle: "Things I've built",
+  list: [
+    { slug: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Checks each booking, handles the timezone, alerts the team." },
+    { slug: "playvault-game-store", name: "PlayVault", line: "A game shop that tells me when an order comes in." },
+    { slug: "job-finder", name: "Job Finder", line: "Pulls live remote jobs, drops the junk, drafts the paperwork." },
+    { slug: "paios-agent-ops", name: "PAIOS", line: "Ten scheduled AI jobs, and a command that stops them all." },
+  ],
+  action: "Hire me",
+  pick: "A role on your team",
+} as const;
+
 export const about = {
   name: "About",
   headline: "I used to answer the tickets.",
@@ -39,13 +57,6 @@ export const maker = {
   ],
   action: "Hire the person who made this",
   pick: "A role on your team",
-  prints: [
-    { img: "standing", large: 720, w: 720, h: 1074, alt: "Mark Chester Santos standing in a dark barong, hands clasped" },
-    { img: "graduation", large: 720, w: 720, h: 1081, alt: "Mark Chester Santos in a black and gold graduation gown" },
-    { img: "class-of-2023", large: 720, w: 720, h: 716, alt: "South Mansfield College graduation card: Congratulations, class of 2023, Mark Chester R. Santos, Bachelor of Science in Information Technology" },
-    { img: "beanie", large: 540, w: 540, h: 960, alt: "Mark Chester Santos relaxing in an orange beanie" },
-  ],
-  note: "BS Information Technology, South Mansfield College, class of 2023.",
 } as const;
 
 export const offers = {
@@ -102,4 +113,12 @@ export const ring = {
     { img: "bground-studio", title: "BGround studio", href: "/design", w: 960, h: 540, concept: false },
     { img: "playvault-filters", title: "PlayVault filters", href: "/work/playvault-game-store", w: 390, h: 664, concept: false },
   ],
+} as const;
+
+/** One photo per section, so they are met one at a time. The introduction uses the portrait. */
+export const photos = {
+  about: { img: "graduation", large: 1200, w: 1200, h: 1802, alt: "Mark Chester Santos in a black and gold graduation gown" },
+  maker: { img: "beanie", large: 540, w: 540, h: 960, alt: "Mark Chester Santos relaxing in an orange beanie" },
+  questions: { img: "class-of-2023", large: 1080, w: 1080, h: 1074, alt: "South Mansfield College graduation card: Congratulations, class of 2023, Mark Chester R. Santos, Bachelor of Science in Information Technology", note: "BS Information Technology, South Mansfield College, class of 2023." },
+  contact: { img: "standing", large: 1080, w: 1080, h: 1611, alt: "Mark Chester Santos standing in a dark barong, hands clasped" },
 } as const;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Photo } from "./Photo";
 
 const C = 26, R = 33;
 
@@ -44,8 +45,7 @@ export function PixelPortrait() {
   }, []);
   return (
     <div ref={box} className="portrait">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/me/portrait-560.webp" srcSet="/me/portrait-560.webp 560w, /me/portrait-1152.webp 1152w" sizes="(min-width: 60rem) 38vw, 92vw" width={1152} height={1440} loading="lazy" decoding="async" alt="Mark Chester Santos in a dark barong, arms folded, smiling" />
+      <Photo of="about" sizes="(min-width: 60rem) 38vw, 92vw" />
       <canvas ref={cv} width={C} height={R} aria-hidden="true" />
     </div>
   );

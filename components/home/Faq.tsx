@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { faq, faqIntro } from "@/content/faq";
+import { photos } from "@/content/home";
+import { Photo } from "./Photo";
 import { SectionHead } from "./Rise";
 
 const FIRST = 5;
@@ -20,6 +22,10 @@ export function Faq() {
         ))}
         {!all && <button type="button" className="btn-line" onClick={() => setAll(true)}>Show {faq.length - FIRST} more</button>}
       </div>
+      <figure className="faq-photo">
+        <Photo of="questions" sizes="(min-width: 30rem) 22rem, 78vw" />
+        <figcaption>{photos.questions.note}</figcaption>
+      </figure>
     </section>
   );
 }

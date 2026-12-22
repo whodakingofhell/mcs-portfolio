@@ -1,0 +1,64 @@
+/* The introduction: a book on a studio backdrop. White at both ends, so it meets the clouds before it and the shot after it. */
+.hello { position: relative; background: linear-gradient(#fff, #b4b7b9 22%, #b4b7b9 78%, #fff); color: #000; }
+.hello-stage { padding: clamp(5rem, 11vw, 10rem) var(--gutter); }
+.book { display: grid; gap: 1rem; max-width: 90rem; margin-inline: auto; }
+.book-cover { display: contents; }
+.book-front, .book-inside, .book-page { --pad: clamp(1.25rem, 3.4vh, 2.5rem); background: #fff; }
+.book-front { position: relative; overflow: clip; background: #17191b; color: #fff; }
+.book-front img { display: block; width: 100%; height: 100%; min-height: 30rem; object-fit: cover; object-position: 50% 0; }
+.book-front div { position: absolute; inset: auto 0 0; padding: 7rem var(--pad) var(--pad); background: linear-gradient(#0000, #000c 55%, #000e); }
+.book-front h2 { font-size: var(--title, clamp(3rem, 6vw, 6rem)); line-height: 0.9; letter-spacing: -0.045em; }
+.book-front p { margin-top: 0.75rem; font-size: 1.125rem; }
+.book-inside { display: grid; align-content: space-between; gap: 2rem; padding: var(--pad); }
+.book-inside > div { display: grid; gap: 1rem; max-width: 34em; font-size: 1.125rem; }
+.book-big { font-size: clamp(2rem, 1.2rem + 2.6vw, 3.75rem); font-weight: 500; font-stretch: 84%; line-height: 0.98; letter-spacing: -0.04em; text-wrap: balance; }
+.book-quiet { color: #555; }
+.book-page { display: flex; flex-direction: column; align-items: flex-start; padding: var(--pad); }
+.book-phone { display: none; }
+.book-page h3 { font-size: 1rem; font-weight: 400; font-stretch: 100%; letter-spacing: 0; color: #555; }
+.book-page ul { flex: 1; display: grid; width: 100%; margin: 0.75rem 0 1.25rem; }
+.book-page li { border-top: 1px solid #0003; }
+.book-page li a { display: grid; align-content: center; gap: 0.2rem; height: 100%; padding-block: 0.7rem; }
+.book-page strong { font-size: clamp(1.375rem, 1rem + 1.1vw, 2rem); font-weight: 500; font-stretch: 84%; line-height: 1.05; letter-spacing: -0.03em; transition: transform 0.6s var(--ease-out); }
+@media (hover: hover) { .book-page a:hover strong { transform: translateX(0.4em); } }
+@media (min-width: 60rem) { .book { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+@supports (animation-timeline: view()) {
+  .motion .hello { height: 330svh; view-timeline: --hello block; }
+  .motion .hello-stage { position: sticky; top: 0; display: grid; place-items: center; height: 100svh; padding: 0; overflow-x: clip; perspective: 2400px; }
+  /* --w is one page. The spine is the left edge of the contents page. */
+  .motion .book { --h: min(84svh, 58rem); --w: min(calc(var(--h) * 0.78), 44vw); --title: calc(var(--w) * 0.155); position: relative; display: block; width: calc(var(--w) * 2); max-width: none; height: var(--h); margin: 0; transform-style: preserve-3d; animation: book linear both; animation-timeline: --hello; }
+  .motion :is(.book-page, .book-cover) { position: absolute; left: 50%; top: 0; width: var(--w); height: 100%; }
+  /* Set back a little: at the same depth its shadow cuts into the turning cover. */
+  .motion .book-page { transform: translateZ(-1.75rem); background: linear-gradient(90deg, #0002, #0000 7%), #fff; box-shadow: 0 0 0 1px #0001, 3px 3px 0 #f4f4f4, 4px 4px 0 #c9c9c9, 7px 7px 0 #f4f4f4, 8px 8px 0 #bdbdbd, 1rem 1.25rem 2.5rem #0005; }
+  .motion .book-cover { display: block; transform-origin: 0 50%; transform-style: preserve-3d; animation: cover-open ease-in-out both; animation-timeline: --hello; animation-range: contain 24% contain 62%; }
+  .motion :is(.book-front, .book-inside) { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .motion .book-inside { transform: rotateY(180deg); background: linear-gradient(270deg, #0002, #0000 7%), #fff; }
+  .motion .book-inside .book-big { font-size: calc(var(--w) * 0.125); }
+  .motion .book-inside > div { font-size: clamp(1.125rem, calc(var(--w) * 0.036), 1.5rem); line-height: 1.35; }
+  .motion .book-page li span { font-size: clamp(1rem, calc(var(--w) * 0.03), 1.25rem); }
+  .motion .book-front img { min-height: 0; }
+  @keyframes book {
+    entry 35% { transform: translate3d(calc(var(--w) * -0.5), 30svh, 0) rotateX(24deg) rotateZ(-7deg) scale(0.8); }
+    contain 8%, contain 24% { transform: translate3d(calc(var(--w) * -0.5), 0, 0); animation-timing-function: ease-in-out; }
+    contain 62% { transform: translate3d(0, 0, 0); }
+  }
+  @keyframes book-phone {
+    entry 35% { transform: translate3d(0, 30svh, 0) rotateX(24deg) rotateZ(-7deg) scale(0.8); }
+    contain 8%, contain 100% { transform: translate3d(0, 0, 0); }
+  }
+  @keyframes cover-open { from { transform: translateZ(1px); } to { transform: translateZ(1px) rotateY(-180deg); } }
+  /* Reaching a link by keyboard opens the book. */
+  .motion .book:has(:focus-visible), .motion .book:has(:focus-visible) .book-cover { animation: none; }
+  .motion .book:has(:focus-visible) .book-cover { transform: rotateY(-180deg); }
+
+  /* Phones: one page wide. The cover swings out of view and the contents page carries the promise. */
+  @media (max-width: 59.99rem) and (max-aspect-ratio: 1) {
+    .motion .book { --h: min(80svh, 46rem); --w: min(100vw - 2 * var(--gutter), 34rem); --title: calc(var(--w) * 0.165); width: var(--w); animation-name: book-phone; }
+    .motion :is(.book-page, .book-cover) { left: 0; }
+    .motion .book-inside { display: none; }
+    .motion .book-phone { display: block; margin-bottom: 1.25rem; font-size: clamp(1.75rem, 8.6vw, 2.75rem); }
+    .motion .book-page li a { padding-block: 0.4rem; }
+    .motion .book-page li span { font-size: 0.9375rem; line-height: 1.3; }
+  }
+}
