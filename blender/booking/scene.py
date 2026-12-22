@@ -4,7 +4,7 @@
 import bpy, bmesh, sys, math, os, time
 from mathutils import Vector
 W,H,SPP,OUT=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),sys.argv[4]; FR=sys.argv[5:]
-N=int(os.environ.get('N','120')); tall=W<H
+N=int(os.environ.get('N','180')); tall=W<H
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; C=S.collection
 FONT=bpy.data.fonts.load(os.environ.get('FONT','/tmp/fonts/package/files/jetbrains-mono-latin-500-normal.woff'))
 def ss(a,b,x): x=min(1,max(0,(x-a)/(b-a))); return x*x*(3-2*x)
@@ -16,11 +16,16 @@ def mat(name,col,rough=.5,metal=0,emit=0,coat=0,brush=None):
     if brush:                                                   # turned metal: grain runs round the axis
         p.inputs['Anisotropic'].default_value=.7; tg=n.new('ShaderNodeTangent'); tg.direction_type='RADIAL'; tg.axis='Z'; l.new(tg.outputs[0],p.inputs['Tangent'])
         tc=n.new('ShaderNodeTexCoord'); ln=n.new('ShaderNodeVectorMath'); ln.operation='LENGTH'; l.new(tc.outputs['Object'],ln.inputs[0]); t=n.new('ShaderNodeTexNoise'); t.noise_dimensions='1D'; t.inputs['Scale'].default_value=brush; t.inputs['Detail'].default_value=6; l.new(ln.outputs['Value'],t.inputs['W'])
+        bp=n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.10; bp.inputs['Distance'].default_value=.0015; l.new(t.outputs[0],bp.inputs['Height']); l.new(bp.outputs[0],p.inputs['Normal'])
         r=n.new('ShaderNodeMapRange'); r.inputs['To Min'].default_value=rough*.6; r.inputs['To Max'].default_value=rough*1.5; l.new(t.outputs[0],r.inputs['Value']); l.new(r.outputs[0],p.inputs['Roughness'])
     return m
 WARM=(1,.62,.27)
 M=dict(steel=mat('steel',(.46,.47,.49),.24,1,brush=60),dark=mat('dark',(.13,.135,.145),.30,1,brush=50),black=mat('black',(.008,.0085,.010),.22,coat=.8),blade=mat('blade',(.12,.125,.135),.30,1),
  polish=mat('polish',(.62,.63,.65),.09,1),ink=mat('ink',(.86,.87,.88),.45,emit=.35),hand=mat('hand',(.90,.90,.89),.25,coat=.5),brass=mat('brass',(.62,.42,.20),.24,1,brush=70),floor=mat('floor',(.016,.018,.022),.55))
+def grain(m,scale,k):                                           # fine sandblasted surface
+    n=m.node_tree.nodes; l=m.node_tree.links; p=next(x for x in n if x.type=='BSDF_PRINCIPLED'); tc=n.new('ShaderNodeTexCoord'); t=n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=scale; t.inputs['Detail'].default_value=3; l.new(tc.outputs['Object'],t.inputs['Vector']); b=n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=k; b.inputs['Distance'].default_value=.002; l.new(t.outputs[0],b.inputs['Height']); l.new(b.outputs[0],p.inputs['Normal'])
+M['bridge']=mat('bridge',(.20,.205,.215),.30,1); grain(M['blade'],90,.10)
+n=M['bridge'].node_tree.nodes; l=M['bridge'].node_tree.links; tc=n.new('ShaderNodeTexCoord'); wv=n.new('ShaderNodeTexWave'); wv.wave_profile='SAW'; wv.inputs['Scale'].default_value=3.2; l.new(tc.outputs['Object'],wv.inputs['Vector']); mr_=n.new('ShaderNodeMapRange'); mr_.inputs['To Min'].default_value=.16; mr_.inputs['To Max'].default_value=.44; l.new(wv.outputs['Fac'],mr_.inputs['Value']); l.new(mr_.outputs[0],next(x for x in n if x.type=='BSDF_PRINCIPLED').inputs['Roughness'])   # Geneva stripes
 def glow(name):                                                 # a part that can light up
     m=mat(name,WARM,.4); p=next(x for x in m.node_tree.nodes if x.type=='BSDF_PRINCIPLED'); p.inputs['Emission Color'].default_value=(*WARM,1); return m,p.inputs['Emission Strength']
 glass=bpy.data.materials.new('glass'); glass.use_nodes=True; n=glass.node_tree.nodes; n.clear(); l=glass.node_tree.links; tr=n.new('ShaderNodeBsdfTransparent'); gl=n.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value=.02; fr=n.new('ShaderNodeFresnel'); fr.inputs[0].default_value=1.45; mx=n.new('ShaderNodeMixShader'); o=n.new('ShaderNodeOutputMaterial'); l.new(fr.outputs[0],mx.inputs[0]); l.new(tr.outputs[0],mx.inputs[1]); l.new(gl.outputs[0],mx.inputs[2]); l.new(mx.outputs[0],o.inputs[0])
@@ -68,6 +73,8 @@ for s in(-1,1):
 # ---------- 1 intake: glass in its bezel
 bez=group(); lathe([(.985,0),(1.00,.05),(1.05,.095),(1.12,.10),(1.19,.06),(1.20,.0),(1.17,-.02),(1.00,-.02)],'steel',bez)
 lathe([(0,.075),(.35,.071),(.7,.058),(.99,.034)],glass,bez,closed=False)
+kn=[((1.212 if j%2 else 1.196)*math.cos((j+f)*math.pi/210),(1.212 if j%2 else 1.196)*math.sin((j+f)*math.pi/210)) for j in range(420) for f in(-.28,.28)]
+plate([kn,circ(1.12)],.040,.0015,'steel',bez,(0,0,-.022))        # coin edge
 # ---------- hands, on a hollow arbor the light goes through
 hands=group(); tube=lathe([(.045,.09),(.062,.09),(.062,-.16),(.045,-.16)],'polish',hands,k=64)
 def hand(length,w,z):
@@ -106,7 +113,9 @@ for d in range(31):
     pegs.append(lathe([(0,.0),(.026,.0),(.026,.045),(.020,.055),(0,.055)],day_m if sel else 'polish',date,(.86*math.cos(a),.86*math.sin(a),.02),k=28))
 peg=pegs[21]
 # ---------- the train that turns it all
-train=group(); plate([circ(.98),circ(.30)]+[[(.17*math.cos(t)+.66*math.cos(b),.17*math.sin(t)+.66*math.sin(b)) for t in [k*math.tau/48 for k in range(48)]] for b in(.6,2.7,4.8)],.03,.006,'dark',train,(0,0,-.05))
+train=group(); plate([circ(.98),circ(.30)]+[[(.17*math.cos(t)+.66*math.cos(b),.17*math.sin(t)+.66*math.sin(b)) for t in [k*math.tau/48 for k in range(48)]] for b in(.6,2.7,4.8)],.03,.006,'bridge',train,(0,0,-.05))
+def screw(g,x,y,z,r,a): lathe([(0,.0),(r,.0),(r,.010),(r*.86,.016),(0,.016)],'polish',g,(x,y,z),k=40); bar(r*1.75,r*.26,.006,'black',g,(x,y,z+.0145),(0,0,a),.001)
+for k in range(9): a=k*math.tau/9+.2; screw(train,.89*math.cos(a),.89*math.sin(a),-.036,.036,k*1.3)
 G=[]
 def wheel(x,y,r,t,m,z,sp): g=group(train,(x,y,z)); gear(r,t,.030,m,g,spokes=sp,hole=.05 if x or y else .075); lathe([(0,.02),(.035,.02),(.035,.05),(.02,.06),(0,.06)],'polish',g,k=32) if (x or y) else None; G.append((g,1/t)); return g
 wheel(0,0,.40,48,'brass',0,5)
@@ -152,7 +161,7 @@ def z_of(k,t):
     order=list(Z0); i=order.index(k); up=ss(.20+.010*i,.40+.010*i,t); dn=ss(.60+.022*(6-i),.735+.022*(6-i)-.02*0,t); return Z0[k]+(Z1[k]-Z0[k])*up*(1-dn)
 def setf(i):
     t=i/(N-1); az,el,d,lx,ly,lz=path(CAM,t); az,el=math.radians(az),math.radians(el); q=Vector((lx,ly,lz)); p=q+Vector((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)))*d
-    co.location=p; co.rotation_euler=(q-p).to_track_quat('-Z','Y').to_euler(); cam.lens=52 if tall else 40; cam.dof.focus_distance=max(.4,d-.35 if t<.3 or t>.75 else d-.5); cam.dof.aperture_fstop=8 if t<.3 else 5.6
+    co.location=p; co.rotation_euler=(q-p).to_track_quat('-Z','Y').to_euler(); cam.lens=52 if tall else 40; cam.dof.focus_distance=max(.4,d-.35 if t<.3 or t>.75 else d-.5); cam.dof.aperture_fstop=16
     for k,g in P.items(): g.location.z=z_of(k,t)
     inside=ss(.17,.205,t); fl.hide_render=inside<.5; mr.inputs['To Min'].default_value=.9*(1-inside)+.05*inside; mr.inputs['To Max'].default_value=16*(1-inside)+.003*inside
     for ld,a,b in LT: ld.energy=a+(b-a)*inside
@@ -169,7 +178,7 @@ def setf(i):
     lift=ss(.20,.38,t)*(1-ss(.70,.82,t))
     for k,(g,ax,e,ld,_) in enumerate(bells):
         q_=case.location.z; hit=.855+.045*k; v=max(0,(t-hit)*40); ring=math.sin(v*3)*math.exp(-v*.9)*.012 if v>0 else 0; g.location=ax*(1.20+.12*lift)+Vector((ring,0,-.10+q_)); lit=ss(hit,hit+.012,t)*(.45+.55*math.exp(-v*.5)); e.default_value=13*lit; ld.energy=5*lit
-c=S.cycles; S.render.engine='CYCLES'; c.samples=SPP; c.use_adaptive_sampling=True; c.adaptive_threshold=.03; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.max_bounces=6; c.diffuse_bounces=2; c.glossy_bounces=4; c.transparent_max_bounces=8; c.sample_clamp_indirect=3; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True
+c=S.cycles; S.render.engine='CYCLES'; c.samples=SPP; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_prefilter='ACCURATE'; c.denoising_quality='HIGH'; c.max_bounces=6; c.diffuse_bounces=2; c.glossy_bounces=4; c.transparent_max_bounces=8; c.sample_clamp_indirect=3; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True
 S.render.use_persistent_data=True; S.render.resolution_x=W; S.render.resolution_y=H; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.render.image_settings.file_format='PNG'
 print('objects',len(bpy.data.objects),flush=True)
 for i in (range(N) if FR==['all'] else map(int,FR)):

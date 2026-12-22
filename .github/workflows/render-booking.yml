@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 env:
-  N: '120'
+  N: '180'
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -18,15 +18,16 @@ jobs:
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'PY'
           import json
-          j=[dict(kind='wide',w=1600,h=900,k=k,of=11) for k in range(11)]+[dict(kind='tall',w=720,h=1280,k=k,of=6) for k in range(6)]
+          j=[dict(kind='wide',w=2560,h=1440,k=k,of=14) for k in range(14)]+[dict(kind='tall',w=1080,h=1920,k=k,of=6) for k in range(6)]
           print('m='+json.dumps({'include':j}))
           PY
   render:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     strategy:
       fail-fast: false
+      max-parallel: 16
       matrix: ${{ fromJson(needs.plan.outputs.m) }}
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +40,7 @@ jobs:
           pip install -q bpy==5.3.1 pillow numpy scipy
       - run: |
           mkdir raw out
-          python blender/booking/scene.py ${{ matrix.w }} ${{ matrix.h }} 32 raw $(seq -s' ' ${{ matrix.k }} ${{ matrix.of }} $((N-1))) | grep -E 'FRAME|Error'
+          python blender/booking/scene.py ${{ matrix.w }} ${{ matrix.h }} 48 raw $(seq -s' ' ${{ matrix.k }} ${{ matrix.of }} $((N-1))) | grep -E 'FRAME|Error'
           python blender/booking/post.py raw out
       - uses: actions/upload-artifact@v4
         with:
@@ -62,13 +63,14 @@ jobs:
           mkdir -p public/opening
           for k in wide tall; do
             [ "$(ls $k | wc -l)" -eq "$N" ]
-            o=public/opening/booking-$k-v1
-            ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libx264 -preset veryslow -crf 23 -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=out_color_matrix=bt709 -movflags +faststart $o.mp4 &
-            for f in 0062 0119; do cwebp -quiet -q 84 $k/$f.png -o $o-$f.webp; done
+            o=public/opening/booking-$k-v2
+            ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libx264 -preset veryslow -crf 20 -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=out_color_matrix=bt709 -movflags +faststart $o.mp4 &
+            for f in 0093 0179; do cwebp -quiet -q 88 $k/$f.png -o $o-$f.webp; done
           done
+          ffmpeg -v error -y -framerate 30 -i wide/%04d.png -c:v libx264 -preset veryslow -crf 20 -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=1600:900:flags=lanczos:out_color_matrix=bt709 -movflags +faststart public/opening/booking-mid-v2.mp4 &
           wait
           ls -l public/opening
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add public/opening && git commit -qm "Render: appointment clock" && git push
+          git add public/opening && git commit -qm "Render: appointment clock" && git pull -q --rebase && git push
