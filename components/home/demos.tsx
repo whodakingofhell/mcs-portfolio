@@ -99,7 +99,7 @@ export function Tokens() {
   const [r, setR] = useState(0);
   const [s, setS] = useState(12);
   const [w, setW] = useState(84);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(true);
   const row = (name: string, val: number, set: (n: number) => void, min: number, max: number, unit: string) => (
     <label>
       <span>{name}</span>
@@ -113,7 +113,7 @@ export function Tokens() {
         {row("Corner", r, setR, 0, 24, "px")}
         {row("Space", s, setS, 6, 20, "px")}
         {row("Width", w, setW, 75, 100, "%")}
-        <button type="button" className="pick" aria-pressed={dark} onClick={() => setDark(!dark)}>Dark theme</button>
+        <button type="button" className="pick" aria-pressed={!dark} onClick={() => setDark(!dark)}>Light theme</button>
       </div>
       <div className={`d-kit ${dark ? "on-dark" : "on-light"}`} aria-hidden="true" style={{ "--r": `${r}px`, "--s": `${s}px`, "--wd": `${w}%` } as React.CSSProperties}>
         <div className="k-card">

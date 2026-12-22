@@ -3,6 +3,7 @@
  * and out of the burst the thank-you turns to face the visitor, letter by letter. The hole bends the light of the stars behind it by stepping each ray through its gravity.
  */
 import { cue } from "@/lib/cue";
+import { NEBULA } from "@/lib/milkyWay";
 import { LETTER_F, LETTER_V, NOISE, loadLetters, program } from "./letters";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -16,12 +17,12 @@ out vec2 vU; void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID
 const HOLE_F = `#version 300 es
 precision highp float;
 in vec2 vU; out vec4 o;
-uniform vec3 uEye, uX, uY, uZ; uniform vec2 uTan; uniform float uTime, uSize, uHot, uStar; ${NOISE}
+uniform vec3 uEye, uX, uY, uZ; uniform vec2 uTan; uniform float uTime, uSize, uHot, uStar; ${NOISE}${NEBULA}
 float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
 vec3 stars(vec3 d){ vec3 c = vec3(0.);
   for(int k = 0; k < 2; k++){ float s = k == 0 ? 46. : 90.; vec3 q = d*s, i = floor(q); float r = h3(i + float(k)*31.);
-    if(r > .955){ vec3 at = i + .5 + (vec3(h3(i+3.), h3(i+5.), h3(i+7.)) - .5)*.5; c += vec3(.9,.95,1.)*smoothstep(.17, 0., length(q - at))*(r - .955)*(k == 0 ? 26. : 16.); } }
+    if(r > .955){ vec3 at = i + .5 + (vec3(h3(i+3.), h3(i+5.), h3(i+7.)) - .5)*.5; c += mix(nebula(h3(i+9.)), vec3(.9,.95,1.), .4)*smoothstep(.17, 0., length(q - at))*(r - .955)*(k == 0 ? 26. : 16.); } }
   return c; }
 vec4 disk(vec3 p, vec3 v){ float r = length(p.xz); if(r < 2.5 || r > 7.5) return vec4(0.);
   float a = atan(p.z, p.x) + uTime*2.6/pow(r, 1.5) + log(r)*1.7;
@@ -29,7 +30,7 @@ vec4 disk(vec3 p, vec3 v){ float r = length(p.xz); if(r < 2.5 || r > 7.5) return
   float edge = smoothstep(2.5, 3., r)*smoothstep(7.5, 4.2, r), heat = pow(3./r, 2.1);
   vec3 go = normalize(vec3(-p.z, 0., p.x)); float beam = pow(1. - .5*dot(go, normalize(v)), 3.);
   float l = edge*heat*(.18 + n*n*2.4)*beam*uHot;
-  return vec4(mix(vec3(.62,.74,.92), vec3(1.,.985,.96), clamp(l*.8, 0., 1.))*l, clamp(edge*(.25 + n*.7), 0., 1.)); }
+  return vec4(mix(nebula(clamp((r - 2.6)/4.2, 0., 1.) + (n - .5)*.35)*1.25, vec3(1.,.985,.96), clamp(l*.55 - .15, 0., 1.))*l, clamp(edge*(.25 + n*.7), 0., 1.)); }
 void main(){
   vec2 s = (vU*2. - 1.)*uTan; vec3 rd = normalize(uX*s.x + uY*s.y - uZ), ro = uEye/uSize, col = vec3(0.); float lit = 1.;
   // Far from the hole light runs straight, so start where the pull begins.
@@ -50,26 +51,26 @@ void main(){
 }`;
 const COPY_F = `#version 300 es
 precision mediump float;
-in vec2 vU; out vec4 o; uniform sampler2D uPic; uniform float uFlash, uAsp; ${NOISE}
-void main(){ vec2 p = (vU - .5)*vec2(uAsp, 1.); o = vec4(texture(uPic, vU).rgb + uFlash*vec3(.93,.97,1.)*exp(-length(p)*(5. + 22.*(1. - uFlash))) + (h3(vec3(gl_FragCoord.xy, 1.)) - .5)/255., 1.); }`;
+in vec2 vU; out vec4 o; uniform sampler2D uPic; uniform float uFlash, uAsp; ${NOISE}${NEBULA}
+void main(){ vec2 p = (vU - .5)*vec2(uAsp, 1.); o = vec4(texture(uPic, vU).rgb + uFlash*mix(vec3(1.), nebula(length(p)*3.2), clamp(length(p)*5., 0., .85))*exp(-length(p)*(5. + 22.*(1. - uFlash))) + (h3(vec3(gl_FragCoord.xy, 1.)) - .5)/255., 1.); }`;
 // The letters, pulled long as they fall, and hidden while they pass behind the shadow.
 const FALL_V = LETTER_V.replace("uniform float uQ;", "uniform float uQ, uPull;").replace("gl_Position", `vec3 c = uAt.xyz, n = normalize(c), l = vP - c; float along = dot(l, n), k = uPull/max(.4, dot(c, c));
   vP = c + n*along*(1. + k*9.) + (l - n*along)/(1. + k*2.5);
   gl_Position`);
-const FALL_F = LETTER_F.replace("uBase;", "uBase, uShade; uniform vec3 uFwd;").replace("void main(){", `void main(){
+const FALL_F = LETTER_F.replace("uBase;", `uBase, uShade; uniform vec3 uFwd; ${NEBULA}`).replace("vec3(.34,.38,.43)", "nebula(vP.x*.3 + .5)").replace("vec3(.5,.62,.78)*.35", "nebula(vP.x*.3 + .5)*.8").replace("void main(){", `void main(){
   vec3 ray = normalize(vP - uEye); float t = dot(-uEye, ray); if(t > 0. && dot(vP - uEye, ray) > t && length(uEye + ray*t) < uShade) discard;`);
 const DOT_V = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aTo; layout(location=1) in vec4 aR; // to, (direction, height, delay, size)
-uniform mat4 uVP; uniform float uGo, uSet, uPx, uTime, uDrawn; out float vA;
-void main(){ float e = clamp(uGo*1.3 - aR.z*.3, 0., 1.), b = 1. - pow(1. - e, 3.), s = clamp(uSet*1.5 - aR.z*.5, 0., 1.); s = s*s*(3. - 2.*s);
+uniform mat4 uVP; uniform float uGo, uSet, uPx, uTime, uDrawn; out float vA; out vec3 vC; ${NEBULA}
+void main(){ vC = mix(nebula(aR.x*2. + aR.y*.5), vec3(.93,.97,1.), aTo.z > 0. ? 1. : .1)*(aTo.z > 0. ? 1. : 2.2); float e = clamp(uGo*1.3 - aR.z*.3, 0., 1.), b = 1. - pow(1. - e, 3.), s = clamp(uSet*1.5 - aR.z*.5, 0., 1.); s = s*s*(3. - 2.*s);
   float a = aR.x*6.2832 + s*1.6 + b*.5, u = aR.y*2. - 1., far = 1.5 + 9.*fract(aR.x*17.31 + aR.z);
   vec3 burst = vec3(cos(a)*sqrt(1. - u*u), u*.7, sin(a)*sqrt(1. - u*u)*.8)*far*b, p = aTo.z < 1. ? burst : mix(burst, vec3(aTo.xy, 0.), s);
   p += .006*vec3(sin(uTime + aR.x*90.), cos(uTime*.8 + aR.y*90.), 0.);
   gl_Position = uVP*vec4(p, 1.); gl_PointSize = clamp(uPx*aR.w/gl_Position.w, 1., 12.); vA = step(.001, uGo)*(.35 + .65*aR.z)*min(1., uPx*aR.w/gl_Position.w); if(aTo.z > 0.) vA *= 1. - uDrawn; }`;
 const DOT_F = `#version 300 es
 precision mediump float;
-in float vA; out vec4 o; uniform float uFade; void main(){ o = vec4(vec3(.93,.97,1.)*smoothstep(.5,.1,length(gl_PointCoord - .5))*vA*uFade, 0.); }`;
+in float vA; in vec3 vC; out vec4 o; uniform float uFade; void main(){ o = vec4(vC*smoothstep(.5,.1,length(gl_PointCoord - .5))*vA*uFade, 0.); }`;
 
 export type EndParts = { section: HTMLElement; canvas: HTMLCanvasElement; panel: HTMLElement; works: HTMLElement; hold: HTMLButtonElement; lines: string[]; orbit: string };
 
