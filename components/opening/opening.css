@@ -6,29 +6,19 @@
 .op-white { background: #fff; }
 .op-scrim { position: absolute; inset: auto 0 0; height: 34%; background: linear-gradient(#0000, #10171dd9); pointer-events: none; transition: opacity 0.6s; }
 
-/* One line above the core, one below it. The gap between them is where the core burns. */
-.op-copy { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.25s; }
-.op-head { position: absolute; inset: 0; font-size: min(10vw, 19svh); font-weight: 500; font-stretch: 84%; line-height: 0.82; letter-spacing: -0.045em; text-wrap: initial; }
-.op-line { position: absolute; left: 0; right: 0; bottom: 59%; text-align: center; white-space: nowrap; }
-.op-line + .op-line { bottom: auto; top: 53%; }
-.op-char { display: inline-block; }
-/* The 3D letters are drawn on the canvas in exactly the same place. */
-.op-solid .op-line { opacity: 0; }
-
 .op-screens { position: absolute; inset: 0; perspective: 1400px; pointer-events: none; }
-.op-screens img { position: absolute; left: 50%; top: 50%; width: min(78vw, 66rem); max-width: none; visibility: hidden; border-radius: 1.25rem; box-shadow: 0 0 0 0.5rem #0b0f13, 0 0 0 0.6rem #46525c; will-change: transform; }
-.op-screens .op-tall { width: min(48vw, 27rem); border-radius: 2.5rem; }
+/* Laid out half as large again as they first appear, so they stay sharp when they pass close to the lens. */
+.op-screens img { position: absolute; left: 50%; top: 50%; width: min(117vw, 99rem); max-width: none; visibility: hidden; border-radius: 1.875rem; box-shadow: 0 0 0 0.75rem #0b0f13, 0 0 0 0.9rem #46525c; will-change: transform; }
+.op-screens .op-tall { width: min(72vw, 40.5rem); border-radius: 3.75rem; }
 .op-place { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
 .op-place span { position: absolute; left: 1.5rem; top: -0.75em; padding-left: 2.75rem; font-size: clamp(1.25rem, 2vw, 1.75rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.5; text-shadow: 0 0 16px #000a; }
 .op-place span::before { content: ""; position: absolute; left: 0; top: 50%; width: 2.25rem; height: 1px; background: currentColor; }
 
-.op-bar { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 0.5rem 1.5rem; }
-.op-role { flex: 1; }
+.op-bar { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; }
 .op-hint { font-variant-numeric: tabular-nums; }
 .op-stay { min-height: 44px; padding: 0 1.125rem; background: #000; color: #fff; border: 1px solid #fff; font-weight: 500; cursor: pointer; }
 .op-stay:hover, .op-stay[aria-pressed="true"] { background: #fff; color: #000; }
 .op-stay:focus-visible { outline-color: #fff; }
-.op-staying .op-head { opacity: 0; }
 .op-staying .op-scrim { opacity: 0.35; }
 .op-staying .op-stage { cursor: grab; }
 .op-staying .op-stage.op-drag { cursor: grabbing; }
@@ -44,11 +34,4 @@
 @media (prefers-reduced-motion: reduce) {
   .op-dive { height: 100svh; }
   .op-hint, .op-stay { display: none; }
-}
-@media (max-width: 700px) {
-  .op-head { font-size: 17vw; }
-  .op-line { bottom: 59%; }
-  .op-line + .op-line { top: 52%; }
-    .op-bar { flex-wrap: wrap; justify-content: space-between; }
-  .op-role { flex: 1 0 100%; }
 }

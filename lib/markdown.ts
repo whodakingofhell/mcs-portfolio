@@ -4,7 +4,6 @@ import { designGroups } from "@/content/gallery";
 import { faq } from "@/content/faq";
 import { labs } from "@/content/labs";
 import { notes } from "@/content/notes";
-import { opening } from "@/content/opening";
 import { getProject, projects } from "@/content/projects";
 import { services } from "@/content/services";
 import { site } from "@/content/site";
@@ -38,7 +37,7 @@ const ordered = [...work.order.map((s) => getProject(s)!), ...projects.filter((p
 
 const home = join(
   `# ${site.name}`,
-  `${opening.role} Headline on the site: "${opening.headline}"`,
+  `${site.role} in the Philippines.`,
   "## About",
   ...about.paras,
   ...maker.text,
@@ -117,7 +116,7 @@ export function llmsTxt() {
   const at = (prefix: string) => pages.filter((p) => p.path.startsWith(prefix)).map(row).join("\n");
   return join(
     `# ${site.name}`,
-    `> ${opening.role} Open to remote and local roles.`,
+    `> ${site.role} in the Philippines. Open to remote and local roles.`,
     `Every page has a Markdown twin at the same address plus /index.md. Everything in one file: ${site.url}/llms-full.txt`,
     `Contact: ${site.email}`,
     "## Start here", row(pages[0]),
