@@ -67,3 +67,14 @@ The planets opening is drawn live: words and settings in `content/orrery.ts`, ma
 - No database, so there is nothing for SQL or NoSQL injection to reach. If one is added later, use Prisma queries only (parameterized), never string-built SQL.
 - Secrets live only in Vercel environment variables.
 - The in-app rate limit is per server instance. For a hard limit, add a Vercel Firewall rate-limit rule on `/api/*`.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
+The licence covers the code only. These keep their own terms and are not covered by it:
+
+- Planet maps by Solar System Scope and town positions from GeoNames: CC BY 4.0. NASA images: see the credits in the site footer.
+- The font files, under their own licences.
+- `blender/planets/hiero-LICENSE.txt`, for the glyphs named there.
+- Photos of me, my name, my resumes and the product screenshots: all rights reserved.
