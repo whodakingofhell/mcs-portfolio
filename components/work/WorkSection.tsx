@@ -12,8 +12,7 @@ export function WorkSection() {
               Projects, written up as system teardowns
             </h2>
             <p className="prose-measure text-ink-muted">
-              Each one starts with the bottleneck, then shows how the system works and what changed. The order follows
-              the role you picked at the top.
+              Each one starts with the bottleneck, then shows how the system works and what changed.
             </p>
           </div>
           <LensSummary />

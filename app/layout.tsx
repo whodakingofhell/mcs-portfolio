@@ -4,7 +4,6 @@ import { site } from "@/content/site";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { LensProvider } from "@/components/lens/LensProvider";
-import { Intro, introBootScript } from "@/components/intro/Intro";
 import { themeBootScript } from "@/components/layout/ThemeToggle";
 import { Analytics } from "@vercel/analytics/next";
 import { StairWipe } from "@/components/studio/StairWipe";
@@ -16,6 +15,7 @@ import "./globals.css";
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
   variable: "--font-instrument-sans",
+  axes: ["wdth"],
   display: "swap",
 });
 
@@ -72,7 +72,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" data-scroll-behavior="smooth" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
-        <script dangerouslySetInnerHTML={{ __html: introBootScript }} />
       </head>
       <body>
         <script
@@ -87,7 +86,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <ScrollToTop />
         <ChromeGate>
-          <Intro />
           <StairWipe />
           <Shortcuts />
         </ChromeGate>

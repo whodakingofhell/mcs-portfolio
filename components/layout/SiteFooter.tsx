@@ -21,6 +21,11 @@ export function SiteFooter() {
       <div className="container-page flex flex-wrap items-center justify-between gap-4 py-10 text-sm text-ink-muted">
         <p>
           {site.name}. {site.location}.
+          <span className="mt-1 block text-xs">
+            Earth surface from NASA Blue Marble. Clouds and city lights from{" "}
+            <a href="https://www.solarsystemscope.com/textures/" className="text-link">Solar System Scope</a>,{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/" className="text-link">CC BY 4.0</a>, merged and recoloured.
+          </span>
         </p>
         <ul className="flex flex-wrap gap-6">
           {links.map((l) => (
