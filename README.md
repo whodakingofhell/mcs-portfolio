@@ -18,6 +18,7 @@ npm run build      # production build check
 | Words on the home page below the opening, order of the project cards, the ring of screens | `content/home.ts` |
 | Words in the opening shot | `content/opening.ts` |
 | Case studies | `content/projects.ts`, `content/drafts.ts` |
+| What each project page opens on, and its screens | `content/cases.ts` (the planet pictures are made by `blender/orrery/stills/`) |
 | Services and questions | `content/services.ts`, `content/faq.ts` |
 | Lab pieces and their write-ups | `content/concepts.ts`, `content/labs.ts` |
 | Field notes | `content/notes.ts` |

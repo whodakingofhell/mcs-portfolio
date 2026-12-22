@@ -7,13 +7,17 @@ import { notes } from "@/content/notes";
 import { getProject, isDraft, projects } from "@/content/projects";
 import { draftProjects } from "@/content/drafts";
 import { designGroups } from "@/content/gallery";
+import { screensOf } from "@/content/cases";
+import { planets } from "@/content/orrery";
 import { WorkMedia } from "@/components/home/WorkMedia";
 import { ArchitectureFlow } from "@/components/work/ArchitectureFlow";
+import { CaseOpening, NextPlanet } from "@/components/work/CaseOpening";
 import { TimeSavedCalc } from "@/components/work/TimeSavedCalc";
-import { Items, NextLink, PageHead, Row } from "@/components/page/Page";
+import { Facts, Items, NextLink, PageHead, Row } from "@/components/page/Page";
 import { JsonLd, pageMeta, workLd } from "@/lib/seo";
 import { clip } from "@/lib/text";
 import "@/components/home/home.css";
+import "@/components/work/case.css";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -30,39 +34,44 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 /** Home order first, then anything not on the home page. */
 const order: string[] = [...work.order, ...projects.map((p) => p.slug).filter((s) => !(work.order as readonly string[]).includes(s))];
 
-/** Projects that open on their real screens. The others open on their own numbers. */
-const shown: Record<string, string[]> = {
-  "playvault-game-store": ["playvault-shop", "playvault-filters"],
-  "skyland-real-estate": ["skyland-tour", "skyland-phone"],
-  bground: ["bground-home", "bground-studio"],
-  "ui-ux-brand-graphics": ["shadeline-quote", "kanto-phone"],
-};
-
 export default async function CasePage({ params }: Params) {
   const { slug } = await params;
   const project = getProject(slug);
   if (!project) notFound();
   const t = project.teardown;
-  const next = getProject(order[(order.indexOf(slug) + 1) % order.length])!;
+  // Planets lead on to planets. The design collection has none, so it leads back to the first one.
+  const loop = planets.some((p) => p.project === slug) ? order.filter((s) => planets.some((p) => p.project === s)) : order;
+  const next = getProject(loop[(loop.indexOf(slug) + 1) % loop.length])!;
   const note = notes.find((n) => n.project === slug);
-  const screens = shown[slug]?.map((name) => designGroups.flatMap((g) => g.screens).find((s) => s.name === name)!);
+  const screens = screensOf[slug]?.map((name) => designGroups.flatMap((g) => g.screens).find((s) => s.name === name)!);
+
+  const planet = planets.find((p) => p.project === slug), ahead = planets.find((p) => p.project === next.slug);
+  const facts: [string, string][] = [["Role", t.role], ["Year", t.year], ["Built with", project.stack.join(", ")]];
 
   return (
-    <article className="container-page page">
+    <article className="cs">
       <JsonLd data={workLd(`/work/${slug}`, project.title, clip(t.summary), project.stack)} />
-      <PageHead back={{ href: "/#work", label: "All work" }} title={project.title} lede={t.summary} badge={isDraft(slug) ? "Unlisted draft. Not linked from the site yet." : undefined}
-        facts={[["Role", t.role], ["Year", t.year], ["Built with", project.stack.join(", ")]]} />
+      {planet ? <CaseOpening planet={planet} /> : null}
+      <div className={`container-page ${planet ? "cs-body" : "page"}`}>
+      {planet ? (
+        <div className="page-head-foot">
+          <p className="page-lede">{t.summary}</p>
+          <Facts facts={facts} />
+        </div>
+      ) : (
+        <PageHead back={{ href: "/#work", label: "All work" }} title={project.title} lede={t.summary} badge={isDraft(slug) ? "Unlisted draft. Not linked from the site yet." : undefined} facts={facts} />
+      )}
 
       {screens ? (
-        <div className="design-wall my-14 md:my-24">
+        <div className="design-wall cs-shots">
           {screens.map((s, k) => (
             <div key={s.name} style={{ "--ar": s.width / s.height } as React.CSSProperties}>
-              <Image quality={90} src={`/design/ui/${s.name}.webp`} alt={s.alt} width={s.width} height={s.height} className="shot" priority={k === 0} sizes={`(min-width: 48rem) ${s.width > s.height ? 70 : 30}vw, 100vw`} />
+              <Image quality={90} src={`/design/ui/${s.name}.webp`} alt={s.alt} width={s.width} height={s.height} className="shot" priority={!planet && k === 0} sizes={`(min-width: 48rem) ${s.width > s.height ? 70 : 30}vw, 100vw`} />
             </div>
           ))}
         </div>
-      ) : (work.order as readonly string[]).includes(slug) ? (
-        <div className="case-visual"><WorkMedia slug={slug} /></div>
+      ) : planet?.film ? (
+        <div className="cs-visual"><WorkMedia slug={slug} /></div>
       ) : null}
 
       <Row id="bottleneck" title="What was slow">
@@ -91,7 +100,9 @@ export default async function CasePage({ params }: Params) {
         {note && <p className="mt-6">I wrote more about this in <Link href={`/notes/${note.slug}`} className="text-link">{note.title.replace(/\.$/, "")}</Link>.</p>}
         {slug === "ui-ux-brand-graphics" && <p className="mt-6"><Link href="/design" className="text-link">See all the screens</Link></p>}
       </Row>
-      <NextLink href={`/work/${next.slug}`} title={work.titles[next.slug] ?? next.title} />
+      {ahead ? null : <NextLink href={`/work/${next.slug}`} title={work.titles[next.slug] ?? next.title} />}
+      </div>
+      {ahead ? <NextPlanet planet={ahead} /> : null}
     </article>
   );
 }
