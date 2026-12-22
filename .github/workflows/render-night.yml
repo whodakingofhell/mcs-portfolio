@@ -1,4 +1,6 @@
 name: render-night
+# Renders the opening cloud (frames 0 to 29) again; the rest comes from run 51025235353 and is graded here.
+# For a full render: put N back in the frame list and the matrix, and drop the 'old' steps.
 # Renders the night islands and the Skyland house on CPU runners, then commits the encoded clips to this branch.
 on:
   push:
@@ -18,7 +20,7 @@ jobs:
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'PY'
           import json
-          j=[dict(kind='wide',w=2560,h=1440,k=k,of=20) for k in range(20)]+[dict(kind='tall',w=1080,h=1920,k=k,of=12) for k in range(12)]
+          j=[dict(kind='wide',w=2560,h=1440,k=k,of=6) for k in range(6)]+[dict(kind='tall',w=1080,h=1920,k=k,of=4) for k in range(4)]
           print('m='+json.dumps({'include':j}))
           PY
   render:
@@ -27,7 +29,7 @@ jobs:
     timeout-minutes: 200
     strategy:
       fail-fast: false
-      max-parallel: 9
+      max-parallel: 6
       matrix: ${{ fromJson(needs.plan.outputs.m) }}
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +41,7 @@ jobs:
           pip install -q bpy==5.3.1 pillow numpy scipy
       - run: |
           mkdir raw out
-          python blender/night/scene.py ${{ matrix.w }} ${{ matrix.h }} 32 raw $(seq -s' ' ${{ matrix.k }} ${{ matrix.of }} $((N-1))) | grep -E 'FRAME|Error'
+          python blender/night/scene.py ${{ matrix.w }} ${{ matrix.h }} 32 raw $(seq -s' ' ${{ matrix.k }} ${{ matrix.of }} 29) | grep -E 'FRAME|Error'
           python blender/night/post.py raw out
       - uses: actions/upload-artifact@v4
         with:
@@ -51,6 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg webp
@@ -58,17 +61,24 @@ jobs:
         with: { path: wide, pattern: wide-*, merge-multiple: true }
       - uses: actions/download-artifact@v4
         with: { path: tall, pattern: tall-*, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { path: old/wide, pattern: wide-*, merge-multiple: true, run-id: 51025235353, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { path: old/tall, pattern: tall-*, merge-multiple: true, run-id: 51025235353, github-token: '${{ github.token }}' }
+      - run: |
+          pip install -q --break-system-packages pillow numpy scipy
+          for k in wide tall; do python3 blender/night/grade.py old/$k $k 30; done
       - run: |
           mkdir -p public/opening
           for k in wide tall; do
             [ "$(ls $k | wc -l)" -eq "$N" ]
             o=public/opening/night-$k-v2
-            ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libx264 -preset veryslow -crf 21 -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=out_color_matrix=bt709 -movflags +faststart $o.mp4 &
+            ffmpeg -v error -y -framerate 30 -i $k/%04d.png -c:v libx264 -preset veryslow -crf $([ $k = tall ] && echo 25 || echo 23) -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=out_color_matrix=bt709 -movflags +faststart $o.mp4 &
             for f in 0055 0179; do cwebp -quiet -q 86 $k/$f.png -o $o-$f.webp; done
           done
           wait
           # The same frames at laptop size: scaled down, so still sharp, and lighter to fetch.
-          ffmpeg -v error -y -framerate 30 -i wide/%04d.png -c:v libx264 -preset veryslow -crf 21 -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=1600:900:flags=lanczos:out_color_matrix=bt709 -movflags +faststart public/opening/night-mid-v2.mp4
+          ffmpeg -v error -y -framerate 30 -i wide/%04d.png -c:v libx264 -preset veryslow -crf 24 -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf scale=1600:900:flags=lanczos:out_color_matrix=bt709 -movflags +faststart public/opening/night-mid-v2.mp4
           ls -l public/opening
       - run: |
           git config user.name "github-actions[bot]"
