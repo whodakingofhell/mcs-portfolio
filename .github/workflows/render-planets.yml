@@ -48,8 +48,8 @@ jobs:
       - run: |
           set -o pipefail; cd blender/planets; F=$(seq -s' ' ${{ matrix.k }} ${{ matrix.of }} $((N-1))); O=$GITHUB_WORKSPACE/out; W='${{ matrix.w }} ${{ matrix.h }}'
           case $SHOT in
-            ceiling) S=40 Q=7168 python scenes.py ceiling $W $O $F ;;
-            mars) S=40 Q=6144 python scenes.py mars $W $O $F ;;
+            ceiling) S=24 Q=7168 python scenes.py ceiling $W $O $F ;;
+            mars) S=24 Q=6144 python scenes.py mars $W $O $F ;;
             galaxy) NS=9000000 python galaxy.py $W $O $F ;;
             sun) SS=3 python sun.py $W $O $F ;;
             *) SS=3 python space.py $SHOT $W $O $F ;;

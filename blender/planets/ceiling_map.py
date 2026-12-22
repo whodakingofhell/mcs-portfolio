@@ -42,16 +42,16 @@ def build(n):
     for _,r,a,_ in ORBITS:
         X,Y=P(r*math.cos(math.radians(a)),r*math.sin(math.radians(a))); yy,xx=np.ogrid[:n,:n]; safe=np.minimum(safe,np.clip((np.hypot(xx-X,yy-Y)/s-.09)/.03,.12,1))
     ed=.0105*s; up=nd.distance_transform_edt(R); up=np.clip(up/ed,0,1); up=np.sqrt(np.clip(1-(1-up)**2,0,1)); dn=np.clip(nd.distance_transform_edt(deep)/(ed*.8),0,1); ch=np.clip(nd.distance_transform_edt(C)/(ed*.5),0,1); inn=np.clip(nd.distance_transform_edt(inner)/(ed*.35),0,1)
-    big=noise(n,n/5,1); mid=noise(n,n/28,2); fine=noise(n,14,3,3); wear=np.clip((noise(n,n/9,4,7)-.56)*7,0,1); chips=np.clip((noise(n,n/52,5,6)-.655)*14,0,1)
+    big=noise(n,n/5,1); mid=noise(n,n/28,2); fine=noise(n,14,3,3); grit=noise(n,5,23,2); grain=noise(n,44,24,4); wear=np.clip((noise(n,n/9,4,7)-.575)*11+(grain-.5)*2.6+(fine-.5)*1.1,0,1); wear=wear*wear*(3-2*wear); chips=np.clip((noise(n,n/52,5,6)-.655)*20+(fine-.5)*.9,0,1)
     wear*=safe; chips*=safe
     v=noise(n,n/3.2,6,7); v2=noise(n,n/4.1,16,7); crack=safe*np.maximum(np.clip(1-np.abs(v-.5)/.0026,0,1),np.clip(1-np.abs(v2-.47)/.0018,0,1)*.8)
     h=up*(1-.55*wear)*.0125-dn*.0105+inn*.006-ch*.004+(big-.5)*.012+(mid-.5)*.0055+(fine-.5)*.0021-chips*.0065-crack*.011
-    h=nd.gaussian_filter(h,.0016*s); X=(np.arange(n)+.5-c)/s; rr=np.hypot(X[None],X[:,None]); hole=np.clip((.108-rr)/.006,0,1); rim=np.exp(-((rr-.122)/.012)**2)*.010
+    h=nd.gaussian_filter(h,.0013*s); pits=np.clip((noise(n,11,25,3)-.70)*9,0,1); h+=(grit-.5)*.0011+(fine-.5)*.0012+(grain-.5)*.0022-pits*.0022; X=(np.arange(n)+.5-c)/s; rr=np.hypot(X[None],X[:,None]); hole=np.clip((.108-rr)/.006,0,1); rim=np.exp(-((rr-.122)/.012)**2)*.010
     h+=rim
     blue=np.array([.010,.042,.150]); gold=np.array([.62,.36,.085]); ochre=np.array([.36,.085,.035]); stone=np.array([.33,.25,.17]); ink=np.array([.02,.02,.022])
     def mix(a,b,m): return a*(1-m[...,None])+b*m[...,None]
     col=np.broadcast_to(blue,(n,n,3)).astype(np.float32)*(.55+.9*mid+.3*(fine-.5))[...,None]; col=mix(col,gold*(.75+.5*fine)[...,None],(up>.02).astype(np.float32)); col=mix(col,ochre*(.7+.6*fine)[...,None],Q.astype(np.float32)); col=mix(col,ochre*.9,(ch>0).astype(np.float32)); col=mix(col,blue*1.1,(dn>0).astype(np.float32)); col=mix(col,gold*.9,(inn>0).astype(np.float32))
-    bare=np.clip(np.maximum(wear*(.55+.9*(fine-.3)),chips)+crack*.7+np.clip((fine-.62)*2.2,0,.35),0,1); col=mix(col,stone*(.62+.7*big)[...,None],bare); col*=(1-.65*crack)[...,None]; col*=(.62+.38*np.clip(rr/.4,0,1))[...,None]
+    bare=np.clip(np.maximum(wear,chips)+crack*.7+np.clip((grit-.70)*5,0,.8)+np.clip((grain-.66)*9,0,.9),0,1); col=mix(col,stone*(.62+.7*big)[...,None],bare); col*=(1-.65*crack)[...,None]; col*=(.70+.60*grit*(.6+.8*fine))[...,None]; col*=(1-.5*pits)[...,None]; col*=(.62+.38*np.clip(rr/.4,0,1))[...,None]
     return h.astype(np.float32),np.clip(col,0,1).astype(np.float32),hole.astype(np.float32)
 if __name__=='__main__':
     h,c,o=build(int(sys.argv[1])); np.savez(sys.argv[2],h=h,c=c,o=o); g=np.gradient(h*len(h)/(2*EXT)); l=np.clip(.55+(-g[1]*.8-g[0]*.5),0,1.6)*(1-o); Image.fromarray((np.clip(c*l[...,None]*1.7,0,1)**(1/2.2)*255).astype('uint8')).resize((1600,1600),Image.LANCZOS).save(sys.argv[2]+'.jpg',quality=92)
