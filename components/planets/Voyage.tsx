@@ -108,7 +108,8 @@ export function Voyage() {
         if (Math.abs(v.currentTime - t) > 0.012) v.currentTime = t;
       }
       // Planet clips begin and end on black by themselves. Project clips stay on their last frame, so they dip to black here.
-      const light = stop.kind === "project" && i < stops.length - 1 ? 1 - ss(0.94, 0.995, p) : 1;
+      // The galaxy's first frame still has a faint centre, so that end is faded here too.
+      const light = stop.kind === "project" ? 1 - ss(0.94, 0.995, p) : stop.kind === "back" ? 1 - ss(0.95, 0.99, p) : stop.kind === "sky" ? ss(0, 0.03, p) : 1;
       items[i].style.opacity = light.toFixed(3);
       stills[i].style.opacity = ready[i] ? "0" : ss(0.04, 0.14, p).toFixed(3);
       const w = wordsAt(stop.kind, p);
