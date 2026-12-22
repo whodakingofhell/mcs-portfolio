@@ -2,9 +2,10 @@
  * The opening shot: a spiral galaxy, a fall through its core, a pan to Earth and a drop into white cloud.
  * Raw WebGL2, no library. It draws only while the canvas can be seen and steps its own quality down on slow devices.
  */
-import { scene } from "@/content/opening";
+import { greeting, scene } from "@/content/opening";
 import { cue } from "@/lib/cue";
-import { DUST_F, DUST_V, EARTH_F, GLOW_F, GLOW_V, STREAK_F, STREAK_V } from "./shaders";
+import { invited, spell } from "./greeting";
+import { DUST_F, EARTH_F, GLOW_F, GLOW_V, STREAK_F, STREAK_V, WORD_V } from "./shaders";
 
 type Els = {
   canvas: HTMLCanvasElement;
@@ -17,6 +18,8 @@ type Els = {
   /** Project screens that fly past. */
   screens: HTMLElement[];
   place: HTMLElement;
+  /** The greeting as text: for screen readers, and shown when the stars stand still. */
+  hello: HTMLElement;
   /** The section that takes over once the clouds have closed. */
   next: HTMLElement;
   /** Shown only with ?stats in the address, to read the frame rate on a real device. */
@@ -36,7 +39,9 @@ const STARS = 4200;
 const HINT = "Scroll to fall in";
 /** The loading count never holds anyone back for longer than this. */
 const COUNT_MS = 1200;
-/** Stages of the shot, as a share of the scroll: core reached, swirl left behind, Earth ahead, touching cloud. */
+/** Seconds the greeting takes: gathering, holding, going home, and going home when the visitor scrolls on. */
+const GATHER = 2.6, HELD = 2.8, HOME = 2.2, HURRY = 0.8;
+/** Stages of the shot, as a share of the scroll: core reached, swirl left behind. */
 const CORE = 0.27, SWIRL = 0.56;
 export function mountGalaxy(els: Els): () => void {
   const { canvas: cv, dive, stage, bar, hint, stay, scrim, next, place, stats } = els;
@@ -58,6 +63,8 @@ export function mountGalaxy(els: Els): () => void {
   let vao: WebGLVertexArrayObject[] = [];
   let tex: WebGLTexture | null = null, tex2: WebGLTexture | null = null, ready = 0, near = 0, texW = 4096;
   let map: ImageBitmap | null = null, region: ImageBitmap | null = null;
+  /** The greeting. word: its company, k: 0 at home, 1 spelled out. */
+  let company = "", k = 0, held = 0, leaving = false, dots = 0, places: WebGLBuffer | null = null;
   let loaded = 0, counting = true;
 
   /* ---------- WebGL ---------- */
@@ -132,7 +139,7 @@ export function mountGalaxy(els: Els): () => void {
     gl = cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
     if (!gl) return false;
     const g = gl;
-    P = { dust: program(g, DUST_V, DUST_F), line: program(g, STREAK_V, STREAK_F), glow: program(g, GLOW_V, GLOW_F), earth: program(g, GLOW_V, EARTH_F.replace("OCTAVES", small ? "3" : "5")) };
+    P = { dust: program(g, WORD_V, DUST_F), line: program(g, STREAK_V, STREAK_F), glow: program(g, GLOW_V, GLOW_F), earth: program(g, GLOW_V, EARTH_F.replace("OCTAVES", small ? "3" : "5")) };
     let s = 7; // fixed seed: the same sky on every visit
     const rnd = () => ((s = (Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5) | 0) >>> 0) / 4294967296;
     const a = new Float32Array(scene.dust[size] * 4);
@@ -148,6 +155,13 @@ export function mountGalaxy(els: Els): () => void {
       g.vertexAttribDivisor(0, d);
       return v;
     });
+    places = g.createBuffer();
+    g.bindVertexArray(vao[0]);
+    g.bindBuffer(g.ARRAY_BUFFER, places);
+    g.bufferData(g.ARRAY_BUFFER, a.byteLength, g.DYNAMIC_DRAW);
+    g.enableVertexAttribArray(1);
+    g.vertexAttribPointer(1, 4, g.FLOAT, false, 0, 0);
+    if (company) write();
     g.enable(g.BLEND);
     g.clearColor(0, 0, 0, 1);
     // Until the Earth map arrives the globe shows plain cloud.
@@ -163,6 +177,28 @@ export function mountGalaxy(els: Els): () => void {
     if (map) useMap(map, 0);
     if (region) useMap(region, 1);
     return true;
+  }
+
+  /** Gives stars their places in the greeting. */
+  function write() {
+    if (!gl || !places || gl.isContextLost()) return;
+    const room = Math.min(nDust - STARS, small ? 15000 : 30000), { to, dot } = spell(company, W, H, room, getComputedStyle(stage).fontFamily);
+    dots = dot;
+    gl.bindBuffer(gl.ARRAY_BUFFER, places);
+    gl.bufferSubData(gl.ARRAY_BUFFER, STARS * 16, to);
+  }
+  async function greet() {
+    const name = await invited(location.hash);
+    if (!name || dead) return;
+    els.hello.textContent = `${greeting.hello} ${name}`;
+    els.hello.hidden = false;
+    if (still) return;
+    await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
+    if (dead || prog > 0.01) return;
+    company = name;
+    write();
+    kick();
+    dispatchEvent(new CustomEvent("mcs:sound", { detail: "greet" }));
   }
 
   /* Camera. s is the whole shot, 0..1. It falls to the core, bursts through white into a second spiral seen from
@@ -237,7 +273,7 @@ export function mountGalaxy(els: Els): () => void {
   type Shot = ReturnType<typeof shot>;
 
   function draw(g: WebGL2RenderingContext, c: Shot, s: number, fade: number) {
-    const la = t * 0.16;
+    const la = t * 0.16, dim = 1 - 0.9 * ss(0, 0.7, k); // the galaxy steps back while its stars are writing
     g.viewport(0, 0, c.w, c.h);
     g.clear(g.COLOR_BUFFER_BIT);
     g.blendFunc(g.ONE, g.ONE);
@@ -247,7 +283,7 @@ export function mountGalaxy(els: Els): () => void {
       g.uniformMatrix4fv(u.uProj, false, c.Pm);
       g.uniform1f(u.uStars, fade);
       g.uniform1f(u.uTime, t);
-      g.uniform1f(u.uGain, c.gain * fade);
+      g.uniform1f(u.uGain, c.gain * fade * dim);
       g.uniform1f(u.uPx, (c.h / 900) * 2.6);
       g.uniform2f(u.uLamp, Math.cos(la) * 1.7, Math.sin(la) * 1.7);
     };
@@ -258,6 +294,11 @@ export function mountGalaxy(els: Els): () => void {
         g.drawArraysInstanced(g.LINE_STRIP, 0, 16, nLine);
       }
       setup(P.dust);
+      const w = P.dust.u;
+      g.uniform1f(w.uK, k);
+      g.uniform1f(w.uDot, (dots * c.h) / H);
+      g.uniform2f(w.uCss, W, H);
+      g.uniform2f(w.uMouse, mx || my ? (mx * W) / 2 : 1e5, (-my * H) / 2);
       g.bindVertexArray(vao[0]);
       g.drawArrays(g.POINTS, 0, c.gain > 0 ? nDust : STARS);
       const { p, u } = P.glow;
@@ -270,7 +311,7 @@ export function mountGalaxy(els: Els): () => void {
       g.uniform1f(u.uWarp, c.warp);
       g.uniform1f(u.uRush, s * 7 + t * 0.12);
       g.uniform1f(u.uSquash, c.squash);
-      g.uniform1f(u.uGain, fade);
+      g.uniform1f(u.uGain, fade * dim);
       g.uniform1f(u.uFlash, c.flash);
       g.drawArrays(g.TRIANGLES, 0, 3);
     }
@@ -345,6 +386,7 @@ export function mountGalaxy(els: Els): () => void {
     }
     top0 = dive.getBoundingClientRect().top + scrollY;
     track = dive.offsetHeight - H || 1; // done exactly when the next section reaches the top
+    if (company) write();
     dirty = true;
     kick();
   }
@@ -368,6 +410,18 @@ export function mountGalaxy(els: Els): () => void {
     yaw += (yawT - yaw) * ease;
     tilt += (tiltT - tilt) * ease;
     if (!still) t += dt * (1 + prog * 2.2);
+    if (company) {
+      // Scrolling on, or choosing to stay, sends the stars home at once.
+      const hurry = target > 0.004 || on;
+      if (hurry || held > HELD) leaving = true;
+      if (!leaving) {
+        if (now - born > 700) k = Math.min(1, k + dt / GATHER);
+        if (k === 1) held += dt;
+      } else if ((k -= dt / (hurry ? HURRY : HOME)) <= 0) {
+        k = 0;
+        company = "";
+      }
+    }
 
     // Past the shot the canvas is covered, except behind any section marked data-galaxy.
     const past = next.getBoundingClientRect().top <= -1;
@@ -410,7 +464,7 @@ export function mountGalaxy(els: Els): () => void {
 
     // Step quality down if this device can't hold about 48fps for two seconds in a row.
     // The first seconds are the page still loading, which says nothing about the device.
-    if (raw < 250 && prog < 0.95 && seen && now - born > 2500) {
+    if (raw < 250 && prog < 0.95 && seen && !company && now - born > 2500) {
       fN++;
       fT += raw;
     }
@@ -529,6 +583,7 @@ export function mountGalaxy(els: Els): () => void {
   boot();
   setMotion();
   if (gl) loadMap().catch((e) => { if (!dead) console.warn("Earth map did not load", e); });
+  greet();
   const ro = new ResizeObserver(layout);
   ro.observe(stage);
 

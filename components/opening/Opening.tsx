@@ -25,6 +25,7 @@ export function Opening() {
           <p className="op-place" aria-hidden="true">
             <span>{opening.place}</span>
           </p>
+          <p className="op-hello" role="status" hidden />
           <div className="op-bar">
             <span className="op-hint">Scroll to fall in</span>
             <button type="button" className="op-stay" aria-pressed="false">

@@ -56,6 +56,23 @@ void main(){
   vA = b*gain*min(1., px*px)*smoothstep(.05, .5, d);           // sub-pixel stars dim instead of flickering
   gl_PointSize = clamp(px, 1., 2.6*uPx);
 }`;
+/** The same stars, able to leave home for a place in a word. aTo: x and y in CSS pixels from the middle, 1 when it has a place, its turn. */
+export const WORD_V = DUST_V.replace("out float vA;", "layout(location=1) in vec4 aTo; uniform vec2 uCss, uMouse; uniform float uK, uDot;\nout float vA;").replace(/}\s*$/, `
+  float k = clamp(uK*1.55 - aTo.w*.55, 0., 1.); k = k*k*(3. - 2.*k)*aTo.z;
+  if(k > 0.){
+    float an = (1. - k)*1.1, c = cos(an), n = sin(an), w = max(gl_Position.w, .3);
+    vec2 to = mat2(c, n, -n, c)*aTo.xy;                           // the word winds up the way the galaxy turns
+    vec2 at = mix(gl_Position.xy/w*uCss*.5, to, k);
+    float h = hash(aSeed.w*3.1 + aSeed.x), h2 = hash(aSeed.y + aSeed.z*7.);
+    at += k*vec2(sin(uTime*.9 + h*40.), cos(uTime*1.1 + h2*40.))*.45;
+    vec2 e = at - uMouse; float l = length(e) + .01;
+    at += e/l*k*30.*exp(-l*l/3600.);                              // they part around the pointer
+    float front = smoothstep(.2, .6, gl_Position.w), big = step(.965, h);
+    gl_Position = vec4(at/(uCss*.5), 0., 1.);
+    vA = mix(vA*front, (.66 + .34*h2)*(.86 + .14*sin(uTime*(1.5 + 3.*h) + h2*40.)) + big*.5, k);
+    gl_PointSize = mix(gl_PointSize, uDot*(1. + .35*h2 + big*1.3), k);
+  }
+}`);
 export const DUST_F = `#version 300 es
 precision highp float;
 in float vA; out vec4 o;

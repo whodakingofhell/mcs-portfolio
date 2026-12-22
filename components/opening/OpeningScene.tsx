@@ -21,6 +21,7 @@ export function OpeningScene() {
         scrim: q(".op-scrim"),
         screens: Array.from(document.querySelectorAll<HTMLElement>(".op-screens img")),
         place: q(".op-place"),
+        hello: q(".op-hello"),
         next: q("#night"),
         stats: show ? stats.current : null,
       });
