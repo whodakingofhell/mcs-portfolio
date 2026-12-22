@@ -186,13 +186,24 @@ for i,(r,z,s,m,a,laps,x) in enumerate(SET):
     if x=='ring': obj(lathe('band',[(s*1.32,-.006),(s*1.32,.006),(s*1.62,.006),(s*1.62,-.006)],'brush',160,True),parent=b); ring(s*1.72,.006,'brass',parent=b); [rod((s*.98*math.cos(v),s*.98*math.sin(v),0),(s*1.33*math.cos(v),s*1.33*math.sin(v),0),.004,'steel',b,10) for v in(0,tau/3,2*tau/3)]
     if x=='cage': [ring(s*1.22,.006,'brass',(0,0,0),(math.pi/2,0,v*math.pi/3),b,96) for v in range(3)]; ring(s*1.22,.008,'brass',parent=b,seg=96)
 turn(gear(.40,40,.028,'brass',.09,5,(0,0,-.97)),.9); turn(gear(.33,34,.028,'steel',.09,5,(0,0,-1.03)),-.7); turn(gear(.24,24,.028,'copper',.09,4,(0,0,-1.09)),1.3)
-# ---------- light: white outside, the bulb and a few soft sources inside
+# ---------- light: black outside, the bulb and a few soft sources inside
 def area(loc,to,a,b,e,col,shape='RECTANGLE'):
     q=bpy.data.lights.new('a','AREA'); q.shape=shape; q.size=a; q.size_y=b; q.energy=e; q.color=col; o=bpy.data.objects.new('a',q); o.location=loc; o.rotation_euler=(Vector(to)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); C.objects.link(o); o.visible_camera=False; return q
 pl=bpy.data.lights.new('b','POINT'); pl.energy=85; pl.color=(1,.80,.55); pl.shadow_soft_size=.31; po=bpy.data.objects.new('b',pl); po.location=(0,0,CZ+.06); C.objects.link(po); po.visible_camera=False
 inside=[(area((-2.2,-.6,2.6),(0,0,-.3),1.5,.5,1,(.62,.78,1)),48),(area((2.4,1.0,2.3),(0,0,-.3),1.6,.35,1,(.72,.84,1)),40),(area((0,-2.6,1.9),(0,0,-.4),1.8,.25,1,(1,.88,.72)),20)]
-w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; bg=next(x for x in nt.nodes if x.type=='BACKGROUND'); bg.inputs[0].default_value=(1,1,1,1); lp=nt.nodes.new('ShaderNodeLightPath'); mr=nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value=.22; mr.inputs['To Max'].default_value=14; nt.links.new(lp.outputs['Is Camera Ray'],mr.inputs['Value']); nt.links.new(mr.outputs[0],bg.inputs[1])
-area((-8,-9,8),(0,0,0),5,5,1500,(1,1,1)); area((9,-7,1),(0,0,0),1.2,8,700,(.86,.92,1))
+# space outside: the sphere hangs in the same stars as the galaxy and shows by its lit edges
+w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; bg=next(x for x in nt.nodes if x.type=='BACKGROUND'); bg.inputs[0].default_value=(.55,.70,1,1); lp=nt.nodes.new('ShaderNodeLightPath'); mr=nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value=.05; mr.inputs['To Max'].default_value=0; nt.links.new(lp.outputs['Is Camera Ray'],mr.inputs['Value']); nt.links.new(mr.outputs[0],bg.inputs[1])
+import numpy as np
+rng=np.random.default_rng(9); OV=np.array([(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)],float); OF=np.array([(0,2,4),(2,1,4),(1,3,4),(3,0,4),(2,0,5),(1,2,5),(3,1,5),(0,3,5)])
+def dots(P,r,col,e):
+    n=len(P); me=bpy.data.meshes.new('dots'); me.vertices.add(n*6); me.vertices.foreach_set('co',(P[:,None]+OV[None]*r[:,None,None]).ravel()); me.loops.add(n*24); me.loops.foreach_set('vertex_index',(OF[None]+np.arange(n)[:,None,None]*6).ravel()); me.polygons.add(n*8); me.polygons.foreach_set('loop_start',np.arange(n*8)*3); me.update()
+    m=bpy.data.materials.new('dot'); m.use_nodes=True; q=m.node_tree.nodes; q.clear(); a=q.new('ShaderNodeEmission'); a.inputs[0].default_value=(*col,1); a.inputs[1].default_value=e; b=q.new('ShaderNodeOutputMaterial'); m.node_tree.links.new(a.outputs[0],b.inputs[0]); me.materials.append(m)
+    o=bpy.data.objects.new('dots',me); C.objects.link(o); o.visible_diffuse=o.visible_shadow=False; return o
+n_=2600; v=rng.normal(size=(n_,3)); v/=np.linalg.norm(v,axis=1)[:,None]; v[:,1]=np.abs(v[:,1]); space=[dots(v*110,.030+.11*rng.random(n_)**9,(.86,.93,1),7)]
+# a thin ring of dust, tilted like a planet's
+n_=46000; r=RS*(1.42+.92*rng.random(n_)); gap=np.exp(-((r/RS-1.95)/.05)**2)+np.exp(-((r/RS-1.62)/.018)**2); r=np.where(rng.random(n_)<gap,r*1.12,r); a=rng.random(n_)*tau; P=np.stack([r*np.cos(a),r*np.sin(a),rng.normal(0,.012,n_)],1); sz=.0021+.009*rng.random(n_)**9; warm=rng.random(n_)<.14
+for o in(dots(P[~warm],sz[~warm],(.86,.93,1),4.5),dots(P[warm],sz[warm],(1,.70,.36),5)): o.rotation_euler=(math.radians(17),math.radians(-13),0); space.append(o)
+area((-9,2.5,7),(0,0,0),2,9,950,(.74,.87,1)); area((9,1.5,-1),(0,0,0),1.2,8,650,(.74,.87,1)); area((-3,-11,8),(0,0,0),6,.8,420,(1,.95,.88))
 # ---------- the camera: up to the porthole, through it, then round the machine
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); C.objects.link(co); S.camera=co; cam.clip_start=.01; cam.dof.use_dof=True; cam.sensor_fit='HORIZONTAL'; cam.dof.aperture_blades=9
 def path(keys,t):
@@ -208,6 +219,8 @@ LENS=[(0,(46,)),(.30,(34,)),(.45,(22,)),(.75,(24,)),(1,(25,))] if not tall else 
 def setf(i):
     t=i/(N-1); e=Vector(path(EYE,t)); s=Vector(path(SEE,t)); co.location=e; co.rotation_euler=(s-e).to_track_quat('-Z','Y').to_euler(); cam.lens=path(LENS,t)[0]; cam.dof.focus_distance=max(.5,(s-e).length-(.2 if t>.4 else RS*ss(.34,.2,t))); cam.dof.aperture_fstop=9
     th=math.radians(58)*(1-ss(.13,.31,t))
+    for o in space: o.hide_render=t>.44
+    for o in space[1:]: o.rotation_euler.z=.5*t
     for e_,a in blades: e_.rotation_euler=(0,0,a+th)
     for o,rate,ph in wheels: o.rotation_euler.z=ph+rate*t*1.5
     hand.rotation_euler.z=-tau*.5*t-.6; body.rotation_euler=(math.pi/2,0,0); body.rotation_euler.rotate_axis('Z',.35*(1-ss(0,.3,t)))
