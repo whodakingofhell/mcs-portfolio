@@ -2,8 +2,8 @@
 export const work = {
   name: "Selected work",
   headline: "Built so nobody does it twice.",
-  /** Order of the stacked cards. Skyland and PlayVault come last here because the opening shot already lands on them. */
-  order: ["paios-agent-ops", "ai-appointment-assistant", "job-finder", "playvault-game-store", "skyland-real-estate"],
+  /** Order of the case studies. Projects with a rendered shot in content/opening.ts skip the stacked cards. */
+  order: ["paios-agent-ops", "job-finder", "ai-appointment-assistant", "playvault-game-store", "skyland-real-estate"],
   titles: {
     "paios-agent-ops": "PAIOS",
     "skyland-real-estate": "Philippine Skyland",
