@@ -3,6 +3,8 @@
  * Raw WebGL2, no library. It draws only while the canvas can be seen and steps its own quality down on slow devices.
  */
 import { scene } from "@/content/opening";
+import { cue } from "@/lib/cue";
+import { createType, loadType, TYPE_F, TYPE_V, type Piece, type TypeData } from "./type3d";
 import { DUST_F, DUST_V, EARTH_F, GLOW_F, GLOW_V, STREAK_F, STREAK_V } from "./shaders";
 
 type Els = {
@@ -15,8 +17,6 @@ type Els = {
   hint: HTMLElement;
   stay: HTMLButtonElement;
   scrim: HTMLElement;
-  /** Labels that circle the core. */
-  orbit: HTMLElement[];
   /** Project screens that fly past. */
   screens: HTMLElement[];
   place: HTMLElement;
@@ -27,8 +27,8 @@ type Els = {
 };
 type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 type Globe = { C: number[]; R: number[]; sun: number[]; white: number; near: number; land: number[] };
-/** x, y: resting place on screen. r, a: the same place on the disc. w: depth there. tilt: direction of travel there. arc: screen length of a small step along the orbit. lag: place in the queue. */
-type Char = { e: HTMLElement; x: number; y: number; r: number; a: number; w: number; tilt: number; arc: number; lag: number; last: string };
+/** x, y: resting place on screen, wide: its width. r, a: the same place on the disc. size: em there. off: from the pivot to the letter's origin. lag: place in the queue. */
+type Char = { e: HTMLElement; key: string; x: number; y: number; r: number; a: number; size: number; off: [number, number]; lag: number };
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -52,7 +52,7 @@ export function mountGalaxy(els: Els): () => void {
   const mq = matchMedia("(prefers-reduced-motion: reduce)");
   const ac = new AbortController();
   const { signal } = ac;
-  const chars: Char[] = els.chars.map((e) => ({ e, x: 0, y: 0, r: 1, a: 0, w: 1, tilt: 0, arc: 1, lag: 0, last: "" }));
+  const chars: Char[] = els.chars.map((e) => ({ e, key: e.textContent ?? "", x: 0, y: 0, r: 1, a: 0, size: 0, off: [0, 0], lag: 0 }));
   const copy = head.parentElement!;
   const small = Math.min(innerWidth, innerHeight) < 700;
   const size = small ? "small" : "large";
@@ -64,11 +64,14 @@ export function mountGalaxy(els: Els): () => void {
   let nDust: number = scene.dust[size], nLine: number = scene.lines[size];
   let cap = small ? 1.5 : 2; // phones: speed first
   let gl: WebGL2RenderingContext | null = null;
-  let P: Record<"dust" | "line" | "glow" | "earth", Prog>;
+  let P: Record<"dust" | "line" | "glow" | "earth" | "type", Prog>;
   let vao: WebGLVertexArrayObject[] = [];
   let tex: WebGLTexture | null = null, tex2: WebGLTexture | null = null, ready = 0, near = 0, texW = 4096;
   let map: ImageBitmap | null = null, region: ImageBitmap | null = null;
-    let loaded = 0, counting = true;
+  let type: ReturnType<typeof createType> | null = null, typeData: TypeData | null = null;
+  /** The way the headline faces: the axes of the resting camera. */
+  let face = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+  let loaded = 0, counting = true;
 
   /* ---------- WebGL ---------- */
   function program(g: WebGL2RenderingContext, v: string, f: string): Prog {
@@ -106,6 +109,16 @@ export function mountGalaxy(els: Els): () => void {
     kick();
   }
 
+  function useType(data: TypeData) {
+    typeData = data;
+    if (!gl || gl.isContextLost()) return;
+    type = createType(gl, P.type.p, P.type.u, data);
+    // The drawn letters take over from the page's own, which stay in place for reading and search.
+    head.classList.toggle("op-solid", chars.every((c) => c.key.trim() === "" || c.key === "\u00a0" || type!.has(c.key)));
+    dirty = true;
+    kick();
+  }
+
   async function loadMap() {
     const res = await fetch(scene.earth[size], { signal });
     if (!res.ok || !res.body) throw Error(String(res.status));
@@ -125,13 +138,25 @@ export function mountGalaxy(els: Els): () => void {
     // Slopes are data, not colour, so the browser must not adjust them.
     region = await createImageBitmap(await near.blob(), { colorSpaceConversion: "none" });
     if (!dead) useMap(region, 1);
+    warm();
+  }
+  /** Draws later parts of the shot into one hidden pixel, so the graphics card prepares them now and not in the middle of the fall. */
+  function warm() {
+    if (dead || !gl || gl.isContextLost()) return;
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, 1, 1);
+    for (const s of [0.45, 0.62, 0.9]) draw(gl, shot(s, false), s, 0, []);
+    gl.disable(gl.SCISSOR_TEST);
+    dirty = true;
+    kick();
   }
 
   function initGL(): boolean {
-    gl = cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
+    gl = cv.getContext("webgl2", { alpha: false, antialias: true, depth: true, powerPreference: "high-performance" });
     if (!gl) return false;
     const g = gl;
-    P = { dust: program(g, DUST_V, DUST_F), line: program(g, STREAK_V, STREAK_F), glow: program(g, GLOW_V, GLOW_F), earth: program(g, GLOW_V, EARTH_F) };
+    P = { dust: program(g, DUST_V, DUST_F), line: program(g, STREAK_V, STREAK_F), glow: program(g, GLOW_V, GLOW_F), earth: program(g, GLOW_V, EARTH_F.replace("OCTAVES", small ? "3" : "5")), type: program(g, TYPE_V, TYPE_F) };
+    type = null;
     let s = 7; // fixed seed: the same sky on every visit
     const rnd = () => ((s = (Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5) | 0) >>> 0) / 4294967296;
     const a = new Float32Array(scene.dust[size] * 4);
@@ -161,6 +186,7 @@ export function mountGalaxy(els: Els): () => void {
     ready = near = 0;
     if (map) useMap(map, 0);
     if (region) useMap(region, 1);
+    if (typeData) useType(typeData);
     return true;
   }
 
@@ -184,7 +210,7 @@ export function mountGalaxy(els: Els): () => void {
       fov = 0.5;
     } else {
       pitch = clamp(mix(0.36, 0.6, fall) + (tilt + py * mix(0.05, 0.16, free)) * loose + free * 0.12, 0.06, 1.5708);
-      yw = -0.5 + (yaw + px * mix(0.08, 0.28, free)) * loose + d * 0.7;
+      yw = -0.5 + (yaw + px * mix(0.13, 0.28, free) + Math.sin(t * 0.55) * 0.045 * (1 - free)) * loose + d * 0.7;
       roll = mix(-0.1, 0, fall) * (1 - free);
       dist = D * (1 - 0.93 * Math.pow(d, 1.7)) + free * 1.3 * loose;
       fov = 0.42 + 0.2 * ss(0.3, 1, d);
@@ -250,10 +276,10 @@ export function mountGalaxy(els: Els): () => void {
     return { r: Math.hypot(px, pz), a: Math.atan2(pz, px) };
   }
 
-  function draw(g: WebGL2RenderingContext, c: Shot, s: number, fade: number) {
+  function draw(g: WebGL2RenderingContext, c: Shot, s: number, fade: number, solid: Piece[]) {
     const la = t * 0.16;
     g.viewport(0, 0, c.w, c.h);
-    g.clear(g.COLOR_BUFFER_BIT);
+    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.blendFunc(g.ONE, g.ONE);
     const setup = ({ p, u }: Prog) => {
       g.useProgram(p);
@@ -274,6 +300,13 @@ export function mountGalaxy(els: Els): () => void {
       setup(P.dust);
       g.bindVertexArray(vao[0]);
       g.drawArrays(g.POINTS, 0, c.gain > 0 ? nDust : STARS);
+      if (type && solid.length) {
+        const V = c.V, back = [V[2], V[6], V[10]], eye = [0, 1, 2].map((i) => -(V[i * 4] * V[12] + V[i * 4 + 1] * V[13] + V[i * 4 + 2] * V[14]));
+        const lit = [0, 1, 2].map((i) => back[i] * 0.72 + V[i * 4 + 1] * 0.55 - V[i * 4] * 0.42);
+        type.draw(solid.filter((p) => p.cell >= 0), V, c.Pm, eye, lit);
+        g.clear(g.DEPTH_BUFFER_BIT); // a passing logo never covers the headline
+        type.draw(solid.filter((p) => p.cell < 0), V, c.Pm, eye, lit);
+      }
       const { p, u } = P.glow;
       g.useProgram(p);
       g.uniform2f(u.uRes, c.w, c.h);
@@ -331,52 +364,47 @@ export function mountGalaxy(els: Els): () => void {
     x.globalAlpha = 1;
   }
 
-  /* ---------- Words: each letter has a real place on the disc and moves by the same rules as the stars ---------- */
-  const pose = (e: HTMLElement, x: number, y: number, rot: number, scale: number | string, o: number) => {
-    e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${rot.toFixed(3)}rad) scale(${typeof scale === "number" ? scale.toFixed(3) : scale})`;
-    e.style.opacity = clamp(o).toFixed(2);
-  };
+  /* ---------- Letters and logos: each has a real place on the disc and moves by the same rules as the stars ---------- */
   /** Falling in: the radius shrinks while the angle runs ahead, as it does for the dust. */
   const sink = (r: number, a: number, e: number) => {
     const to = r * (1 - e);
     return { r: to, a: a + 0.17 * (SPIN / 0.03) * Math.log((to + 0.45) / (r + 0.45)) };
   };
-  function letters(c: Shot, s: number) {
-    const k = s / (CORE * 0.8);
+  const tiles = scene.tiles.map((_, i) => ({ r: [1.78, 1.86, 1.72][i % 3], a: 0.5 + (i * Math.PI * 2) / scene.tiles.length }));
+  /** Everything solid in this frame. Letters keep the exact spot and size of the real headline, which stays in the page for reading and search. */
+  function pieces(c: Shot, s: number): Piece[] {
+    if (!type) return [];
+    const out: Piece[] = [], k = s / (CORE * 0.8);
+    const add = (key: string, r: number, a: number, x: number[], y: number[], z: number[], size: number, off: [number, number], alpha: number, cell: number, lift = 0) => {
+      const at = [Math.cos(a) * r, lift, Math.sin(a) * r], m = new Float32Array(16);
+      for (let i = 0; i < 3; i++) {
+        m[i] = x[i] * size;
+        m[4 + i] = y[i] * size;
+        m[8 + i] = z[i] * size;
+        m[12 + i] = at[i] + (x[i] * off[0] + y[i] * off[1]) * size;
+      }
+      m[15] = 1;
+      out.push({ key, m, alpha, cell });
+    };
+    const turn = (v: number[], t: number) => [v[0] * Math.cos(t) - v[2] * Math.sin(t), v[1], v[0] * Math.sin(t) + v[2] * Math.cos(t)];
     for (const q of chars) {
+      if (!type.has(q.key)) continue;
       let e = clamp((k - 0.04 - q.lag * 0.32) / 0.62);
       e = e * e * (1.6 - 0.6 * e);
-      const m = sink(q.r, q.a, e), p = project(c, m.r, m.a), n = project(c, m.r, m.a - 0.04);
-      if (p.w < 0.12 || e > 0.985 || k >= 1) {
-        if (q.last !== "gone") q.e.style.opacity = "0";
-        q.last = "gone";
-        continue;
-      }
-      let turn = Math.atan2(n.y - p.y, n.x - p.x) - q.tilt;
-      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-      const scale = Math.min(6, (q.w / p.w) * Math.pow(1 - e, 0.8));
-      // Along the orbit a letter gets exactly as much room as the disc gives it there, so neighbours never pile up.
-      const wide = Math.min(scale, Math.hypot(n.x - p.x, n.y - p.y) / q.arc), key = `${p.x.toFixed(1)},${p.y.toFixed(1)},${wide.toFixed(3)}`;
-      if (key === q.last) continue;
-      q.last = key;
-      // Upright at rest, then leaning into the direction of travel.
-      pose(q.e, p.x - q.x, p.y - q.y, turn * ss(0, 0.2, e), `${wide.toFixed(3)},${scale.toFixed(3)}`, (1 - e) * 4 * (1 - ss(2.4, 5, scale)));
+      if (e > 0.98 || hold > 0.98) continue;
+      const m = sink(q.r, q.a, e), t = m.a - q.a, lean = e * 1.5, X = turn(face.x, t);
+      const Y = turn(face.y.map((v, i) => v * Math.cos(lean) - face.z[i] * Math.sin(lean)), t), Z = turn(face.z.map((v, i) => v * Math.cos(lean) + face.y[i] * Math.sin(lean)), t);
+      add(q.key, m.r, m.a, X, Y, Z, q.size * Math.pow(1 - e, 0.7), q.off, clamp((1 - e) * 5) * (1 - hold), -1);
     }
-  }
-  const orbit = els.orbit.map((e, i) => ({ e, r: [1.42, 1.9, 1.62, 2.15, 1.5, 1.98][i % 6], a: i * ((Math.PI * 2) / els.orbit.length) }));
-  let boxes: { x: number; y: number; w: number; h: number }[] = [];
-  function labels(c: Shot, s: number) {
-    for (const [i, o] of orbit.entries()) {
-      const e = ss(0.02 + i * 0.012, 0.13 + i * 0.012, s), r = o.r * (H > W ? 0.8 : 1);
-      const m = sink(r, o.a - (SPIN / (r + 0.45)) * (t - 40), e), p = project(c, m.r, m.a);
-      const scale = clamp(3.2 / p.w, 0.5, 2.2) * (1 - e * 0.9);
-      if (p.w < 0.2 || e > 0.98) o.e.style.opacity = "0";
-      else {
-        // They dim while they pass behind the headline, so the two never fight for the same spot.
-        const near = boxes.reduce((m, b) => Math.min(m, Math.max((Math.abs(p.x - b.x) - b.w) / 90, (Math.abs(p.y - b.y) - b.h - 14) / 24)), 9);
-        pose(o.e, p.x, p.y, 0, scale, (1 - e) * mix(0.5, 1, clamp((scale - 0.6) / 0.8)) * ss(0, 1, near));
-      }
+    for (const [i, o] of tiles.entries()) {
+      const e = ss(0.02 + i * 0.012, 0.14 + i * 0.012, s), r = o.r * (H > W ? 1.05 : 1);
+      if (e > 0.98) continue;
+      const m = sink(r, o.a - (SPIN / (r + 0.45)) * (t - 40), e), sway = Math.sin(t * 0.7 + i * 2) * 0.55 + e * 5;
+      // Tiles face the lens and rock from side to side, so their thickness shows.
+      const x = turn(face.x, sway), z = turn(face.z, sway);
+      add("tile", m.r, m.a, x, face.y, z, (H > W ? 0.3 : 0.25) * Math.pow(1 - e, 0.7), [0, 0], clamp((1 - e) * 5), i, Math.sin(t * 0.9 + i) * 0.03);
     }
+    return out;
   }
 
   /* ---------- Project screens: out of the middle of the spiral, past the lens ---------- */
@@ -405,32 +433,22 @@ export function mountGalaxy(els: Els): () => void {
       cv.width = w;
       cv.height = h;
     }
-    for (const c of chars) {
-      c.e.style.transform = "";
-      c.last = "";
-    }
     const b = stage.getBoundingClientRect();
     for (const c of chars) {
       const q = c.e.getBoundingClientRect();
       c.x = q.left - b.left + q.width / 2;
       c.y = q.top - b.top + q.height / 2;
     }
-    boxes = Array.from(head.querySelectorAll(".op-line"), (l) => {
-      const e = Array.from(l.children, (x) => x.getBoundingClientRect()), l0 = e[0], l1 = e[e.length - 1];
-      return { x: (l0.left + l1.right) / 2 - b.left, y: l0.top - b.top + l0.height / 2, w: (l1.right - l0.left) / 2, h: l0.height / 2 };
-    });
-    const rest = shot(0, false, true);
+    const rest = shot(0, false, true), V = rest.V, em = parseFloat(getComputedStyle(head).fontSize);
+    face = { x: [V[0], V[4], V[8]], y: [V[1], V[5], V[9]], z: [V[2], V[6], V[10]] };
     for (const c of chars) {
       Object.assign(c, onDisc(rest, c.x, c.y));
-      const p = project(rest, c.r, c.a), n = project(rest, c.r, c.a - 0.04);
-      c.w = p.w;
-      c.tilt = Math.atan2(n.y - p.y, n.x - p.x);
-      c.arc = Math.hypot(n.x - p.x, n.y - p.y);
+      c.size = (em * 2 * project(rest, c.r, c.a).w) / (H * rest.f);
+      c.off = [-c.e.offsetWidth / 2 / em, -(type?.mid ?? 0.36)];
     }
     // Each line leaves like a train: the letter furthest along the orbit goes first.
     for (const l of head.querySelectorAll(".op-line")) {
-      const line = chars.filter((c) => l.contains(c.e)), sweep = line[0].tilt;
-      const ahead = Math.abs(sweep) > Math.PI / 2;
+      const line = chars.filter((c) => l.contains(c.e)), ahead = l === head.querySelector(".op-line");
       line.forEach((c, i) => (c.lag = (ahead ? i : line.length - 1 - i) / (line.length - 1)));
     }
     top0 = dive.getBoundingClientRect().top + scrollY;
@@ -440,6 +458,7 @@ export function mountGalaxy(els: Els): () => void {
   }
 
   /* ---------- Loop: runs only while the canvas can be seen ---------- */
+  const cues = [cue("core", CORE), cue("earth", SWIRL), cue("clouds", 0.91)];
   let fN = 0, fT = 0, slow = 0;
   function frame(now: number) {
     raf = 0;
@@ -466,12 +485,8 @@ export function mountGalaxy(els: Els): () => void {
     if (seen && gl) {
       if (!still || dirty || behind !== wasBehind) {
         const c = shot(prog, behind);
-        draw(gl, c, prog, still ? 1 : ss(0, 900, now - born));
+        draw(gl, c, prog, still ? 1 : ss(0, 900, now - born), !behind && prog < CORE ? pieces(c, prog) : []);
         if (!behind) {
-          if (prog < CORE) {
-            letters(c, prog);
-            labels(c, prog);
-          }
           const E = c.earth, show = E ? ss(0.75, 0.79, prog) * (1 - ss(0.88, 0.92, prog)) : 0;
           if (E && show) {
             const at = [0, 1, 2].map((i) => E.C[i] + E.R[i * 3] * E.land[0] + E.R[i * 3 + 1] * E.land[1] + E.R[i * 3 + 2] * E.land[2]);
@@ -485,7 +500,12 @@ export function mountGalaxy(els: Els): () => void {
     if (seen) dirty = false;
     wasBehind = behind;
     copy.style.visibility = prog >= CORE ? "hidden" : "";
-    if (!still) fly(prog);
+    if (!still) {
+      fly(prog);
+      for (const f of cues) f(prog);
+    }
+    // The page's own headline only shows when the solid one cannot.
+    if (!head.classList.contains("op-solid")) head.style.opacity = String(1 - ss(0.06, 0.18, prog));
     stage.classList.toggle("op-white", prog === 1);
 
     if (counting) {
@@ -504,7 +524,7 @@ export function mountGalaxy(els: Els): () => void {
       fN++;
       fT += raw;
     }
-    if (fT > 1000) {
+    if (fT > 600) {
       const fps = (fN * 1000) / fT;
       fN = fT = 0;
       if (stats) stats.textContent = `${Math.round(fps)} fps, ${nDust.toLocaleString("en")} particles, pixel ratio ${dpr.toFixed(2)}`;
@@ -517,6 +537,9 @@ export function mountGalaxy(els: Els): () => void {
         } else if (nDust > 24000) {
           nDust = Math.round(nDust * 0.7);
           nLine = Math.round(nLine * 0.7);
+        } else if (cap > 0.75) {
+          cap = 0.75;
+          layout();
         }
       }
     }
@@ -617,6 +640,7 @@ export function mountGalaxy(els: Els): () => void {
 
   boot();
   setMotion();
+  if (gl) loadType(signal).then((d) => { if (!dead) { useType(d); layout(); } }).catch((e) => { if (!dead) console.warn("3D letters did not load", e); });
   if (gl) loadMap().catch((e) => { if (!dead) console.warn("Earth map did not load", e); });
   const ro = new ResizeObserver(layout);
   ro.observe(stage);
@@ -631,5 +655,7 @@ export function mountGalaxy(els: Els): () => void {
     if (gl) for (const { p } of Object.values(P)) gl.deleteProgram(p);
     map?.close();
     region?.close();
+    typeData?.logos.close();
+    head.classList.remove("op-solid");
   };
 }

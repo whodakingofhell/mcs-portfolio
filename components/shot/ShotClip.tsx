@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { night } from "@/content/opening";
+import { cue } from "@/lib/cue";
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const ss = (a: number, b: number, x: number) => {
@@ -14,15 +14,17 @@ const HOLD = 0.8;
 const SKIP = 0.03;
 
 /** Ties the clip to the scroll. The stills underneath stand in until it is ready, or if it never is. */
-export function NightClip() {
+export function ShotClip({ clip, version, early }: { clip: string; version: string; early: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    const video = ref.current, root = video?.closest<HTMLElement>(".night");
+    const video = ref.current, root = video?.closest<HTMLElement>(".shot");
     if (!video || !root) return;
     const ac = new AbortController(), { signal } = ac;
+    const skip = early ? 0 : SKIP;
     const mq = matchMedia("(prefers-reduced-motion: reduce)"), tallQuery = matchMedia("(max-aspect-ratio: 4/5)");
-    const shell = root.querySelector<HTMLElement>(".night-window")!, words = Array.from(root.querySelectorAll<HTMLElement>(".night-line span"));
-    const [first, second] = Array.from(root.querySelectorAll<HTMLElement>(".night-panel"));
+    const shell = root.querySelector<HTMLElement>(".shot-window")!, words = Array.from(root.querySelectorAll<HTMLElement>(".shot-line span"));
+    const [first, second] = Array.from(root.querySelectorAll<HTMLElement>(".shot-panel"));
+    const land = cue("land", 0.68);
     let raf = 0, last = 0, p = 0, near = false, ready = false;
     const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
@@ -32,7 +34,7 @@ export function NightClip() {
       if (mq.matches || saveData || !near) return;
       const kind = tallQuery.matches ? "tall" : "wide";
       video.preload = "auto";
-      video.src = `${night.clip}-${kind}-${night.version}.mp4`;
+      video.src = `${clip}-${kind}-${version}.mp4`;
       // iPhones only fetch frames after a play call. Muted inline clips may do that without a tap.
       video.play().then(() => video.pause()).catch(() => {});
     };
@@ -44,21 +46,23 @@ export function NightClip() {
       raf = 0;
       const dt = Math.min(now - last, 50) / 1000;
       last = now;
-      const top = root.getBoundingClientRect().top, track = root.offsetHeight - innerHeight || 1, target = clamp(-top / track);
+      const top = root.getBoundingClientRect().top, track = root.offsetHeight - innerHeight || 1, lead = early ? innerHeight * 0.55 : 0, target = clamp((lead - top) / (track + lead));
       // The shot before stays in view until its cloud has closed. Then this frame, also white, takes its place.
-      root.classList.toggle("night-on", top <= 0);
+      root.classList.toggle("shot-on", top <= 0);
       p += (target - p) * (1 - Math.exp(-dt * 10));
       if (Math.abs(target - p) < 0.0005) p = target;
       if (ready && !video.seeking) {
-        const at = (SKIP + (1 - SKIP) * clamp(p / HOLD)) * (video.duration - 0.04);
+        const at = (skip + (1 - skip) * clamp(p / HOLD)) * (video.duration - 0.04);
         if (Math.abs(video.currentTime - at) > 0.012) video.currentTime = at;
       }
-      const stills = first.querySelector<HTMLElement>(".night-still")!, house = second.querySelector<HTMLElement>(".night-still")!;
+      const stills = first.querySelector<HTMLElement>(".shot-still")!, house = second.querySelector<HTMLElement>(".shot-still")!;
       set(stills, ready ? 0 : ss(0.04, 0.16, p) * (1 - ss(0.5, 0.62, p)));
       set(house, ready ? 0 : ss(0.5, 0.62, p));
-      set(first.querySelector<HTMLElement>(".night-text")!, ss(0.14, 0.17, p) * (1 - ss(0.42, 0.48, p)));
+      const line = first.querySelector<HTMLElement>(".shot-text");
+      if (line) set(line, ss(0.14, 0.17, p) * (1 - ss(0.42, 0.48, p)));
       words.forEach((w, i) => (w.style.opacity = mix(0.22, 1, ss(0, 1, (p - 0.15) / 0.2 * (words.length + 4) / 4 - i / 4)).toFixed(2)));
-      set(second.querySelector<HTMLElement>(".night-text")!, ss(0.7, 0.78, p));
+      set(second.querySelector<HTMLElement>(".shot-text")!, ss(0.7, 0.78, p));
+      land(p);
       // The shot closes into a window on white before the page goes on.
       const out = ss(0.88, 1, p);
       shell.style.transform = out ? `scale(${mix(1, tallQuery.matches ? 0.86 : 0.74, out).toFixed(4)})` : "";
@@ -71,7 +75,7 @@ export function NightClip() {
       raf = requestAnimationFrame(frame);
     };
     const reset = () => {
-      if (mq.matches) for (const e of root.querySelectorAll<HTMLElement>(".night-still, .night-text, .night-window, .night-line span")) e.removeAttribute("style");
+      if (mq.matches) for (const e of root.querySelectorAll<HTMLElement>(".shot-still, .shot-text, .shot-window, .shot-line span")) e.removeAttribute("style");
       load();
       kick();
     };
@@ -104,6 +108,6 @@ export function NightClip() {
       video.removeAttribute("src");
       video.load();
     };
-  }, []);
-  return <video ref={ref} className="night-clip" muted playsInline preload="none" disablePictureInPicture disableRemotePlayback tabIndex={-1} aria-hidden="true" />;
+  }, [clip, version, early]);
+  return <video ref={ref} className="shot-clip" muted playsInline preload="none" disablePictureInPicture disableRemotePlayback tabIndex={-1} aria-hidden="true" />;
 }

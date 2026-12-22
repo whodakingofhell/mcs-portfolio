@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Opening } from "@/components/opening/Opening";
-import { Night } from "@/components/night/Night";
+import { Shot } from "@/components/shot/Shot";
+import { shots } from "@/content/opening";
 import { WorkSection } from "@/components/work/WorkSection";
 import { AutomationBoost } from "@/components/ticker/AutomationBoost";
 import { AboutSection } from "@/components/about/AboutSection";
@@ -17,7 +18,9 @@ export default function HomePage() {
   return (
     <>
       <Opening />
-      <Night />
+      {shots.map((s) => (
+        <Shot key={s.id} shot={s} />
+      ))}
       <div className="op-after">
         <Suspense><WorkSection /></Suspense>
         <Suspense><ConceptsStrip /></Suspense>

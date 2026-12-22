@@ -21,7 +21,6 @@ export function OpeningScene() {
         hint: q(".op-hint"),
         stay: q(".op-stay"),
         scrim: q(".op-scrim"),
-        orbit: Array.from(document.querySelectorAll<HTMLElement>(".op-orbit > span")),
         screens: Array.from(document.querySelectorAll<HTMLElement>(".op-screens img")),
         place: q(".op-place"),
         next: q("#night"),

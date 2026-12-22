@@ -14,13 +14,6 @@ export function Opening() {
         <div className="op-stage">
           <div className="op-scrim" />
           <div className="op-copy">
-            <div className="op-orbit" aria-hidden="true">
-              {opening.orbiting.map((w) => (
-                <span key={w}>
-                  <span>{w}</span>
-                </span>
-              ))}
-            </div>
             <h1 id="op-title" className="op-head">
               <span className="sr-only">{opening.headline.join(" ")}</span>
               {opening.headline.map((line, i) => (

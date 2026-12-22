@@ -8,12 +8,12 @@
 
 /* One line above the core, one below it. The gap between them is where the core burns. */
 .op-copy { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.25s; }
-.op-head { position: absolute; inset: 0; font-size: min(13.2vw, 25svh); font-weight: 500; font-stretch: 84%; line-height: 0.82; letter-spacing: -0.045em; text-wrap: initial; }
-.op-line { position: absolute; left: 0; right: 0; bottom: 60%; text-align: center; white-space: nowrap; }
-.op-line + .op-line { bottom: auto; top: 54%; }
-.op-char { display: inline-block; will-change: transform; }
-.op-orbit > span { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform; }
-.op-orbit > span > span { display: block; transform: translate(-50%, -50%); font-size: 1rem; white-space: nowrap; text-shadow: 0 0 12px #000, 0 0 4px #000; }
+.op-head { position: absolute; inset: 0; font-size: min(10vw, 19svh); font-weight: 500; font-stretch: 84%; line-height: 0.82; letter-spacing: -0.045em; text-wrap: initial; }
+.op-line { position: absolute; left: 0; right: 0; bottom: 59%; text-align: center; white-space: nowrap; }
+.op-line + .op-line { bottom: auto; top: 53%; }
+.op-char { display: inline-block; }
+/* The 3D letters are drawn on the canvas in exactly the same place. */
+.op-solid .op-line { opacity: 0; }
 
 .op-screens { position: absolute; inset: 0; perspective: 1400px; pointer-events: none; }
 .op-screens img { position: absolute; left: 50%; top: 50%; width: min(78vw, 66rem); max-width: none; visibility: hidden; border-radius: 1.25rem; box-shadow: 0 0 0 0.5rem #0b0f13, 0 0 0 0.6rem #46525c; will-change: transform; }
@@ -46,11 +46,10 @@
   .op-hint, .op-stay { display: none; }
 }
 @media (max-width: 700px) {
-  .op-head { font-size: 21vw; }
+  .op-head { font-size: 17vw; }
   .op-line { bottom: 59%; }
   .op-line + .op-line { top: 52%; }
-  .op-orbit > span > span { font-size: 0.875rem; }
-  .op-bar { flex-wrap: wrap; justify-content: space-between; }
+    .op-bar { flex-wrap: wrap; justify-content: space-between; }
   .op-role { flex: 1 0 100%; }
 }
 
