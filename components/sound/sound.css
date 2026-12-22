@@ -18,5 +18,11 @@
   .sound-choice { animation: none; }
 }
 
-/* Matches the other header chips while the header floats over the opening. */
-html:has(.op-dive) .site-header .sound-toggle { pointer-events: auto; padding-inline: 0.875rem; background: #000; color: #fff; }
+/* The switch needs room in the header bar on phones. On the narrowest ones Contact steps aside; the menu still lists it. */
+@media (max-width: 27rem) {
+  header.site-bar > *, header.site-bar > .sound-toggle { padding-inline: 0.625rem; }
+  header.site-bar > :first-child { font-size: 0.9375rem; }
+}
+@media (max-width: 23.5rem) {
+  header.site-bar > [href="/#contact"] { display: none; }
+}

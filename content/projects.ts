@@ -6,11 +6,9 @@ export const projects: Project[] = [
   {
     slug: "skyland-real-estate",
     title: "Philippine Skyland Real Estate Platform",
-    stageWord: "Search",
     bottleneck: "Property listings, appraisals, and deals usually live in scattered posts and spreadsheets. I wanted one typed place for all three.",
     outcome: "Live property search with type and budget filters, plus broker profiles and deal tracking.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Vercel"],
-    order: { all: 1, automation: 4, fullstack: 1, design: 2 },
     teardown: {
       summary:
         "A property and appraisal platform, live as a portfolio demo called Skyland Homes: public listings with search, broker profiles, deal tracking, and appraisal work, all on one typed codebase.",
@@ -43,19 +41,10 @@ export const projects: Project[] = [
   {
     slug: "ai-appointment-assistant",
     title: "AI Appointment Assistant",
-    stageWord: "Book",
     bottleneck: "Booking took several back-and-forth messages, and the team often found out late.",
     outcome: "Requests are checked, timezones are handled, and the team is alerted on Discord, email, and in-app.",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Discord webhooks", "Email"],
-    order: { all: 2, automation: 2, fullstack: 3, design: 3 },
     estimator: { task: "Booking one appointment by message", runsPerWeek: 30, minutesPerRun: 6, people: 1, coverage: 80 },
-    media: {
-      mp4: "/work/ai-appointment-assistant/booking-flow.mp4",
-      webm: "/work/ai-appointment-assistant/booking-flow.webm",
-      poster: "/work/ai-appointment-assistant/booking-flow-poster.webp",
-      label: "A booking moves through intake, check, timezone, save and alert, then pings chat, email and in-app",
-      caption: "3D render made for this site in Blender: the booking flow, one step at a time. Generic icons, no app logos.",
-    },
     teardown: {
       summary:
         "A booking system that takes an intake request, checks it, sorts out timezones, and alerts the team on three channels, so nobody has to chase anyone by message.",
@@ -87,11 +76,9 @@ export const projects: Project[] = [
   {
     slug: "paios-agent-ops",
     title: "PAIOS: How I Run My Own AI Agent Ops System",
-    stageWord: "Operate",
     bottleneck: "Every AI tool started from zero, so I kept redoing research and losing context between chats.",
     outcome: "One shared vault, ten scheduled agent jobs, and tested guardrails that can audit or stop any of them.",
     stack: ["Hermes Agent", "Obsidian", "Python", "pytest", "GitHub Actions", "Docker"],
-    order: { all: 3, automation: 1, fullstack: 4, design: 5 },
     estimator: { task: "Re-pasting background and redoing research for each AI chat", runsPerWeek: 10, minutesPerRun: 15, people: 1, coverage: 60 },
     teardown: {
       summary:
@@ -128,11 +115,9 @@ export const projects: Project[] = [
   {
     slug: "ui-ux-brand-graphics",
     title: "UI/UX & Brand Graphics Collection",
-    stageWord: "Design",
     bottleneck: "Interfaces that looked fine but made people hunt for the next step.",
     outcome: "Redesigns, small design systems, and brand graphics built on a strict type scale.",
     stack: ["Figma", "Design systems", "Typography"],
-    order: { all: 5, automation: 5, fullstack: 5, design: 1 },
     teardown: {
       summary: "Interface redesigns, small design systems, and brand assets, all built on a strict type scale and checked against real tasks.",
       role: "UI/UX and graphic designer",
@@ -163,18 +148,9 @@ export const projects: Project[] = [
   {
     slug: "playvault-game-store",
     title: "PlayVault Pre-owned Game Store",
-    stageWord: "Shop",
     bottleneck: "Order alerts only fired from my own browser, so real buyers could check out and I would never hear about it.",
     outcome: "A rebuilt shop with photo-true listings, filters that count results, and order alerts sent from the server.",
     stack: ["Next.js", "TypeScript", "Tailwind CSS", "Discord webhooks", "Python", "Vercel"],
-    order: { all: 2.5, automation: 6, fullstack: 1.5, design: 1.5 },
-    media: {
-      mp4: "/work/playvault-game-store/playvault-case-render.mp4",
-      webm: "/work/playvault-game-store/playvault-case-render.webm",
-      poster: "/work/playvault-game-store/playvault-case-render-poster.webp",
-      label: "A PlayVault case opens and the disc lifts out",
-      caption: "3D render made for this site in Blender: the PlayVault case and disc. No game art or console branding.",
-    },
     teardown: {
       summary:
         "My own small shop for pre-owned console game discs in Metro Manila. I rebuilt it from a static page into a typed store where every listing is a photo of the actual copy, buyers can narrow 16 discs down in a few taps, and each order reaches me the moment it is placed.",
@@ -209,12 +185,10 @@ export const projects: Project[] = [
   {
     slug: "job-finder",
     title: "Job Finder: a private desk for my own job search",
-    stageWord: "Find",
     bottleneck:
       "Remote roles are spread across several boards, scam posts sit next to real ones, and every application needs the same documents rewritten.",
     outcome: "One signed-in page that pulls live listings, filters out the obvious junk, ranks the rest against my profile and drafts the paperwork.",
     stack: ["JavaScript", "Vercel Functions", "Vitest", "HTML", "CSS", "PDF export"],
-    order: { all: 4, automation: 3, fullstack: 4.5, design: 6 },
     estimator: { task: "Checking job boards and tailoring an application", runsPerWeek: 15, minutesPerRun: 20, people: 1, coverage: 50 },
     teardown: {
       summary:
