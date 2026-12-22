@@ -15,7 +15,7 @@
 @media (min-width: 60rem) { .hello:not([data-live]) .hello-stage { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; } }
 
 /* The scene: one pinned frame. It starts and ends black, like the scenes before and after it. */
-.hello[data-live] { height: 720svh; }
+.hello[data-live] { height: 620svh; }
 [data-live] > .hello-stage { position: sticky; top: 0; display: block; height: 100svh; padding: 0; overflow: hidden; }
 [data-live] .hello-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 [data-live] .hello-canvas.on { visibility: visible; }
@@ -31,6 +31,7 @@
   [data-live] .hello-panel li span { display: none; }
 }
 @media (max-height: 40rem) { [data-live] .hello-panel li span { display: none; } [data-live] .hello-panel { gap: 0.6rem; } }
+@media (max-width: 23rem) { [data-live] .hello-role { font-size: 1rem; line-height: 1.35; } }
 @media (max-height: 30rem) and (min-aspect-ratio: 1) {
   [data-live] .hello-say { font-size: 1.125rem; bottom: 1rem; }
   [data-live] .hello-panel { width: 46vw; }

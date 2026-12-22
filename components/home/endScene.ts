@@ -1,9 +1,9 @@
 /**
  * The last scene: a black hole with the page's own words in orbit. Scrolling feeds them to it, it falls into itself,
- * and the burst settles into a thank-you. The hole bends the light of the stars behind it by stepping each ray through its gravity.
+ * and out of the burst the thank-you turns to face the visitor, letter by letter. The hole bends the light of the stars behind it by stepping each ray through its gravity.
  */
 import { cue } from "@/lib/cue";
-import { LETTER_F, LETTER_V, NOISE, facePoint, loadLetters, program } from "./letters";
+import { LETTER_F, LETTER_V, NOISE, loadLetters, program } from "./letters";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
@@ -56,7 +56,7 @@ void main(){ vec2 p = (vU - .5)*vec2(uAsp, 1.); o = vec4(texture(uPic, vU).rgb +
 const FALL_V = LETTER_V.replace("uniform float uQ;", "uniform float uQ, uPull;").replace("gl_Position", `vec3 c = uAt.xyz, n = normalize(c), l = vP - c; float along = dot(l, n), k = uPull/max(.4, dot(c, c));
   vP = c + n*along*(1. + k*9.) + (l - n*along)/(1. + k*2.5);
   gl_Position`);
-const FALL_F = LETTER_F.replace("uInk, uBase;", "uInk, uBase, uShade; uniform vec3 uFwd;").replace("void main(){", `void main(){
+const FALL_F = LETTER_F.replace("uBase;", "uBase, uShade; uniform vec3 uFwd;").replace("void main(){", `void main(){
   vec3 ray = normalize(vP - uEye); float t = dot(-uEye, ray); if(t > 0. && dot(vP - uEye, ray) > t && length(uEye + ray*t) < uShade) discard;`);
 const DOT_V = `#version 300 es
 precision highp float;
@@ -64,9 +64,9 @@ layout(location=0) in vec3 aTo; layout(location=1) in vec4 aR; // to, (direction
 uniform mat4 uVP; uniform float uGo, uSet, uPx, uTime, uDrawn; out float vA;
 void main(){ float e = clamp(uGo*1.3 - aR.z*.3, 0., 1.), b = 1. - pow(1. - e, 3.), s = clamp(uSet*1.5 - aR.z*.5, 0., 1.); s = s*s*(3. - 2.*s);
   float a = aR.x*6.2832 + s*1.6 + b*.5, u = aR.y*2. - 1., far = 1.5 + 9.*fract(aR.x*17.31 + aR.z);
-  vec3 burst = vec3(cos(a)*sqrt(1. - u*u), u*.7, sin(a)*sqrt(1. - u*u)*.8)*far*b, p = aTo.z < -50. ? burst : mix(burst, vec3(aTo.xy, aTo.z > 50. ? 0. : aTo.z), s);
+  vec3 burst = vec3(cos(a)*sqrt(1. - u*u), u*.7, sin(a)*sqrt(1. - u*u)*.8)*far*b, p = aTo.z < 1. ? burst : mix(burst, vec3(aTo.xy, 0.), s);
   p += .006*vec3(sin(uTime + aR.x*90.), cos(uTime*.8 + aR.y*90.), 0.);
-  gl_Position = uVP*vec4(p, 1.); gl_PointSize = clamp(uPx*aR.w/gl_Position.w, 1., 12.); vA = step(.001, uGo)*(.35 + .65*aR.z)*min(1., uPx*aR.w/gl_Position.w); if(aTo.z > 50.) vA *= 1. - uDrawn; }`;
+  gl_Position = uVP*vec4(p, 1.); gl_PointSize = clamp(uPx*aR.w/gl_Position.w, 1., 12.); vA = step(.001, uGo)*(.35 + .65*aR.z)*min(1., uPx*aR.w/gl_Position.w); if(aTo.z > 0.) vA *= 1. - uDrawn; }`;
 const DOT_F = `#version 300 es
 precision mediump float;
 in float vA; out vec4 o; uniform float uFade; void main(){ o = vec4(vec3(.93,.97,1.)*smoothstep(.5,.1,length(gl_PointCoord - .5))*vA*uFade, 0.); }`;
@@ -78,7 +78,7 @@ export async function mountEnd(el: EndParts, signal: AbortSignal): Promise<(() =
   if (!g) return null;
   const mesh = await loadLetters(), { head, verts, index } = mesh;
   if (signal.aborted) return null;
-  const small = Math.min(innerWidth, innerHeight) < 700, count = small ? 9000 : 22000;
+  const small = Math.min(innerWidth, innerHeight) < 700, count = small ? 2600 : 6000;
   const hole = program(g, QUAD_V, HOLE_F.replace("STEPS", small ? "52" : "76")), copy = program(g, QUAD_V, COPY_F), fall = program(g, FALL_V, FALL_F), dots = program(g, DOT_V, DOT_F);
   const buffer = (kind: number, data: ArrayBufferView) => { g.bindBuffer(kind, g.createBuffer()); g.bufferData(kind, data, g.STATIC_DRAW); };
   const attr = (i: number, n: number, type: number, norm: boolean, stride: number, at: number) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, type, norm, stride, at); };
@@ -98,13 +98,10 @@ export async function mountEnd(el: EndParts, signal: AbortSignal): Promise<(() =
 
   const data = new Float32Array(count * 7), rnd = Math.random;
   for (let i = 0, o = 0; i < count; i++, o += 7) {
-    let L = thanks[(rnd() * thanks.length) | 0];
-    if (L.key === "." && rnd() > 0.1) L = thanks[(rnd() * (thanks.length - 1)) | 0]; // a full stop needs few stars
-    const f = facePoint(mesh, L.key), free = i < count * 0.12;
-    data.set([L.x + f[0], L.y + f[1], free ? -99 : f[2], rnd(), rnd(), rnd(), 0.008 + rnd() ** 3 * 0.016], o);
+    data.set([0, 0, 0, rnd(), rnd(), rnd(), 0.008 + rnd() ** 3 * 0.016], o); // flies out and stays as the sky
   }
   // These settle on the project constellations, wherever the layout put them.
-  const knots = [...el.works.querySelectorAll("circle")], EACH = 12, first = Math.ceil(count * 0.12), dotB = g.createBuffer(), dotV = g.createVertexArray();
+  const knots = [...el.works.querySelectorAll("circle")], EACH = 12, dotB = g.createBuffer(), dotV = g.createVertexArray();
   g.bindVertexArray(dotV); g.bindBuffer(g.ARRAY_BUFFER, dotB); g.bufferData(g.ARRAY_BUFFER, data, g.DYNAMIC_DRAW); attr(0, 3, g.FLOAT, false, 28, 0); attr(1, 4, g.FLOAT, false, 28, 12);
   g.bindVertexArray(null);
 
@@ -128,7 +125,7 @@ export async function mountEnd(el: EndParts, signal: AbortSignal): Promise<(() =
     rise = 1 - (roof + floor) / h - middle / (tan * D);
     knots.forEach((k, i) => {
       const r = k.getBoundingClientRect(), x = (((r.left + r.width / 2 - box.left) / w) * 2 - 1) * aspect * tan * D, y = (1 - ((r.top + r.height / 2 - box.top) / h) * 2 - rise) * tan * D;
-      for (let j = 0; j < EACH; j++) { const o = (first + i * EACH + j) * 7, a = rnd() * 6.28, e = rnd() ** 2 * 0.06; data[o] = x + Math.cos(a) * e; data[o + 1] = y + Math.sin(a) * e; data[o + 2] = 99; }
+      for (let j = 0; j < EACH; j++) { const o = (i * EACH + j) * 7, a = rnd() * 6.28, e = rnd() ** 2 * 0.06; data[o] = x + Math.cos(a) * e; data[o + 1] = y + Math.sin(a) * e; data[o + 2] = 1; }
     });
     g.bindBuffer(g.ARRAY_BUFFER, dotB); g.bufferSubData(g.ARRAY_BUFFER, 0, data);
   };
@@ -171,14 +168,14 @@ export async function mountEnd(el: EndParts, signal: AbortSignal): Promise<(() =
       g.bindVertexArray(dotV); g.drawArrays(g.POINTS, 0, count); g.disable(g.BLEND);
     }
     g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); g.useProgram(fall.p); g.bindVertexArray(letterV);
-    g.uniformMatrix4fv(fall.u.uVP, false, vp); g.uniform1f(fall.u.uQ, head.q); g.uniform3fv(fall.u.uEye, eye); g.uniform1f(fall.u.uWhite, 0); g.uniform1f(fall.u.uInk, 0);
+    g.uniformMatrix4fv(fall.u.uVP, false, vp); g.uniform1f(fall.u.uQ, head.q); g.uniform3fv(fall.u.uEye, eye);
     const letter = (key: string, x: number, y: number, z: number, s: number, rx: number, ry: number, rz: number) => {
       const [, first, c] = head.g[key];
       g.uniform4f(fall.u.uAt, x, y, z, s); g.uniform3f(fall.u.uRot, rx, ry, rz); g.drawElements(g.TRIANGLES, c, g.UNSIGNED_SHORT, first * 2);
     };
     if (swallow < 1) {
       // Lit by the disk itself.
-      g.uniform3f(fall.u.uLamp, 0, 0.6, 0); g.uniform1f(fall.u.uScale, 3); g.uniform1f(fall.u.uBase, 0.38); g.uniform1f(fall.u.uGone, 0); g.uniform1f(fall.u.uFog, arrive); g.uniform1f(fall.u.uPull, 1); g.uniform1f(fall.u.uShade, 2.4 * (0.82 + swallow * 0.28));
+      g.uniform3f(fall.u.uLamp, 0, 0.6, 0); g.uniform1f(fall.u.uScale, 3); g.uniform1f(fall.u.uBase, 0.38); g.uniform1f(fall.u.uFog, arrive); g.uniform1f(fall.u.uPull, 1); g.uniform1f(fall.u.uShade, 2.4 * (0.82 + swallow * 0.28));
       for (const o of orbit) {
         const q = clamp((swallow - o.late * 0.62) / 0.38), rad = o.r * (1 - q ** 1.7) * (tall ? 0.94 : 1.12);
         if (rad < 0.9) continue;
@@ -186,10 +183,18 @@ export async function mountEnd(el: EndParts, signal: AbortSignal): Promise<(() =
         letter(o.key, Math.cos(a) * rad, o.up * (1 - q) * (rad / 5), Math.sin(a) * rad, o.s * (tall ? 1.25 : 1), clock * 0.3 + o.a, clock * 0.24 + o.a * 2, 0);
       }
     }
-    const made = seg(p, 0.82, 0.92);
+    const made = seg(p, 0.68, 0.88);
     if (made > 0) {
-      g.uniform3f(fall.u.uLamp, Math.sin(clock * 0.4) * wide * 0.4 + sx, 1.4, 2.6); g.uniform1f(fall.u.uScale, 1.6); g.uniform1f(fall.u.uBase, 0.2); g.uniform1f(fall.u.uGone, 1 - made); g.uniform1f(fall.u.uFog, 1); g.uniform1f(fall.u.uPull, 0); g.uniform1f(fall.u.uShade, 0);
-      for (const t of thanks) letter(t.key, t.x, t.y, 0, 1, 0, sx * 0.25 + Math.sin(clock * 0.3) * 0.12, 0);
+      // Each letter starts edge-on, a thin line of light, and turns as the lamp passes it.
+      const pass = ease(seg(p, 0.68, 0.86)), rest = ease(seg(p, 0.8, 0.92));
+      g.uniform3f(fall.u.uLamp, mix(mix(-wide * 0.75, wide * 0.6, pass), Math.sin(clock * 0.4) * wide * 0.4 + sx, rest), mix(0.5, 1.4, rest), mix(1.1, 2.6, rest));
+      g.uniform1f(fall.u.uScale, mix(0.8, 1.6, rest)); g.uniform1f(fall.u.uBase, 0.2 * rest); g.uniform1f(fall.u.uPull, 0); g.uniform1f(fall.u.uShade, 0);
+      for (const t of thanks) {
+        const k = clamp(made * 1.7 - (t.x / wide + 0.5) * 0.7), turn = (1 - k) ** 3; // eases out as it comes to face the page
+        if (k <= 0) continue;
+        g.uniform1f(fall.u.uFog, ease(clamp(k * 4)));
+        letter(t.key, t.x, t.y, 0, 1, 0, turn * -1.62 + (sx * 0.25 + Math.sin(clock * 0.3) * 0.12) * rest, 0);
+      }
     }
     const o = ease(seg(p, 0.86, 0.94)); el.panel.style.opacity = o.toFixed(3); el.works.style.opacity = o.toFixed(3); for (const e of [el.panel, el.works]) e.classList.toggle("on", o > 0.5);
     const h = arrive * (1 - seg(p, 0.4, 0.48)) * seg(p, 0, 0.03); el.hold.style.opacity = h.toFixed(3); el.hold.style.visibility = h < 0.02 ? "hidden" : "visible";

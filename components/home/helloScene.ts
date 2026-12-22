@@ -1,121 +1,131 @@
 /**
- * The introduction in WebGL. A lamp comes on over the face of a giant letter; the camera pulls back to the sentence;
- * the repeated word closes into one; the letters break into stars; the stars settle into Chester's portrait.
- * Letters: blender/type/build.py. Portrait and depth: scripts/cut-photos.py.
+ * The introduction in WebGL. The sentence is cut into a black stone wall and one light moves along it. The cuts are real depth:
+ * each pixel's view and shadow are traced through a map of the letters. The light then travels on to Chester's portrait and name.
+ * Map: blender/type/carve.py. Portrait and depth: scripts/cut-photos.py.
  */
-import { LETTER_F, LETTER_V, NOISE, facePoint, loadLetters, program } from "./letters";
+import { NOISE, program } from "./letters";
 
-type Letter = { key: string; x: number; y: number; line: number; i: number; echo: boolean };
+const CARVED = "/hello/carved-v1.bin";
+type Block = { x: number; y: number; w: number; h: number; wide: number; px: [number, number, number, number] };
+type Carved = { w: number; h: number; range: number; lead: number; blocks: [Block, Block] };
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
 const ease = (t: number) => t * t * (3 - 2 * t);
-const out = (t: number) => 1 - (1 - t) ** 3;
+const soft = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-const DOT_V = `#version 300 es
+const WALL_V = `#version 300 es
+out vec2 vS; void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); vS = p; gl_Position = vec4(p, 0., 1.); }`;
+const WALL_F = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 aA; layout(location=1) in vec3 aB; layout(location=2) in vec4 aR; // from, to, (delay, size, light, free star)
-uniform mat4 uVP; uniform float uT, uForm, uTime, uPx, uFade; uniform vec4 uPic; out float vA;
+in vec2 vS; out vec4 o;
+uniform vec3 uEye, uX, uY, uZ, uLamp; uniform vec2 uTan; uniform float uPower, uReach, uShade, uFill;
+uniform highp sampler2D uMap; uniform sampler2D uStone, uPhoto;
+uniform vec4 uBoxA, uUvA, uBoxB, uUvB, uPic; uniform vec2 uDeep; uniform float uLow; ${NOISE}
+const float DEEP = .072, WALL = 9.; // depth of the cut in em, and how steep its sides are
+// How far inside a letter's edge a point of the wall lies: above 0 in the cut, below 0 on the face.
+float one(vec2 w, vec4 box, vec4 uv, float s){ vec2 q = (w - box.xy)/box.zw; return q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1. ? -.08*s : textureLod(uMap, uv.xy + q*uv.zw, 0.).r*s; }
+float inside(vec2 w){ return max(one(w, uBoxA, uUvA, uDeep.x), one(w, uBoxB, uUvB, uDeep.y)); }
+float scale(vec2 w){ return abs(w.x - uBoxA.x - uBoxA.z*.5) < uBoxA.z*.5 && abs(w.y - uBoxA.y - uBoxA.w*.5) < -uBoxA.w*.5 ? uDeep.x : uDeep.y; }
 void main(){
-  float e = clamp((uForm*1.55 - aR.x*.55), 0., 1.); e = e*e*(3. - 2.*e);
-  vec3 b = aR.w > .5 ? aB : vec3(aB.xy*uPic.z + uPic.xy, aB.z*uPic.w), p = mix(aA, b, e);
-  float a = 6.2832*aR.x + e*3.4, s = sin(3.14159*e);
-  p += s*vec3(cos(a)*.9, sin(a*1.3)*.7, sin(a)*1.5)*(.35 + aR.x);
-  p += (aR.w > .5 ? .05 : .004)*vec3(sin(uTime*.4 + aR.x*40.), cos(uTime*.33 + aR.x*70.), 0.);
-  gl_Position = uVP*vec4(p,1.);
-  float w = gl_Position.w;
-  gl_PointSize = clamp(uPx*aR.y*(1. + s*.7)/w, 1., 14.);
-  float on = smoothstep(0., .06, uT - aR.x*.12);
-  vA = on*mix(1., aR.z, aR.w > .5 ? 1. : e)*(aR.w > .5 ? 1. : uFade)*min(1., uPx*aR.y/w);
+  vec3 rd = normalize(uX*vS.x*uTan.x + uY*vS.y*uTan.y - uZ);
+  if(rd.z > -.02){ o = vec4(0., 0., 0., 1.); return; }
+  vec3 P = uEye + rd*(-uEye.z/rd.z); vec2 face = P.xy;
+  float d = inside(P.xy), px = length(uEye - P)*uTan.y*2.*uShade; // one pixel on the wall
+  float s = scale(P.xy), floor_ = DEEP*s;
+  if(d > 0.){ // follow the view down into the cut
+    float a = 0., b = 0., most = floor_*1.02/-rd.z, stp = most/18.;
+    for(int i = 0; i < 18; i++){ b += stp; vec3 q = P + rd*b; if(-q.z > min(floor_, max(0., inside(q.xy))*WALL)) break; a = b; }
+    for(int i = 0; i < 6; i++){ float m = .5*(a + b); vec3 q = P + rd*m; if(-q.z > min(floor_, max(0., inside(q.xy))*WALL)) b = m; else a = m; }
+    P += rd*b; d = inside(P.xy);
+  }
+  float e = .0022*s + px*.35, cut = smoothstep(-px*.6, px*.6, d), side = cut*(1. - smoothstep(floor_/WALL - px*.5, floor_/WALL + px*.5, d));
+  vec2 grad = vec2(inside(P.xy + vec2(e, 0.)) - inside(P.xy - vec2(e, 0.)), inside(P.xy + vec2(0., e)) - inside(P.xy - vec2(0., e)))/(2.*e);
+  // Honed black stone: broad clouds and grain. The fresh cut is pale.
+  vec4 big = texture(uStone, P.xy*.11), mid = texture(uStone, P.xy*.47 + .3), fine = texture(uStone, P.xy*2.3);
+  float bump = .0028; vec2 rough = vec2(texture(uStone, P.xy*2.3 + vec2(bump, 0.)).g - fine.g, texture(uStone, P.xy*2.3 + vec2(0., bump)).g - fine.g);
+  float lip = smoothstep(-.009*s, 0., d)*(1. - cut); // the edge is worn a little round
+  vec3 N = normalize(vec3(grad*WALL*side - grad*lip*.55 - rough*mix(.7, .5, cut), 1.));
+  vec3 stone = vec3(.036,.041,.047)*(.55 + big.r*.55 + mid.g*.3 + (fine.b - .5)*.7);
+  vec3 pale = vec3(.80,.815,.83)*(.80 + mid.r*.2 + (fine.b - .5)*.2);
+  vec3 base = mix(stone, pale, cut);
+  vec3 to = uLamp - P; float far = length(to); vec3 L = to/far; float fall = 1./(1. + far*far/(uReach*uReach)); fall *= fall;
+  float sun = 1.;
+  if(d > 0.){ // the shadow the rim throws across the floor of the cut, soft with distance
+    vec2 way = normalize(L.xy + 1e-5); float reach = -P.z*length(L.xy)/max(L.z, .02), k = .003*s;
+    for(int i = 0; i < 16; i++){ if(k > reach) break; float q = inside(P.xy + way*k); sun = min(sun, .5 + q*6./k); if(sun <= 0.) break; k += max(q, .006*s); }
+    sun = clamp(sun, 0., 1.); sun = sun*sun*(3. - 2.*sun);
+  }
+  // Chester stands in front of the wall and shades it.
+  vec2 pq = (P.xy + L.xy/max(L.z, .2)*uPic.w - uPic.xy)/uPic.z; float body = pq.x < -.5 || pq.x > .5 || abs(pq.y) > .5 ? 0. : textureLod(uPhoto, vec2(pq.x + .5, .5 - pq.y), 5.).a;
+  sun *= 1. - body*.8*(1. - uLow*smoothstep(-.02, -.2, pq.y));
+  float lit = max(dot(N, L), 0.)*sun;
+  vec3 H = normalize(L - rd); float gloss = pow(max(dot(N, H), 0.), mix(38., 14., cut))*sun*mix(.075 + fine.b*.05, .0, cut);
+  float spark = step(.985, fine.a)*pow(max(dot(N, H), 0.), 7.)*.5*(1. - cut)*sun;
+  float hollow = mix(1., .45 + .55*smoothstep(0., .05*s, d), cut);
+  vec3 c = (base*(lit*3.1 + (.14 + uFill*cut)*hollow) + gloss + spark)*fall*uPower*vec3(1.,.988,.965);
+  c = c/(1. + max(c.r, max(c.g, c.b))*.42);
+  o = vec4(pow(c, vec3(.86)) + (h3(vec3(gl_FragCoord.xy, 1.)) - .5)/255., 1.);
 }`;
-const DOT_F = `#version 300 es
-precision mediump float;
-in float vA; out vec4 o;
-void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5,.1,d)*vA; o = vec4(vec3(.93,.97,1.)*a, 0.); }`;
 const PIC_V = `#version 300 es
 precision highp float;
-layout(location=0) in vec2 aU; uniform mat4 uVP; uniform vec4 uPic; uniform highp sampler2D uDepth; out vec2 vU; out float vZ;
-void main(){ vU = aU; vZ = textureLod(uDepth, aU, 0.).r; gl_Position = uVP*vec4(uPic.x + (aU.x - .5)*uPic.z, uPic.y + (.5 - aU.y)*uPic.z, (vZ - .5)*uPic.w, 1.); }`;
+layout(location=0) in vec2 aU; uniform mat4 uVP; uniform vec4 uPic; uniform float uRound; uniform highp sampler2D uDepth; out vec2 vU; out vec3 vP;
+void main(){ vU = aU; vP = vec3(uPic.x + (aU.x - .5)*uPic.z, uPic.y + (.5 - aU.y)*uPic.z, uPic.w + textureLod(uDepth, aU, 0.).r*uRound); gl_Position = uVP*vec4(vP, 1.); }`;
 const PIC_F = `#version 300 es
 precision highp float;
-in vec2 vU; in float vZ; out vec4 o; uniform sampler2D uPhoto; uniform float uShow, uLow; uniform vec2 uLight; ${NOISE}
+in vec2 vU; in vec3 vP; out vec4 o; uniform sampler2D uPhoto; uniform highp sampler2D uDepth; uniform vec3 uLamp; uniform float uPower, uReach, uLow;
 void main(){
-  vec4 c = texture(uPhoto, vU); float n = h3(vec3(floor(vU*420.), 3.));
-  float g = dot(c.rgb, vec3(.299,.587,.114)); g = pow(g, 1.12)*1.06;
-  g *= .8 + .32*exp(-dot(vU - uLight, vU - uLight)*7.);
-  float show = smoothstep(n*.7, n*.7 + .3, uShow*1.02);
-  show *= 1. - uLow*smoothstep(.5, .92, vU.y);
-  float a = c.a*show; o = vec4(g*vec3(.985,.995,1.01)*a, a);
+  vec4 c = texture(uPhoto, vU); float g = dot(c.rgb, vec3(.299,.587,.114)); g = pow(g, 1.1)*1.12;
+  vec3 to = uLamp - vP; float far = length(to), fall = 1./(1. + far*far/(uReach*uReach)); fall *= fall;
+  float e = .03; vec2 t = vec2(textureLod(uDepth, vU + vec2(e, 0.), 0.).r - textureLod(uDepth, vU - vec2(e, 0.), 0.).r, textureLod(uDepth, vU - vec2(0., e), 0.).r - textureLod(uDepth, vU + vec2(0., e), 0.).r);
+  float side = .42 + .62*clamp(dot(normalize(vec3(-t*1.1, 1.)), to/far)*1.35, 0., 1.25);
+  float low = 1. - uLow*smoothstep(.42, .6, vU.y);
+  g = min(1., g*fall*uPower*side*1.55); o = vec4(vec3(1.,.992,.975)*g*c.a*low, c.a*low);
 }`;
-const BACK_V = `#version 300 es
-void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); gl_Position = vec4(p, 0., 1.); }`;
-const BACK_F = `#version 300 es
-precision highp float;
-out vec4 o; uniform vec2 uRes, uGlow; uniform float uAmp; ${NOISE}
-void main(){ vec2 p = (gl_FragCoord.xy/uRes - uGlow)*vec2(uRes.x/uRes.y, 1.); float g = exp(-dot(p,p)*2.4)*uAmp;
-  o = vec4(vec3(.17,.21,.26)*g + (h3(vec3(gl_FragCoord.xy, 1.)) - .5)/255., 1.); }`;
 
-export type HelloParts = { section: HTMLElement; canvas: HTMLCanvasElement; say: HTMLElement; panel: HTMLElement; flash: HTMLElement; lines: string[]; name: string[]; echo: string };
+export type HelloParts = { section: HTMLElement; canvas: HTMLCanvasElement; say: HTMLElement; panel: HTMLElement; flash: HTMLElement };
 
 /** Draws nothing and returns null if WebGL2 is missing. Rejects if a file fails, and the caller falls back to the plain layout. */
 export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(() => void) | null> {
   const g = el.canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
   if (!g) return null;
-  const small = Math.min(innerWidth, innerHeight) < 700, count = small ? 18000 : 46000;
-  const pic = async (url: string) => createImageBitmap(await (await get(url)).blob(), { premultiplyAlpha: "none" });
+  const small = Math.min(innerWidth, innerHeight) < 700;
   const get = async (url: string) => { const r = await fetch(url, { signal }); if (!r.ok) throw Error(`${url} ${r.status}`); return r; };
-  const [{ head, verts, index }, photo, depth] = await Promise.all([
-    loadLetters(),
+  const pic = async (url: string) => createImageBitmap(await (await get(url)).blob(), { premultiplyAlpha: "none" });
+  const [raw, photo, depth] = await Promise.all([
+    get(CARVED).then((r) => new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()),
     pic(`/hello/cover-${small ? 800 : 1440}.webp`), pic("/hello/cover-depth.webp"),
   ]);
   if (signal.aborted) return null;
+  const len = new DataView(raw).getUint32(0, true), map: Carved = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, len))), [say, name] = map.blocks;
+  const total = map.w * map.h, hi = new Uint8Array(raw, 4 + len, total), lo = new Uint8Array(raw, 4 + len + total, total), dist = new Float32Array(total);
+  for (let y = 0, i = 0; y < map.h; y++) for (let x = 0, v = 0; x < map.w; x++, i++) { v = (v + hi[i] * 256 + lo[i]) & 65535; dist[i] = (v / 32767.5 - 1) * map.range; }
 
-  const make = (v: string, f: string) => program(g, v, f);
-  const letterP = make(LETTER_V, LETTER_F), dotP = make(DOT_V, DOT_F), picP = make(PIC_V, PIC_F), backP = make(BACK_V, BACK_F);
-  const buffer = (kind: number, data: ArrayBufferView) => { g.bindBuffer(kind, g.createBuffer()); g.bufferData(kind, data, g.STATIC_DRAW); };
-  const attr = (i: number, n: number, type: number, norm: boolean, stride: number, at: number) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, type, norm, stride, at); };
-
-  // ---- letters
-  const LEAD = 0.92, tight = -0.03;
-  const lay = (lines: string[]) => {
-    const all: Letter[] = []; let wide = 0;
-    lines.forEach((line, l) => {
-      let x = 0; const row: Letter[] = [], at = line.indexOf(el.echo);
-      [...line].forEach((c, i) => {
-        if (c === " ") { x += 0.2; return; }
-        row.push({ key: c, x, y: -l * LEAD, line: l, i, echo: at >= 0 && i >= at });
-        x += head.g[c][3] + tight;
-      });
-      wide = Math.max(wide, x); all.push(...row);
-    });
-    return { all, wide };
+  const wallP = program(g, WALL_V, WALL_F), picP = program(g, PIC_V, PIC_F);
+  const texture = (unit: number, put: () => void, min: number, wrap: number) => {
+    g.activeTexture(g.TEXTURE0 + unit); g.bindTexture(g.TEXTURE_2D, g.createTexture()); put();
+    if (min === g.LINEAR_MIPMAP_LINEAR) g.generateMipmap(g.TEXTURE_2D);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, min); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    for (const w of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, w, wrap);
   };
-  const say = lay(el.lines), name = lay(el.name);
-  const midX = say.wide / 2, midY = 0.36 - ((el.lines.length - 1) * LEAD) / 2;
-  for (const l of say.all) { l.x -= midX; l.y -= midY; }
-  const letterV = g.createVertexArray();
-  g.bindVertexArray(letterV); buffer(g.ARRAY_BUFFER, verts); attr(0, 3, g.SHORT, false, 12, 0); attr(1, 3, g.BYTE, true, 12, 8); buffer(g.ELEMENT_ARRAY_BUFFER, index);
-
-  // ---- stars: they start on the letters' faces and end on the portrait
-  const S = 200, pad = new OffscreenCanvas(S, S).getContext("2d", { willReadFrequently: true })!;
-  pad.drawImage(photo, 0, 0, S, S); const px = pad.getImageData(0, 0, S, S).data;
-  pad.clearRect(0, 0, S, S); pad.drawImage(depth, 0, 0, S, S); const dz = pad.getImageData(0, 0, S, S).data;
-  const rnd = Math.random, data = new Float32Array(count * 10), free = count * 0.07;
-  const lum = (k: number) => (px[k] * 0.3 + px[k + 1] * 0.59 + px[k + 2] * 0.11) / 255;
-  for (let i = 0, o = 0; i < count; i++, o += 10) {
-    const L = say.all[(rnd() * say.all.length) | 0], f = facePoint({ head, verts, index }, L.key);
-    data[o] = L.x + f[0]; data[o + 1] = L.y + f[1]; data[o + 2] = f[2];
-    if (i < free) {
-      data.set([(rnd() - 0.5) * 16, (rnd() - 0.5) * 10, -1 - rnd() * 7, rnd(), 0.012 + rnd() ** 3 * 0.03, 0.2 + rnd() * 0.7, 1], o + 3);
-    } else {
-      let x = 0, y = 0, k = 0;
-      for (let j = 0; j < 60; j++) { x = rnd(); y = rnd(); k = (((y * S) | 0) * S + ((x * S) | 0)) * 4; if (px[k + 3] > 128 && rnd() < 0.14 + lum(k) ** 1.4) break; }
-      data.set([x - 0.5, 0.5 - y, dz[k] / 255 - 0.5, rnd(), 0.009 + rnd() * 0.006, 0.12 + lum(k) * 0.75, 0], o + 3);
+  const image = (src: ImageBitmap) => () => { g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); src.close(); };
+  texture(0, image(photo), g.LINEAR_MIPMAP_LINEAR, g.CLAMP_TO_EDGE); texture(1, image(depth), g.LINEAR, g.CLAMP_TO_EDGE);
+  texture(2, () => g.texImage2D(g.TEXTURE_2D, 0, g.R16F, map.w, map.h, 0, g.RED, g.FLOAT, dist), g.LINEAR, g.CLAMP_TO_EDGE);
+  // The stone, one tile that repeats: clouds, finer clouds, grain, loose specks.
+  const T = 512, tile = new Uint8Array(T * T * 4), cloud = (from: number, steps: number) => {
+    const sum = new Float32Array(T * T); let amp = 1, all = 0;
+    for (let k = 0, n = from; k < steps; k++, n *= 2, amp *= 0.55) {
+      const grid = Float32Array.from({ length: n * n }, Math.random); all += amp;
+      for (let y = 0; y < T; y++) { const v = (y / T) * n, y0 = v | 0, fy = ease(v - y0), a = y0 * n, b = ((y0 + 1) % n) * n;
+        for (let x = 0; x < T; x++) { const u = (x / T) * n, x0 = u | 0, x1 = (x0 + 1) % n, fx = ease(u - x0); sum[y * T + x] += amp * mix(mix(grid[a + x0], grid[a + x1], fx), mix(grid[b + x0], grid[b + x1], fx), fy); } }
     }
-  }
-  const dotV = g.createVertexArray();
-  g.bindVertexArray(dotV); buffer(g.ARRAY_BUFFER, data); attr(0, 3, g.FLOAT, false, 40, 0); attr(1, 3, g.FLOAT, false, 40, 12); attr(2, 4, g.FLOAT, false, 40, 24);
+    return sum.map((v) => v / all);
+  };
+  const c0 = cloud(4, 5), c1 = cloud(16, 5);
+  for (let i = 0; i < T * T; i++) { tile[i * 4] = clamp((c0[i] - 0.5) * 1.9 + 0.5) * 255; tile[i * 4 + 1] = clamp((c1[i] - 0.5) * 1.9 + 0.5) * 255; tile[i * 4 + 2] = Math.random() * 255; tile[i * 4 + 3] = Math.random() * 255; }
+  texture(3, () => g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, T, T, 0, g.RGBA, g.UNSIGNED_BYTE, tile), g.LINEAR_MIPMAP_LINEAR, g.REPEAT);
+  const sharp = g.getExtension("EXT_texture_filter_anisotropic"); if (sharp) g.texParameterf(g.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
 
   // ---- the photo, on a sheet that follows its depth
   const N = 96, uv = new Float32Array((N + 1) ** 2 * 2), tri = new Uint16Array(N * N * 6);
@@ -124,40 +134,20 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
     if (x < N && y < N) { const a = y * (N + 1) + x, b = a + N + 1; tri.set([a, b, a + 1, a + 1, b, b + 1], t); t += 6; }
   }
   const picV = g.createVertexArray();
-  g.bindVertexArray(picV); buffer(g.ARRAY_BUFFER, uv); attr(0, 2, g.FLOAT, false, 8, 0); buffer(g.ELEMENT_ARRAY_BUFFER, tri);
-  g.bindVertexArray(null);
-  const texture = (unit: number, src: ImageBitmap, mip: boolean) => {
-    g.activeTexture(g.TEXTURE0 + unit); g.bindTexture(g.TEXTURE_2D, g.createTexture());
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); src.close();
-    if (mip) g.generateMipmap(g.TEXTURE_2D);
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, mip ? g.LINEAR_MIPMAP_LINEAR : g.LINEAR);
-    for (const w of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, w, g.CLAMP_TO_EDGE);
-  };
-  texture(0, photo, true); texture(1, depth, false);
+  g.bindVertexArray(picV); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, uv, g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 8, 0);
+  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, tri, g.STATIC_DRAW); g.bindVertexArray(null);
 
   // ---- frame
   const FOV = 0.56, tan = Math.tan(FOV / 2), vp = new Float32Array(16);
   let W = 1, H = 1, aspect = 1, raf = 0, near = false, mx = 0, my = 0, sx = 0, sy = 0, pin = 0, bar = 0.1, roof = 0.45, ledge = 0.85, lost = false, res = 1, last = 0, slow = 0, seen = 0;
   const size = () => {
-    const box = el.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, small ? 1.75 : 2, Math.sqrt(3.4e6 / Math.max(1, box.width * box.height))) * res;
+    const box = el.canvas.getBoundingClientRect(), dpr = Math.min(Math.max(1.5, devicePixelRatio || 1), small ? 1.75 : 2, Math.sqrt(3.4e6 / Math.max(1, box.width * box.height))) * res;
     W = el.canvas.width = Math.max(1, Math.round(box.width * dpr)); H = el.canvas.height = Math.max(1, Math.round(box.height * dpr)); aspect = W / H;
     bar = (box.height < 480 ? 56 : 80) / box.height; ledge = el.say.offsetTop / box.height; roof = el.panel.offsetTop / box.height;
   };
-  /** View and projection for a camera at `e` that looks at `t`. */
-  const look = (e: number[], t: number[]) => {
-    let z = [e[0] - t[0], e[1] - t[1], e[2] - t[2]]; const zl = Math.hypot(...z); z = z.map((v) => v / zl);
-    const xl = Math.hypot(z[2], z[0]), x = [z[2] / xl, 0, -z[0] / xl], y = [z[1] * x[2], z[2] * x[0] - z[0] * x[2], -z[1] * x[0]];
-    const f = 1 / tan, n = 0.01, r = 60, a = (r + n) / (n - r), b = (2 * r * n) / (n - r), d = (v: number[]) => -(v[0] * e[0] + v[1] * e[1] + v[2] * e[2]);
-    vp.set([x[0] * f / aspect, y[0] * f, z[0] * a, -z[0], x[1] * f / aspect, y[1] * f, z[1] * a, -z[1], x[2] * f / aspect, y[2] * f, z[2] * a, -z[2], d(x) * f / aspect, d(y) * f, d(z) * a + b, -d(z)]);
-  };
-  const letters = (list: Letter[], at: (l: Letter) => [number, number, number, number, number, number, number]) => {
-    for (const l of list) {
-      const [x, y, z, s, rx, ry, rz] = at(l), [, first, n] = head.g[l.key];
-      g.uniform4f(letterP.u.uAt, x, y, z, s); g.uniform3f(letterP.u.uRot, rx, ry, rz);
-      g.drawElements(g.TRIANGLES, n, g.UNSIGNED_SHORT, first * 2);
-    }
-  };
   const style = (e: HTMLElement, o: number, y: number) => { e.style.opacity = o.toFixed(3); e.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`; e.classList.toggle("on", o > 0.5); };
+  const spot = (b: Block) => [b.px[0] / map.w, b.px[1] / map.h, b.px[2] / map.w, b.px[3] / map.h] as const;
+  const LEAD = map.lead, tallA = 2 * LEAD + 0.92; // top of the capitals to the foot of the last line's tails
 
   const frame = (now: number) => {
     raf = 0;
@@ -165,85 +155,66 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
     raf = requestAnimationFrame(frame);
     // A device that can't keep up gets fewer pixels, in steps, and keeps the motion.
     const dt = now - last; last = now;
-    if (dt < 200) { slow += dt; if (++seen === 24) { if (slow / 24 > 23 && res > 0.5) { res *= 0.8; size(); } slow = seen = 0; } }
+    if (dt < 200) { slow += dt; if (++seen === 24) { if (slow / 24 > 23 && res > 0.6) { res *= 0.85; size(); } slow = seen = 0; } }
     const box = el.section.getBoundingClientRect(), want = clamp(-box.top / Math.max(1, box.height - innerHeight));
-    pin = Math.abs(want - pin) > 0.2 ? want : pin + (want - pin) * 0.22; // smooths touch steps; a jump lands at once
+    pin = Math.abs(want - pin) > 0.2 ? want : pin + (want - pin) * 0.16; // smooths touch steps; a jump lands at once
     const p = pin, t = now / 1000, tall = aspect < 0.95;
-    sx += (mx - sx) * 0.06; sy += (my - sy) * 0.06;
+    sx += (mx - sx) * 0.05; sy += (my - sy) * 0.05;
 
-    // The sentence fills most of the frame, whatever its shape.
-    const fit = Math.max(say.wide / (tall ? 0.88 : 0.7) / aspect, (el.lines.length * LEAD) / 0.74) / (2 * tan);
-    const read = ease(seg(p, 0.35, 0.42));
-    const pull = ease(seg(p, 0, 0.2)), go = ease(seg(p, 0.5, 0.64));
-    const start = say.all[0], sX = start.x + 0.116, sY = start.y + 0.36;
-    // While the line of text shows, the sentence steps back and up to leave it room.
-    const tallness = (el.lines.length * LEAD) / (2 * fit * tan), back = Math.max(1, tallness / (ledge - 0.1)), lift = (0.5 - Math.min(0.44, (ledge - 0.02) / 2 + 0.01)) * 2 * fit * tan * back;
-    const near0 = Math.min(0.13, 0.055 / (2 * tan * aspect)); // close enough for one letter's face to fill the frame
-    const dist = mix(1, back, read * (1 - go)) * near0 * (fit / near0) ** out(pull), q = 1 - (dist / fit) ** 1.6, turn = seg(p, 0.03, 0.2) * (1 - go);
-    const yaw = turn * mix(-0.62, 0.5, ease(seg(p, 0.1, 0.5))) + sx * 0.1, tilt = turn * mix(-0.22, 0.12, ease(seg(p, 0.1, 0.44))) + sy * 0.05;
-    const shut = ease(seg(p, 0.25, 0.36)), far = pull * (1 - shut);
-    const up = far * (tall ? -0.48 : -0.3) - read * (1 - go) * lift;
-    const target = [sX * q, sY * q + up, 0], eye = [target[0] + Math.sin(yaw) * Math.cos(tilt) * dist, target[1] + Math.sin(tilt) * dist, 0.11 * (1 - pull) + Math.cos(yaw) * Math.cos(tilt) * dist];
-    look(eye, target);
-    const VH = 2 * fit * tan, VW = VH * aspect; // what the camera sees at z = 0 once it has settled
+    // The sentence sits between the site bar and the line of text under it, centred on the wall's origin.
+    const room = Math.max(0.3, ledge - bar - 0.05), fit = Math.max(say.wide / (tall ? 0.88 : 0.66) / aspect, tallA / room) / (2 * tan);
+    const VH = 2 * fit * tan, VW = VH * aspect, up = (0.5 - (bar + ledge) / 2) * VH;
+    const midX = say.wide / 2, midY = 0.72 - tallA / 2;
+    // The portrait has its own stretch of wall, further along.
+    const cx = tall ? VW * 1.5 : VW * 1.25;
+    const big = (VW * 0.56) / name.wide, foot = VH * roof; // on tall screens the name keeps its size and the portrait gives way
+    const pz = tall ? Math.min(VW * 1.4, VH * 0.56, Math.max(VH * 0.3, (foot - big * (LEAD + 1.0)) / 0.52)) : Math.min(VH * 1.05, VW * 0.72);
+    const px0 = cx + (tall ? VW * 0.02 : VW / 2 - pz * 0.44), py0 = VH / 2 - pz / 2 + pz * 0.03;
+    const top = tall ? pz * 0.52 : VH * bar, space = foot - top; // between the site bar, or the chin, and the panel
+    const s = Math.min(tall ? big * 1.25 : (VW * 0.36) / name.wide, space / (LEAD + 1.0));
+    const nx = cx - VW / 2 + VW * (tall ? 0.05 : 0.035), ny = VH * 0.5 - VH * roof + s * (LEAD + 0.24);
 
-    g.viewport(0, 0, W, H); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
-    g.disable(g.DEPTH_TEST); g.disable(g.BLEND); g.disable(g.CULL_FACE);
-    g.useProgram(backP.p); g.uniform2f(backP.u.uRes, W, H); g.uniform2f(backP.u.uGlow, mix(0.5, tall ? 0.5 : 0.72, go), mix(0.45, tall ? 0.72 : 0.6, go)); g.uniform1f(backP.u.uAmp, pull * 0.8);
+    // Camera: starts low beside the first letter, looking along the wall; draws back until the sentence stands square; then moves on.
+    const open = soft(seg(p, 0, 0.32)), go = soft(seg(p, 0.5, 0.7)), drift = seg(p, 0.2, 0.55), still = 1 - go;
+    const yaw = mix(-1.08, 0, open) + mix(0, 0.1, ease(drift)) * still + Math.sin(go * Math.PI) * 0.3 + sx * 0.07;
+    const tilt = mix(-0.2, 0, open) + sy * 0.04;
+    const dist = fit * mix(0.34, mix(1, 0.965, ease(drift) * still), open);
+    const at = [mix(mix(-midX + 0.75, 0, open), cx, go), mix(mix(LEAD * 0.9, -up, open), 0, go), 0];
+    const Z = [Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)], eye = Z.map((v, i) => at[i] + v * dist);
+    const X = [Math.cos(yaw), 0, -Math.sin(yaw)], Y = [Z[1] * X[2], Z[2] * X[0] - Z[0] * X[2], -Z[1] * X[0]];
+
+    // The one light: grazes the wall, rises over the sentence, leads the way to the portrait and goes out.
+    const rise = soft(seg(p, 0.03, 0.33)), lead = soft(seg(p, 0.47, 0.66)), span = Math.max(VW, VH) * 0.5;
+    const lamp = [
+      mix(mix(-midX - 0.9, -midX * 0.35, rise), nx + s * name.wide * (tall ? 0.5 : 0.75), lead) + (sx * 0.5 + Math.sin(t * 0.3) * 0.12) * rise,
+      mix(mix(0.9, 1.5, rise), VH * (tall ? 0.24 : 0.3), lead) + (sy * 0.35 + Math.cos(t * 0.23) * 0.08) * rise,
+      mix(mix(0.3, span * 1.12, rise), fit * 0.42, lead) + Math.sin(go * Math.PI) * 0.3,
+    ];
+    const reach = mix(mix(1.7, span * 2.5, rise), span * 1.9, lead), power = ease(seg(p, 0.0, 0.05)) * mix(1.1, 1.15, lead);
+
+    g.viewport(0, 0, W, H); g.disable(g.BLEND); g.disable(g.DEPTH_TEST);
+    g.useProgram(wallP.p); const u = wallP.u;
+    g.uniform3fv(u.uEye, eye); g.uniform3fv(u.uX, X); g.uniform3fv(u.uY, Y); g.uniform3fv(u.uZ, Z); g.uniform3fv(u.uLamp, lamp);
+    g.uniform2f(u.uTan, tan * aspect, tan); g.uniform1f(u.uPower, power); g.uniform1f(u.uReach, reach); g.uniform1f(u.uShade, 1 / H); g.uniform1f(u.uFill, mix(0.05, 0.3, ease(seg(p, 0.16, 0.34))) + (tall ? 0.25 * lead : 0));
+    g.uniform1i(u.uPhoto, 0); g.uniform1i(u.uMap, 2); g.uniform1i(u.uStone, 3);
+    g.uniform4f(u.uBoxA, say.x - midX, say.y - midY, say.w, -say.h); g.uniform4f(u.uUvA, ...spot(say));
+    g.uniform4f(u.uBoxB, nx + name.x * s, ny + name.y * s, name.w * s, -name.h * s); g.uniform4f(u.uUvB, ...spot(name));
+    g.uniform2f(u.uDeep, 1, s); g.uniform1f(u.uLow, tall ? 1 : 0); g.uniform4f(u.uPic, px0, py0, pz, pz * 0.1);
     g.bindVertexArray(null); g.drawArrays(g.TRIANGLES, 0, 3);
 
-    // Portrait frame: fills the right side on wide screens, the top on tall ones.
-    const pz = tall ? Math.min(VW * 1.5, VH * 0.7) : Math.min(VH * 1.05, VW * 0.72);
-    const px0 = tall ? VW * 0.02 : VW / 2 - pz * 0.44, py0 = VH / 2 - pz / 2 + pz * 0.03, deep = pz * 0.2;
-
-    const lamp = [Math.sin(t * 0.35 + p * 9) * fit * 0.45, fit * 0.2 + Math.cos(t * 0.27) * 0.4, fit * 0.34];
-    const gone = seg(p, 0.5, 0.62), named = seg(p, 0.68, 0.8);
-    const show = seg(p, 0.66, 0.78);
-    if (gone > 0) {
-      g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE);
-      g.useProgram(dotP.p); g.uniformMatrix4fv(dotP.u.uVP, false, vp); g.uniform4f(dotP.u.uPic, px0, py0, pz, deep);
-      g.uniform1f(dotP.u.uT, gone * 1.2); g.uniform1f(dotP.u.uForm, seg(p, 0.515, 0.7)); g.uniform1f(dotP.u.uTime, t);
-      g.uniform1f(dotP.u.uPx, (H / 2 / tan) * (small ? 1.5 : 1)); g.uniform1f(dotP.u.uFade, 1 - show);
-      g.bindVertexArray(dotV); g.drawArrays(g.POINTS, 0, count);
-    }
-    if (show > 0) {
-      g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
-      g.useProgram(picP.p); g.uniformMatrix4fv(picP.u.uVP, false, vp); g.uniform4f(picP.u.uPic, px0, py0, pz, deep);
-      g.uniform1i(picP.u.uPhoto, 0); g.uniform1i(picP.u.uDepth, 1); g.uniform1f(picP.u.uShow, show); g.uniform1f(picP.u.uLow, tall ? 1 : 0);
-      g.uniform2f(picP.u.uLight, 0.46 + sx * 0.25 + Math.sin(t * 0.4) * 0.08, 0.3 + sy * -0.15);
+    if (go > 0) {
+      const f = 1 / tan, n = 0.05, r = 80, a = (r + n) / (n - r), b = (2 * r * n) / (n - r), d = (v: number[]) => -(v[0] * eye[0] + v[1] * eye[1] + v[2] * eye[2]);
+      vp.set([X[0] * f / aspect, Y[0] * f, Z[0] * a, -Z[0], X[1] * f / aspect, Y[1] * f, Z[1] * a, -Z[1], X[2] * f / aspect, Y[2] * f, Z[2] * a, -Z[2], d(X) * f / aspect, d(Y) * f, d(Z) * a + b, -d(Z)]);
+      g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.useProgram(picP.p);
+      g.uniformMatrix4fv(picP.u.uVP, false, vp); g.uniform4f(picP.u.uPic, px0, py0, pz, pz * 0.1); g.uniform1f(picP.u.uRound, pz * 0.16);
+      g.uniform1i(picP.u.uPhoto, 0); g.uniform1i(picP.u.uDepth, 1); g.uniform3fv(picP.u.uLamp, lamp); g.uniform1f(picP.u.uPower, power); g.uniform1f(picP.u.uReach, reach); g.uniform1f(picP.u.uLow, tall ? 1 : 0);
       g.bindVertexArray(picV); g.drawElements(g.TRIANGLES, tri.length, g.UNSIGNED_SHORT, 0);
     }
 
-    g.disable(g.BLEND); g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE);
-    g.useProgram(letterP.p); g.uniformMatrix4fv(letterP.u.uVP, false, vp); g.uniform1f(letterP.u.uQ, head.q);
-    g.uniform3fv(letterP.u.uEye, eye); g.uniform3fv(letterP.u.uLamp, lamp); g.uniform1f(letterP.u.uScale, fit * 0.3);
-    g.uniform1f(letterP.u.uWhite, 0); const lit = ease(seg(p, 0, 0.11)); g.bindVertexArray(letterV);
-    if (gone < 1) {
-      g.uniform1f(letterP.u.uGone, gone); g.uniform1f(letterP.u.uFog, lit);
-      letters(say.all, (l) => [l.x, l.y, 0, 1, 0, 0, 0]);
-      // The same word over and over, then once.
-      if (far > 0.002) for (let k = 1; k <= 9; k++) {
-        g.uniform1f(letterP.u.uFog, 0.8 * 0.8 ** k * Math.min(1, far * 3));
-        const z = -k * 0.55 * far, drop = -k * 0.24 * far;
-        letters(say.all.filter((l) => l.echo), (l) => [l.x, l.y + drop, z, 1, 0, 0, 0]);
-      }
-    }
-    if (named > 0) {
-      const top = tall ? pz * 0.4 : VH * bar, room = VH * roof - top; // between the site bar, or the chin, and the panel
-      const s = Math.min((tall ? Math.min(VW * 0.9, VH * 0.42) : VW * 0.36) / name.wide, room / (el.name.length * LEAD)), x0 = -VW / 2 + (tall ? VW * 0.05 : VW * 0.035);
-      const y0 = VH * 0.5 - VH * roof + s * ((el.name.length - 1) * LEAD + 0.2);
-      g.uniform1f(letterP.u.uGone, 0); g.uniform1f(letterP.u.uWhite, 0); g.uniform1f(letterP.u.uScale, fit * 0.42);
-      g.uniform3f(letterP.u.uLamp, x0 + VW * (0.2 + Math.sin(t * 0.4) * 0.16), y0 + VH * 0.16, fit * 0.36); g.uniform1f(letterP.u.uFog, 1);
-      letters(name.all, (l) => {
-        const e = out(seg(named, 0.05 * l.i + l.line * 0.12, 0.05 * l.i + l.line * 0.12 + 0.5)), f = 1 - e;
-        return [x0 + l.x * s, y0 + l.y * s * 0.98 - f * VH * 0.25, f * fit * 0.55 + 0.05, s * (e > 0 ? 1 : 0), -f * 1.5, f * 0.7 + sx * 0.14, 0];
-      });
-    }
-
     if (!el.canvas.classList.contains("on")) el.canvas.classList.add("on"); // until now the stage is plain black
-    const a = ease(seg(p, 0.36, 0.42)) * (1 - ease(seg(p, 0.5, 0.54)));
-    style(el.say, a, (1 - ease(seg(p, 0.36, 0.42))) * 40 - ease(seg(p, 0.5, 0.54)) * 40);
-    const b = ease(seg(p, 0.77, 0.84)); style(el.panel, b, (1 - b) * 36);
+    const a = ease(seg(p, 0.33, 0.39)) * (1 - ease(seg(p, 0.48, 0.52)));
+    style(el.say, a, (1 - ease(seg(p, 0.33, 0.39))) * 24);
+    const b = ease(seg(p, 0.7, 0.78)); style(el.panel, b, (1 - b) * 24);
     el.flash.style.opacity = ease(seg(p, 0.945, 0.995)).toFixed(3);
   };
   const wake = () => { if (near && !raf && !document.hidden) raf = requestAnimationFrame(frame); };

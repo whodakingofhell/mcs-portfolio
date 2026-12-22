@@ -1,6 +1,5 @@
 "use client";
 import { useEffect } from "react";
-import { hello } from "@/content/home";
 
 /** Turns the plain introduction into the pinned 3D one. Its code and files load once the visitor is under way. */
 export function HelloScene() {
@@ -18,7 +17,6 @@ export function HelloScene() {
       import("./helloScene")
         .then(({ mountHello }) => mountHello({
           section, canvas: q("canvas") as unknown as HTMLCanvasElement, say: q(".hello-say"), panel: q(".hello-panel"), flash: q(".hello-flash"),
-          lines: [...hello.lines], name: [...hello.nameLines], echo: hello.echo,
         }, ac.signal))
         .then((stop) => { if (ac.signal.aborted) stop?.(); else if (stop) off = stop; else plain(); })
         .catch(plain);
