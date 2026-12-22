@@ -15,8 +15,6 @@ export function HomeMotion() {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let stop = () => {};
     let dead = false;
-    const top = () => window.scrollTo({ top: 0, behavior: "auto" });
-    addEventListener("mcs:top", top);
 
     // Wheel mice get smooth steps. Touch and trackpads keep the browser's own scrolling feel.
     if (!still && matchMedia("(hover: hover) and (pointer: fine)").matches) {
@@ -26,7 +24,7 @@ export function HomeMotion() {
         stop = () => l.destroy();
       });
     }
-    if (still) return () => { dead = true; removeEventListener("mcs:top", top); };
+    if (still) return () => { dead = true; };
 
     const q = (s: string) => home.querySelector<HTMLElement>(s)!;
     const back = q(".home-back"), galaxy = q("[data-galaxy]");
@@ -78,7 +76,6 @@ export function HomeMotion() {
       ro.disconnect();
       removeEventListener("scroll", kick);
       removeEventListener("resize", kick);
-      removeEventListener("mcs:top", top);
     };
   }, []);
   return null;

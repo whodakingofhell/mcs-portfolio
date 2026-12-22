@@ -1,7 +1,8 @@
 """Turns the letters used by the section headings and the ending into beveled 3D meshes.
 A heading with a character that is missing here stays plain text, so run this again after new wording.
 
-usage: python build.py ../../lib/share/display.ttf "<every heading, and end.lines and end.orbit>" ../../public/hello/type-v5.bin
+usage: python build.py ../../lib/share/display.ttf "<every heading, a to z, 0 to 9 and ?-'>" ../../public/hello/type-v6.bin
+The ending draws whatever a visitor types, in small letters, so the whole alphabet has to be here.
 needs: pip install fonttools numpy "shapely>=2.1"
 Font: Instrument Sans (SIL Open Font License), github.com/google/fonts/tree/main/ofl/instrumentsans
 Then gzip it (gzip -9 -n) and keep the name.
@@ -20,7 +21,6 @@ ttf, text, out = sys.argv[1:4]
 font = TTFont(ttf)
 if 'fvar' in font: font = instancer.instantiateVariableFont(font, {'wght': 500, 'wdth': 84})
 upm, hh, adv, cmap, glyphs = font['head'].unitsPerEm, font['hhea'], font['hmtx'], font.getBestCmap(), font.getGlyphSet()
-CLOSE = set("Iauthew")                                      # the introduction's camera starts beside these
 DEPTH, BEVEL, Q = .11, .014, 16000                          # half thickness and bevel in em, units per em
 RINGS = [(BEVEL * (1 - np.sin(a)), DEPTH - BEVEL * (1 - np.cos(a)), a) for a in np.radians([90, 45, 0])]  # inset, height, tilt of the surface
 
@@ -56,7 +56,7 @@ def rings(shape):
             for r in (p.exterior, *p.interiors): yield np.array(r.coords)[:-1]
 
 def letter(c):
-    shape = outline(c, 7 if c in CLOSE else 4); keys, V, I = {}, [], []
+    shape = outline(c, 4); keys, V, I = {}, [], []
     cuts = [shape] + [shape.buffer(-d, join_style='mitre', mitre_limit=4) for d, _, _ in RINGS[1:]]
     lean = {}                                               # which way the outline faces at each point: one way on a curve, two at a corner
     for r in (r for s in cuts for r in rings(s)):

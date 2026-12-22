@@ -1,5 +1,5 @@
 /** The 3D letters used by the section headings and the ending. Meshes come from blender/type/build.py. */
-const TYPE = "/hello/type-v5.bin";
+const TYPE = "/hello/type-v6.bin";
 /** g: first vertex, first index, index count and width in em of each character. asc: height of the line box above the baseline. */
 export type Head = { q: number; asc: number; mid: number; n: number; g: Record<string, [vertex: number, index: number, count: number, advance: number]> };
 export type Letters = { head: Head; verts: Int16Array<ArrayBuffer>; index: Uint16Array<ArrayBuffer> };
