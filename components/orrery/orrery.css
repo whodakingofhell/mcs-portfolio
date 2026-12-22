@@ -1,0 +1,78 @@
+/* The opening: black glass, a galaxy, eight planets. */
+.orr-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #000; }
+.orr-canvas { opacity: 0; transition: opacity 0.9s; }
+.orr-canvas:is(.on, .still) { opacity: 1; }
+.orr-canvas.still { background: none; }
+.orr-poster { position: absolute; inset: 0 0 auto; height: 100svh; background: #000 url(/orrery/first-wide-v1.webp) center / cover; }
+@media (max-aspect-ratio: 4/5) { .orr-poster { background-image: url(/orrery/first-tall-v1.webp); } }
+.orr { position: relative; height: calc(var(--screens) * 100svh); }
+.orr-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; color: #fff; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+
+.orr-hero { position: absolute; left: var(--gutter); bottom: max(calc(1.5rem + env(safe-area-inset-bottom, 0px)), 6svh); z-index: 3; display: grid; justify-items: start; gap: clamp(0.9rem, 2.4svh, 1.6rem); width: min(34rem, calc(100vw - 2 * var(--gutter))); pointer-events: none; }
+.orr-hero::before { content: ""; position: absolute; z-index: -1; inset: -30% -30% -40% -40%; background: radial-gradient(closest-side, #000c 30%, #0000); }
+.orr-hero > a { pointer-events: auto; }
+.orr-hero h1 { max-width: 26ch; font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem); font-weight: 400; line-height: 1.35; color: #d5dadc; }
+.orr-line, .orr-greet { font-size: clamp(2.5rem, 1.2rem + 4.6vw, 5.75rem); font-weight: 500; font-stretch: 84%; line-height: 0.94; letter-spacing: -0.04em; text-wrap: balance; }
+.orr.greets .orr-line { font-size: clamp(1.375rem, 1rem + 1.4vw, 2rem); letter-spacing: -0.02em; line-height: 1.1; }
+.orr-greet { overflow-wrap: anywhere; }
+.orr-hint { position: absolute; right: var(--gutter); bottom: 6svh; color: #a7b0b4; font-size: var(--text-sm); }
+@media (min-width: 60rem) { .orr-hero { width: 38rem; } }
+
+.orr-tags a { position: absolute; left: 0; top: 0; z-index: 2; border-radius: 50%; visibility: hidden; color: #fff; }
+.orr-tags span { position: absolute; left: calc(100% + 0.35rem); top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: var(--text-sm); line-height: 1.1; text-shadow: 0 0 10px #000, 0 0 3px #000; opacity: 0.86; }
+.orr-tags .left span { left: auto; right: calc(100% + 0.35rem); }
+.orr-tags a::after { content: ""; position: absolute; inset: 0; border: 1px solid #ffd9a0; border-radius: 50%; opacity: 0; transform: scale(1.35); transition: opacity 0.3s, transform 0.6s var(--ease-out); }
+.orr-tags a:is(:hover, :focus-visible)::after { opacity: 0.9; transform: scale(1.08); }
+.orr-tags a:is(:hover, :focus-visible) span { opacity: 1; }
+.orr-tags [data-id="saturn"] span { left: calc(100% + 2.4rem); }
+.orr-tags [data-id="earth"] span { left: 50%; top: calc(100% + 0.35rem); transform: translateX(-50%); }
+@media (max-width: 40rem) { .orr-hint { display: none; } .orr-tags a[data-id] span { left: 50%; right: auto; top: calc(100% - 0.1rem); transform: translateX(-50%); font-size: var(--text-xs); } .orr-tags a:is([data-id="moon"], [data-id="mars"]) span { top: auto; bottom: calc(100% - 0.35rem); } .orr-tags a[data-id="earth"] span { transform: translateX(-72%); } }
+
+.orr-stop { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.orr-portal { position: absolute; inset: 0; overflow: hidden; visibility: hidden; background: radial-gradient(120% 120% at 80% 40%, rgb(var(--tint) / 0.16), #000 62%), #000; }
+.orr-portal :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.orr-portal video { opacity: 0; }
+.orr-portal video.on { opacity: 1; }
+.orr-stop.open .orr-portal { pointer-events: auto; }
+.orr-stop[data-film] .orr-portal::after { content: ""; position: absolute; inset: 0; background: linear-gradient(75deg, #000d, #0007 32%, #0000 56%); }
+.orr-demo { position: absolute; inset: 9svh 0 9svh 48%; }
+.orr-demo :is(.m-race, .m-siege) { padding-right: calc(var(--gutter) + 1.75rem); }
+.orr-demo .m-bg { inset: 0 0 0 4%; mask-image: linear-gradient(90deg, #0000, #000 22%); }
+
+.orr-words { position: absolute; z-index: 2; left: var(--gutter); bottom: max(calc(1.5rem + env(safe-area-inset-bottom, 0px)), 9svh); display: grid; gap: clamp(0.75rem, 2svh, 1.25rem); width: min(42vw, 40rem); visibility: hidden; text-shadow: 0 0 24px #000a; }
+.orr-words::before { content: ""; position: absolute; z-index: -1; inset: -35% -30% -45% -30%; background: radial-gradient(closest-side, #000d 20%, #0008 60%, #0000); opacity: var(--w, 0); }
+.orr-words > :not(h2) { opacity: var(--w, 0); }
+.orr-name { font-size: clamp(1.125rem, 0.95rem + 0.6vw, 1.5rem); font-weight: 500; }
+.orr-words h2 { font-size: clamp(2.6rem, 1.2rem + 4.8vw, 6.25rem); font-weight: 500; font-stretch: 84%; line-height: 0.94; letter-spacing: -0.04em; }
+.orr-word { display: inline-block; white-space: nowrap; margin-right: 0.18em; }
+.orr-words h2 i { display: inline-block; font-style: normal; will-change: transform, opacity; }
+.orr-words > p:not([class]) { max-width: 30ch; font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem); line-height: 1.35; color: #d5dadc; }
+.orr-links { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+.orr-links a { pointer-events: auto; }
+
+.orr-pin { position: absolute; left: 0; top: 0; z-index: 3; visibility: hidden; pointer-events: none; --l: 0px; }
+.orr-pin::before { content: ""; position: absolute; left: 0; top: -1px; width: var(--l); height: 2px; background: linear-gradient(90deg, #ffd9a0, #fff); box-shadow: 0 0 10px #ffc37a; transform-origin: 0 50%; transform: rotate(var(--a)); }
+.orr-pin::after { content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(#fff 25%, #ffd9a0 45%, #ffb35a00 72%); box-shadow: 0 0 18px 3px #ffb35a99; }
+.orr-pin span { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, calc(-100% - 0.4rem)); white-space: nowrap; font-size: var(--text-sm); text-shadow: 0 0 8px #000, 0 0 3px #000; }
+.orr-dots { position: absolute; z-index: 4; right: calc(var(--gutter) * 0.5); top: 50%; display: grid; transform: translateY(-50%); opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+.orr-dots.on { opacity: 1; visibility: visible; }
+.orr-dots button { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; }
+.orr-dots button::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: 0.45; transition: transform 0.5s var(--ease-out), opacity 0.3s; }
+.orr-dots .on::before { transform: scale(2.2); opacity: 1; background: #ffd9a0; }
+
+@media (max-aspect-ratio: 4/5) {
+  .orr-words { right: var(--gutter); width: auto; bottom: max(calc(1.25rem + env(safe-area-inset-bottom, 0px)), 5svh); }
+  .orr-stop[data-film] .orr-portal::after { background: linear-gradient(0deg, #000e, #0009 34%, #0000 58%); }
+  .orr-demo { inset: 5.5rem 0 44svh; }
+  .orr-demo .m-bg { inset: 0; mask-image: linear-gradient(#000 70%, #0000); }
+  .orr-dots { display: none; }
+}
+
+/* Without the scene: the same projects as a plain list. */
+.orr.still { height: auto; }
+.orr.still .orr-stage { position: relative; height: auto; overflow: clip; }
+.orr.still .orr-hero { position: relative; left: 0; bottom: 0; align-content: end; min-height: 100svh; padding: 0 var(--gutter) 7svh; }
+.orr-canvas.still { position: absolute; height: 100svh; }
+.orr.still .orr-tags, .orr.still .orr-hint, .orr.still .orr-pin { display: none; }
+.orr.still .orr-stop { position: relative; inset: auto; min-height: 88svh; margin-top: 4rem; visibility: visible; pointer-events: auto; }
+.orr.still :is(.orr-portal, .orr-words) { visibility: visible; --w: 1; }

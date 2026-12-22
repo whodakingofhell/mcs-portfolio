@@ -28,8 +28,7 @@ export function HomeMotion() {
 
     const q = (s: string) => home.querySelector<HTMLElement>(s)!;
     const back = q(".home-back"), galaxy = q("[data-galaxy]");
-    const list = q(".stack");
-    const cards = Array.from(list.children) as HTMLElement[];
+    const cards = Array.from(home.querySelectorAll<HTMLElement>(".stack > *"));
     const inner = cards.map((c) => c.firstElementChild as HTMLElement);
     const fine = matchMedia("(min-width: 60rem) and (pointer: fine)").matches;
     const media = cards.map((c) => c.querySelector<HTMLElement>(".m"));

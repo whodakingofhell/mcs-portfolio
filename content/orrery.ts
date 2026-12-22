@@ -1,0 +1,94 @@
+/** Words and settings for the opening: a black glass galaxy with one planet for each project. The scene is in components/orrery. */
+export type Vec3 = readonly [number, number, number];
+
+/** How the camera stands at a planet: turn and height around it in degrees, distance in planet radii, and where the planet sits on screen (-1 to 1). */
+export type View = { az: number; el: number; d: number; at: readonly [number, number]; roll?: number };
+
+export type Planet = {
+  id: string;
+  planet: string;
+  /** Slug in content/projects.ts. */
+  project: string;
+  name: string;
+  /** What it does for the person who would hire Chester. No planet facts here. */
+  line: string;
+  /** One checkable fact under the line. */
+  proof: string;
+  /** Public site, when there is one. */
+  live?: string;
+  /** Opens inside the planet: a rendered film, or the project's own demo when there is none. `from` skips black frames, in seconds. */
+  film?: { clip: string; version: string; still: string; from: number; rate: number };
+  size: number;
+  /** Place in the system: angle in degrees, distance from the middle, height. */
+  orbit: Vec3;
+  /** Side of the planet its name sits on in the first view. */
+  tag?: "left" | "under";
+  tilt: number;
+  spin: number;
+  turn: number;
+  tint: Vec3;
+  haze: number;
+  rock: number;
+  /** Direction of the light as the camera sees it: right, up, towards the camera. */
+  sun: Vec3;
+  wide: View;
+  tall: View;
+};
+
+export const planets: readonly Planet[] = [
+  {
+    id: "saturn", planet: "Saturn", project: "paios-agent-ops", name: "PAIOS", line: "Ten AI jobs. One stop button.", proof: "85 automated tests, and a record of every run.",
+    film: { clip: "/opening/paios", version: "v1", still: "0119", from: 0.6, rate: 1 },
+    size: 0.17, orbit: [0, 2.35, 0.12], tilt: 24, spin: 0.10, turn: 0, tint: [1, 0.8, 0.52], haze: 0.35, rock: 0, sun: [-0.75, 0.42, 0.5],
+    wide: { az: -38, el: 13, d: 7.6, at: [0.36, 0.08], roll: -6 }, tall: { az: -38, el: 15, d: 11.5, at: [0, 0.3], roll: -10 },
+  },
+  {
+    id: "mars", planet: "Mars", project: "playvault-game-store", name: "PlayVault", line: "A shop that tells me when it sells.", proof: "Real stock, photos of the actual copy, an alert on every order.",
+    film: { clip: "/opening/play", version: "v3", still: "0119", from: 0.5, rate: 1 },
+    size: 0.12, orbit: [78, 1.8, -0.22], tilt: 25, spin: 0.05, turn: 1.4, tint: [1, 0.55, 0.36], haze: 0.45, rock: 1, sun: [0.8, 0.25, 0.42],
+    wide: { az: 30, el: -6, d: 4.4, at: [0.42, -0.06], roll: 5 }, tall: { az: 30, el: -4, d: 6.2, at: [0.05, 0.3], roll: 5 },
+  },
+  {
+    id: "earth", tag: "under", planet: "Earth", project: "skyland-real-estate", name: "Philippine Skyland", line: "Walk through the house before the trip.", proof: "Live demo with 360 degree tours, on a phone too.",
+    film: { clip: "/opening/night", version: "v2", still: "0179", from: 1, rate: 1.25 },
+    size: 0.15, orbit: [160, 2.1, 0.08], tilt: 8, spin: 0, turn: 4.42, tint: [0.36, 0.62, 1], haze: 1, rock: 0.12, sun: [-0.8, 0.34, 0.42],
+    wide: { az: -28, el: 8, d: 4.1, at: [0.4, 0.02], roll: 0 }, tall: { az: -28, el: 8, d: 6, at: [0, 0.3] },
+  },
+  {
+    id: "moon", tag: "left", planet: "The Moon", project: "bground", name: "BGround", line: "The background leaves. Your photo doesn't.", proof: "Cuts out product photos on your own device. Live and free to try.", live: "https://bground.vercel.app",
+    size: 0.066, orbit: [179, 2.0, 0.44], tilt: 6, spin: 0.01, turn: 3.96, tint: [0.8, 0.82, 0.9], haze: 0.05, rock: 1.3, sun: [0.92, 0.2, 0.1],
+    wide: { az: 48, el: 10, d: 4.6, at: [0.4, 0.06], roll: -4 }, tall: { az: 40, el: 10, d: 6.4, at: [0, 0.3] },
+  },
+  {
+    id: "mercury", planet: "Mercury", project: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Bookings that check themselves.", proof: "Refuses a clashing time, then alerts the team.",
+    film: { clip: "/opening/booking", version: "v3", still: "0179", from: 0.7, rate: 1.25 },
+    size: 0.08, orbit: [226, 1.6, 0.3], tilt: 2, spin: 0.04, turn: 0.4, tint: [1, 0.82, 0.62], haze: 0.06, rock: 1.3, sun: [-0.55, 0.62, 0.5],
+    wide: { az: -20, el: -8, d: 4.6, at: [0.4, 0], roll: 6 }, tall: { az: -20, el: -6, d: 6.4, at: [0, 0.3] },
+  },
+  {
+    id: "neptune", planet: "Neptune", project: "point-of-sale", name: "Point of sale", line: "Two cashiers. One last item. No mistake.", proof: "Raced 200 times. The count was right 200 times.",
+    size: 0.15, orbit: [272, 2.55, -0.36], tilt: 28, spin: 0.08, turn: 0, tint: [0.35, 0.55, 1], haze: 0.6, rock: 0, sun: [0.7, 0.55, 0.35],
+    wide: { az: 32, el: 12, d: 4.3, at: [0.42, 0.04], roll: -6 }, tall: { az: 32, el: 12, d: 6.2, at: [0, 0.3] },
+  },
+  {
+    id: "jupiter", planet: "Jupiter", project: "citadel", name: "Citadel", line: "The guard that attacks itself.", proof: "Fourteen checks on its own defences. The code stays private.",
+    size: 0.25, orbit: [398, 2.6, 0.55], tilt: 3, spin: 0.14, turn: 2.4, tint: [1, 0.78, 0.6], haze: 0.3, rock: 0, sun: [-0.8, 0.1, 0.4],
+    wide: { az: -34, el: 4, d: 3.6, at: [0.46, -0.02], roll: 8 }, tall: { az: -34, el: 4, d: 5.8, at: [0.05, 0.3], roll: 8 },
+  },
+];
+
+/** The light that marks where Chester works. City level only. */
+export const pin = { lat: 14.6, lon: 121, label: "Metro Manila, where I build" } as const;
+
+export const hero = {
+  role: "Chester Santos, AI automation and full-stack developer in the Philippines",
+  headline: "Every planet here is something I built.",
+  action: "Hire me",
+  hint: "Pick a planet, or scroll",
+} as const;
+
+/** Scroll length in screens. */
+export const pace = { hero: 0.8, stop: 1.6, out: 0.7 } as const;
+
+/** Required by the licences of the maps. */
+export const credits = "Mars, Mercury, Jupiter, Saturn and Neptune maps: Solar System Scope, CC BY 4.0, changed. Earth: NASA Blue Marble. Moon: NASA Scientific Visualization Studio. The Milky Way is a 3D model made for this site.";

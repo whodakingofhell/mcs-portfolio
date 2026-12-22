@@ -29,7 +29,8 @@ export const projects: Project[] = [
         { title: "Typed end to end", detail: "Prisma generates the types, so a schema change shows up as a TypeScript error before it shows up as a bug." },
         { title: "Filters people actually use", detail: "Property type and peso budget bands match how Filipino buyers search, from lots under a million to commercial space." },
         { title: "Built for phones", detail: "Listings, filters, and contact details work on a small screen, where most buyers browse." },
-        { title: "Ready for more brokers", detail: "Company data is separated in the database, so another brokerage can be added without rebuilding." },
+        { title: "Rooms you can turn around in", detail: "Each tour is a set of 360 degree pictures. The next room loads before you walk in, so moving through the house doesn't stop to wait." },
+        { title: "A reset form that keeps quiet", detail: "Ask for a new password and the answer is the same whether or not that email has an account, so nobody can use the form to find out who signed up. The link lasts one hour." },
       ],
       outcomes: [
         { label: "Status", value: "Live as a portfolio demo (Skyland Homes)" },
@@ -100,6 +101,7 @@ export const projects: Project[] = [
         { title: "Tests and a review found 15 bugs", detail: "The audit log's verify could never pass, the sandbox gave agents full host network, and secrets sat on the Docker command line. All 15 are fixed, each with a test." },
         { title: "A tamper alarm that works", detail: "Edit, delete, reorder, or cut off any line of the audit log and verify says which line broke the chain. Four agents can write at once without forking it." },
         { title: "One command to stop everything", detail: "Break-glass halts only the fleet jobs, and resume restores only what it paused. A quarantined agent stays off." },
+        { title: "An agent starts with nothing", detail: "Each one gets its own folder, its own secrets and no network until I list the sites it needs. A secret never shows up in the command, and a run that hangs is shut down." },
         { title: "Measuring the boring thing", detail: "A cron report showed 92% of runs failed, almost all from free-tier model quotas. The code was fine. The budget wasn't." },
         { title: "I audit my own audits", detail: "My September audit said git history was clean. A full scan in December found two old secrets. I rotated both, rewrote history, and added CI rules for exactly those leaks." },
         { title: "A vault that checks itself", detail: "A link checker found 10 broken links and 10 orphan notes. Now it fails the build if a new one appears." },
@@ -172,6 +174,7 @@ export const projects: Project[] = [
         { title: "Photos of the actual copy", detail: "47 straightened photos (front, back, open case) so buyers judge the real disc they get, not a stock cover." },
         { title: "Filters with live counts", detail: "Every option shows how many discs it would leave before you tap it, and empty genres switch off." },
         { title: "Phone first", detail: "Filters open in a bottom sheet, tap targets are 44px, and hover photos only load when a pointer actually hovers." },
+        { title: "Fake orders have a hard time", detail: "The order address only accepts the shop's own checkout page. It limits how often one visitor can order, caps the size of a message and looks up every price again itself." },
         { title: "Honest labels on video", detail: "Gameplay-style clips I made with Google Flow are marked as AI previews, not footage from the disc." },
       ],
       outcomes: [
@@ -205,6 +208,8 @@ export const projects: Project[] = [
       ],
       execution: [
         { title: "Private because of where it runs", detail: "The photo is never sent anywhere. That is how the tool is built, so nobody has to trust a promise about deleting uploads." },
+        { title: "It checks its own cut", detail: "After the model runs, the studio counts how much of the picture turned clear and how much stayed solid. If the result makes no sense, it uses the simpler cutter." },
+        { title: "It reads the file, not the name", detail: "A program renamed to .jpg is still a program. The first bytes are checked before a photo gets near the canvas." },
         { title: "Nothing to pay per picture", detail: "Your device does the work, so there is no server bill behind each cutout and no credits to run out of." },
         { title: "Accounts done carefully", detail: "Passwords are salted and hashed with scrypt, sessions sit in signed cookies, and sign-in is rate limited." },
         { title: "Short clips too", detail: "A second editor trims a clip to 30 seconds or less, adds a transition and a color grade, and exports it from the browser." },
@@ -241,42 +246,13 @@ export const projects: Project[] = [
         { title: "I raced it against itself", detail: "I ran two cashiers at the same last item, 200 times. One sale went through every time, the other was refused every time, and the count ended at zero." },
         { title: "All of it or none of it", detail: "If anything fails halfway, the whole sale is undone. There is no half-saved receipt to clean up later." },
         { title: "It retries before it bothers anyone", detail: "When two sales block each other, it waits a moment and tries again, up to three times." },
+        { title: "Money stays exact", detail: "Prices, tax and totals are kept as exact decimals, so centavos don't go missing over a thousand receipts." },
         { title: "Three kinds of user", detail: "Administrator, manager and cashier, with a lockout after repeated wrong passwords." },
       ],
       outcomes: [
         { label: "Status", value: "Working desktop app" },
         { label: "Automated tests", value: "100: 93 pass, 7 need a live MySQL server and were skipped in my last run" },
         { label: "The race", value: "200 rounds, 200 correct counts, on a test database" },
-      ],
-    },
-  },
-  {
-    slug: "should-i-automate",
-    title: "Should this be automated?",
-    bottleneck: "The quickest way to waste a month is to automate something that happens twice a year.",
-    outcome: "Five questions and a score. It tells you to build it, try it small, or leave it alone.",
-    stack: ["Decision rules", "Python", "Agent skills"],
-    teardown: {
-      summary: "A checklist for deciding what is worth building. It weighs what a job costs you against what the fix would cost to keep, and it is allowed to say no. You can try it on your own task here.",
-      role: "Rules written by me",
-      year: "2026",
-      bottleneck: [
-        "It's easy to say yes to an idea because it sounds good. Then there is one more thing to look after, and it saves nobody any time.",
-        "I wanted the no to come before the work.",
-      ],
-      flow: [
-        { label: "How often", tool: "First gate", detail: "More than three times a week goes on. Less than once a week waits. A nice idea with no real problem behind it stops here." },
-        { label: "Look around", tool: "System Intel Scanner", detail: "A Python helper searches code sites, forums and package lists, in case someone has solved it already." },
-        { label: "Score", tool: "Five weighted answers", detail: "Time saved counts three. Mistakes avoided and reuse count two each. Upkeep takes two away, and touching private data takes three away." },
-        { label: "Decide", tool: "Threshold", detail: "Six or more, build it. Four or five, try a small version. Three or less, leave it." },
-      ],
-      execution: [
-        { title: "Risk weighs as much as time", detail: "Handling private data takes away as many points as saving time adds. A fast tool that leaks isn't a good tool." },
-        { title: "It has to fail well", detail: "The checklist also asks what happens on the day the automation breaks. If the answer is that everything stops, it isn't ready." },
-      ],
-      outcomes: [
-        { label: "Status", value: "Open on GitHub" },
-        { label: "Written for", value: "Deciding which tools my AI agents get" },
       ],
     },
   },
@@ -303,6 +279,8 @@ export const projects: Project[] = [
       execution: [
         { title: "The exam can't be talked out of", detail: "The self-test is plain code with fixed answers. Nothing an attacker sends can change the marks." },
         { title: "Least access by default", detail: "Someone who can only look can't change anything, and the tests check that too." },
+        { title: "No record, no change", detail: "If the log can't be written, the guard stops accepting changes until it can. A quiet gap in the record is worse than a refused click." },
+        { title: "A code works once", detail: "A sign-in code that was already used is refused, even while it would still be valid." },
         { title: "No secrets in the log", detail: "One of the fourteen checks looks for passwords in the log and fails if it finds one." },
       ],
       outcomes: [

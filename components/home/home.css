@@ -72,7 +72,7 @@
 }
 
 .m-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 40%; }
-.m-race, .m-siege, .m-decide { display: grid; align-content: center; gap: clamp(0.75rem, 2.4svh, 1.75rem); padding: clamp(1.25rem, 2.6vw, 2.5rem); }
+.m-race, .m-siege { display: grid; align-content: center; gap: clamp(0.75rem, 2.4svh, 1.75rem); padding: clamp(1.25rem, 2.6vw, 2.5rem); }
 .m-race .stock { display: flex; align-items: baseline; justify-content: space-between; }
 .m-race .stock b { font-size: clamp(3rem, 9vw, 8rem); font-weight: 500; font-stretch: 84%; line-height: 0.85; font-variant-numeric: tabular-nums; }
 .m-race li { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 6rem; align-items: center; gap: 1rem; padding-block: clamp(0.6rem, 2svh, 1.25rem); border-top: 1px solid #ffffff40; }
@@ -95,11 +95,6 @@
 .motion .m-siege b { opacity: 0; }
 .motion .m-siege.in i::before { transform: none; transition: transform 0.45s ease-in calc(0.25s + var(--i) * 0.17s); }
 .motion .m-siege.in b { opacity: 1; transition: opacity 0.05s linear calc(0.7s + var(--i) * 0.17s); }
-.m-decide .verdict b { display: block; font-size: clamp(2.25rem, 1rem + 4vw, 4.75rem); font-weight: 500; font-stretch: 84%; letter-spacing: -0.035em; line-height: 1; }
-.m-decide .verdict span { color: #a7b0b4; }
-.m-decide label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.9rem; min-height: 2.75rem; border-top: 1px solid #ffffff33; cursor: pointer; }
-.m-decide input { width: 1.15rem; height: 1.15rem; accent-color: #f3b562; }
-.m-decide label b { font-weight: 500; font-variant-numeric: tabular-nums; color: #a7b0b4; }
 
 .also { display: grid; margin-top: clamp(5rem, 12vw, 12rem); }
 .also a { display: grid; gap: 0.25rem 2rem; padding-block: 1.25rem; border-top: 1px solid #ffffff4d; }

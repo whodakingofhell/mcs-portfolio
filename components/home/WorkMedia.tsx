@@ -9,7 +9,6 @@ export function WorkMedia({ slug }: { slug: string }) {
   if (slug === "ai-appointment-assistant") return <Zones />;
   if (slug === "point-of-sale") return <Race />;
   if (slug === "citadel") return <Siege />;
-  if (slug === "should-i-automate") return <Decide />;
   if (slug === "bground") return <BGround />;
   if (slug === "skyland-real-estate") return <Skyland />;
   if (slug === "playvault-game-store") return <PlayVault />;
@@ -182,29 +181,6 @@ function Siege() {
         ))}
       </ul>
       <p>Some of the fourteen checks. Animation, not a live feed.</p>
-    </div>
-  );
-}
-
-/* ---------- The checklist, scored with its real weights ---------- */
-const ASK = [
-  ["It costs hours every week", 3], ["Doing it by hand causes mistakes", 2], ["Tools I have can already do part of it", 2], ["It will need looking after", -2], ["It touches private data", -3],
-] as const;
-
-export function Decide() {
-  const [often, setOften] = useState(true);
-  const [on, setOn] = useState<readonly boolean[]>([true, true, true, false, false]);
-  const score = ASK.reduce((n, [, w], i) => n + (on[i] ? w : 0), 0);
-  const [word, why] = !often ? ["Wait.", "Less than once a week isn't worth a machine yet."] : score >= 6 ? ["Build it.", "Six or more."] : score >= 4 ? ["Try it small.", "Four or five."] : ["Leave it.", "Three or less."];
-  return (
-    <div className="m m-decide on-dark">
-      <p className="verdict" aria-live="polite"><b>{word}</b><span>{why}{often ? ` Yours is ${score}.` : ""}</span></p>
-      <div role="group" aria-label="Think of one task you repeat. What is true about it?">
-        <label><input type="checkbox" checked={often} onChange={(e) => setOften(e.target.checked)} /><span>It happens every week</span></label>
-        {ASK.map(([q, w], i) => (
-          <label key={q}><input type="checkbox" checked={on[i]} onChange={() => setOn(on.map((v, k) => (k === i ? !v : v)))} /><span>{q}</span><b>{w > 0 ? `+${w}` : `\u2212${-w}`}</b></label>
-        ))}
-      </div>
     </div>
   );
 }

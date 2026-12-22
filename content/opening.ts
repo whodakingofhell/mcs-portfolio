@@ -130,5 +130,5 @@ export const closing: ShotContent = {
   clip: "/opening/desk",
   version: "v1",
   stills: ["0052", "0119"],
-  screens: 5,
+  screens: 3.6,
 };

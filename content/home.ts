@@ -3,7 +3,7 @@ export const work = {
   name: "Selected work",
   headline: "Built so nobody does it twice.",
   /** Order of the case studies. Projects with a rendered shot in content/opening.ts skip the stacked cards. */
-  order: ["paios-agent-ops", "playvault-game-store", "skyland-real-estate", "ai-appointment-assistant", "bground", "point-of-sale", "citadel", "should-i-automate"],
+  order: ["paios-agent-ops", "playvault-game-store", "skyland-real-estate", "ai-appointment-assistant", "bground", "point-of-sale", "citadel"],
   titles: {
     "paios-agent-ops": "PAIOS",
     "skyland-real-estate": "Philippine Skyland",
@@ -12,7 +12,6 @@ export const work = {
     bground: "BGround",
     "point-of-sale": "Point of sale",
     citadel: "Citadel",
-    "should-i-automate": "Should this be automated?",
   } as Record<string, string>,
   kinds: {
     "paios-agent-ops": "AI agent operations",
@@ -22,7 +21,6 @@ export const work = {
     bground: "Product photo studio",
     "point-of-sale": "Till and stockroom",
     citadel: "Private security guard",
-    "should-i-automate": "Decision checklist",
   } as Record<string, string>,
 } as const;
 
