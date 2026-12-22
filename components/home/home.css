@@ -138,9 +138,9 @@
 .d-triage li { display: flex; gap: 0.7rem; opacity: 0.6; transition: opacity 0.4s; }
 .d-triage li::before { content: ""; flex: none; width: 0.65rem; height: 0.65rem; margin-top: 0.45em; border: 1px solid #fff; transition: background-color 0.4s; }
 .d-triage li.on { opacity: 1; } .d-triage li.on::before { background: #fff; }
-.d-draft { min-height: 8.25rem; padding: 0.9rem 1.1rem; background: #fff; color: #000; clip-path: inset(0 100% 0 0); transition: clip-path 0.9s var(--ease-out); }
+.d-draft { min-height: 8.25rem; padding: 0.9rem 1.1rem; background: #11171a; color: #fff; border: 1px solid #313b40; clip-path: inset(0 100% 0 0); transition: clip-path 0.9s var(--ease-out); }
 .d-draft.on { clip-path: inset(0); }
-.d-draft b { color: #565e61; }
+.d-draft b { color: #a7b0b4; }
 .d-act { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; min-height: 3rem; }
 .d-act p { flex: 1 1 14rem; }
 .d-act button:disabled { opacity: 0.4; cursor: default; }

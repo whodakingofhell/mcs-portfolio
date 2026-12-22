@@ -27,11 +27,20 @@ float arms(float r, float a){
 float well(float r){ return uWell*.52/(r + .20)*exp(-r*.5); }
 float wall(float r){ return 1. + uWell*2.4*exp(-r*1.7); }           // matter crowds and brightens on its way down
 vec3 place(float r, float a, float y){ float w = r + .015 + .13*uWell*exp(-r*2.); return vec3(cos(a)*w, y*(1. - .8*uWell) - well(r), sin(a)*w); }
+// Milky Way colours, the same families as the numbers in the introduction (lib/milkyWay.ts): gold core, blue arms, violet rim, and rose knots of gas along the arms.
+vec3 tint(float r, float h, float arm){
+  vec3 c = mix(vec3(1., .74, .38), vec3(1., .48, .46), smoothstep(.15, 1.1, r));
+  c = mix(c, vec3(.30, .58, 1.), smoothstep(.7, 2.2, r));
+  c = mix(c, vec3(.55, .36, 1.), smoothstep(2.8, 5.6, r));
+  c = mix(c, vec3(1., .27, .55), step(.80, h)*smoothstep(.25, .9, arm)*smoothstep(.5, 1.3, r));
+  return mix(c, vec3(1.), .30*step(.55, fract(h*7.3)))*1.7;             // some stars stay nearly white, as in the sky
+}
 float lamp(vec3 p){ vec2 d = p.xz - uLamp; return exp(-dot(d,d)*2.6); }
 `;
 export const DUST_V = COMMON + `
 layout(location=0) in vec4 aSeed;
 out float vA;
+out vec3 vC;
 float hash(float n){ return fract(sin(n*91.345)*47453.5453); }
 void main(){
   vec3 p; float b, s, gain = uGain;
@@ -41,6 +50,7 @@ void main(){
     float q = sqrt(1. - z*z);
     p = vec3(cos(a)*q, z, sin(a)*q)*(14. + aSeed.z*8.);
     gain = uStars; b = .25 + .5*hash(aSeed.x); s = 5. + 13.*pow(hash(aSeed.z), 5.);
+    float w = hash(aSeed.y*3.3); vC = mix(vec3(1.), w > .6 ? vec3(.66, .80, 1.) : vec3(1., .84, .66), step(.3, abs(w - .5))*.8);
   } else {
     float h = hash(aSeed.w);
     vec2 q = infall(aSeed.x, hash(aSeed.w + 3.7));
@@ -48,6 +58,7 @@ void main(){
     float thick = .04 + .34*exp(-r*2.6);                          // thin disc, round bulge
     p = place(r, a, g*abs(g)*thick);
     float arm = arms(r, a + (h - .5)*.5);
+    vC = tint(r, h, arm);
     b = .07 + arm*.72 + exp(-r*2.2)*.75 + lamp(p)*.5;
     b *= .35 + .65*h; b *= q.y*smoothstep(7., 3.2, r)*wall(r);
     s = (1.3 + 4.2*h*h*h*h + arm*.8)*(1. - .42*uWell);
@@ -72,17 +83,19 @@ export const WORD_V = DUST_V.replace("out float vA;", "layout(location=1) in vec
     at += e/l*k*30.*exp(-l*l/3600.);                              // they part around the pointer
     float front = smoothstep(.2, .6, gl_Position.w), big = step(.965, h);
     gl_Position = vec4(at/(uCss*.5), 0., 1.);
+    vC = mix(vC, mix(vec3(1.), vC, .45), k);                      // a greeting reads near white, still touched by its colour
     vA = mix(vA*front, (.66 + .34*h2)*(.86 + .14*sin(uTime*(1.5 + 3.*h) + h2*40.)) + big*.5, k);
     gl_PointSize = mix(gl_PointSize, uDot*(1. + .35*h2 + big*1.3), k);
   }
 }`);
 export const DUST_F = `#version 300 es
 precision highp float;
-in float vA; out vec4 o;
-void main(){ vec2 c = gl_PointCoord - .5; float k = smoothstep(.5, .12, length(c)); o = vec4(vec3(vA*k), 1.); }`;
+in float vA; in vec3 vC; out vec4 o;
+void main(){ vec2 c = gl_PointCoord - .5; float k = smoothstep(.5, .12, length(c)); o = vec4(vC*vA*k, 1.); }`;
 export const STREAK_V = COMMON + `
 layout(location=0) in vec4 aSeed;
 out float vA;
+out vec3 vC;
 const float SEG = 15.;
 void main(){
   float k = float(gl_VertexID)/SEG;
@@ -92,13 +105,14 @@ void main(){
   float a = orbit(aSeed.y*TAU, r) + k*len;                // the tail trails behind the head
   vec3 p = place(r, a, (aSeed.w - .5)*.09);
   float b = .09 + arms(r, a)*.42 + lamp(p)*.3 + exp(-r*2.2)*.34;
+  vC = tint(r, fract(aSeed.x*31.7), arms(r, a));
   vec4 v = uView*vec4(p, 1.);
   gl_Position = uProj*v;
   vA = b*q.y*wall(r)*(1. + uWell*1.5*exp(-r*.8))*uGain*pow(1. - k, 1.4)*smoothstep(0., .06, k + .02)*smoothstep(7., 3.4, r)*smoothstep(.04, .4, -v.z);
 }`;
 export const STREAK_F = `#version 300 es
 precision highp float;
-in float vA; out vec4 o; void main(){ o = vec4(vec3(vA), 1.); }`;
+in float vA; in vec3 vC; out vec4 o; void main(){ o = vec4(vC*vA, 1.); }`;
 export const GLOW_V = `#version 300 es
 void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(p*2. - 1., 0., 1.); }`;
 export const GLOW_F = `#version 300 es
@@ -109,10 +123,10 @@ float n(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
 void main(){
   vec2 d = (gl_FragCoord.xy - uCore)/uRes.y; d.y /= uSquash;
   float l = length(d)/uSize;
-  float g = uGlow*(.80*exp(-l*l*700.) + .42*exp(-l*15.) + .11*exp(-l*3.4));
+  vec3 g = uGlow*(.80*exp(-l*l*700.)*vec3(1., .97, .90) + .42*exp(-l*15.)*vec3(1.08, .84, .56) + .11*exp(-l*3.4)*vec3(1.05, .60, .72));
   vec3 dusk = vec3(.135,.172,.205)*uDusk*pow(smoothstep(.62, -.05, gl_FragCoord.y/uRes.y), 1.25);
   // Stars smear into thin light trails while the camera rushes from the core to Earth.
-  float w = 0.;
+  vec3 w = vec3(0.);
   if(uWarp > 0.){
     vec2 e = (gl_FragCoord.xy - .5*uRes)/uRes.y; float rad = length(e), th = atan(e.y, e.x)/6.2831853 + .5;
     for(int i = 0; i < 3; i++){
@@ -120,13 +134,13 @@ void main(){
       float across = abs(fract(th*N) - .2 - .6*h2)*rad*6.2831853/N*uRes.y;       // distance to the ray in pixels
       float z = fract(h1*7. - uRush*(.6 + h2)), at = .05/(z + .035), len = at*(.10 + .55*uWarp);
       float along = (rad - at)/len;
-      w += step(.45, h1)*smoothstep(1.3, .3, across)*smoothstep(0., .12, along)*smoothstep(1., .2, along)*(1. - z)*(.35 + .65*h2);
+      w += mix(vec3(.55, .76, 1.), h2 > .8 ? vec3(1., .55, .74) : vec3(1., .86, .64), step(.6, h2))*step(.45, h1)*smoothstep(1.3, .3, across)*smoothstep(0., .12, along)*smoothstep(1., .2, along)*(1. - z)*(.35 + .65*h2);
     }
   }
   // Through the light at the core: a burst of rays that leaves the corners black, never a grey wash over the picture.
-  float burst = 0.;
+  float burst = 0., bl = 0.;
   if(uFlash > 0.){
-    vec2 fd = (gl_FragCoord.xy - uCore)/min(uRes.x*1.3, uRes.y); float fl = length(fd), ray = 0.;
+    vec2 fd = (gl_FragCoord.xy - uCore)/min(uRes.x*1.3, uRes.y); float fl = length(fd), ray = 0.; bl = fl;
     for(float i = 0.; i < 3.; i++){                                            // uneven spokes, long and short, that thin out with distance
       float k = floor(26.*exp2(i*1.3)), a = (atan(fd.y, fd.x)/6.2831853 + .5)*k, f = fract(a), c0 = n(vec2(mod(floor(a), k), i + 3.)), c1 = n(vec2(mod(floor(a) + 1., k), i + 3.));
       ray += mix(c0, c1, f*f*(3. - 2.*f))*.4;
@@ -134,7 +148,7 @@ void main(){
     burst = uFlash*(.85*exp(-fl*fl*46.) + .30*exp(-fl*4.2) + .75*pow(ray, 3.)*exp(-fl*2.6)*smoothstep(0., .16, fl));
     burst /= 1. + burst*.35;
   }
-  o = vec4(dusk + burst*vec3(1., .985, .955) + vec3(g*uGain + w*uWarp + (n(gl_FragCoord.xy) - .5)/200.), 0.);  // noise hides 8-bit banding
+  o = vec4(dusk + burst*mix(vec3(1.05, .93, .74), mix(vec3(1., .56, .70), vec3(.48, .70, 1.15), smoothstep(.25, .7, bl)), smoothstep(.06, .30, bl)) + g*uGain + w*uWarp + (n(gl_FragCoord.xy) - .5)/200., 0.);  // noise hides 8-bit banding
 }`;
 // Earth is ray-traced, so its edge stays sharp at any size. The same pass closes the cloud deck at the end.
 export const EARTH_F = `#version 300 es

@@ -49,7 +49,7 @@ export const stops: readonly Stop[] = [
     old: "Horus the Red",
     text: "The sign cut into the plain is a senet board, a game played along the Nile 5,000 years ago. PlayVault sells the newer kind.",
   },
-  { id: "playvault", kind: "project", letters: "depth", clip: "/opening/play", version: "v2", still: "0119", screens: 4, title: "PlayVault", project: "playvault-game-store" },
+  { id: "playvault", kind: "project", letters: "depth", clip: "/opening/play", version: "v3", still: "0119", screens: 4, title: "PlayVault", project: "playvault-game-store" },
   {
     id: "earth", kind: "planet", letters: "lamps", clip: "/planets/earth", version: "v1", still: "0084", screens: 3, title: "Earth",
     old: "Its sign here is a house",
