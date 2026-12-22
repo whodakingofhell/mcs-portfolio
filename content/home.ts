@@ -2,7 +2,7 @@
 export const work = {
   name: "Selected work",
   headline: "Built so nobody does it twice.",
-  /** Order of the case studies. Projects with a rendered shot in content/opening.ts skip the stacked cards. */
+  /** Order of the case studies. */
   order: ["paios-agent-ops", "playvault-game-store", "skyland-real-estate", "ai-appointment-assistant", "bground", "point-of-sale", "citadel"],
   titles: {
     "paios-agent-ops": "PAIOS",

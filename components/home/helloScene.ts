@@ -178,7 +178,7 @@ export async function mountHello(el: HelloParts, signal: AbortSignal): Promise<(
     const px = tall ? VW * 0.02 : VW / 2 - pz * 0.44, py = 1 - pz / 2 + pz * 0.03, top = tall ? pz * 0.52 : 2 * bar;
     const s = Math.min(tall ? big * 1.25 : (VW * 0.36) / name.wide, (foot - top) / two2), nx = -VW / 2 + VW * (tall ? 0.05 : 0.035), ny = 1 - foot + s * (name.lead + 0.24);
 
-    const go = seg(p, 0.23, 0.42), fall = seg(p, 0.54, 0.75), scan = seg(p, 0.73, 0.82), open = soft(seg(p, 0, 0.2)), power = ease(seg(p, 0, 0.03));
+    const go = seg(p, 0.23, 0.42), fall = seg(p, 0.54, 0.75), scan = seg(p, 0.73, 0.82), open = soft(seg(p, 0, 0.2)), power = ease(seg(p, -0.008, 0.008));
     g.viewport(0, 0, W, H); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT); g.enable(g.BLEND);
     g.blendFunc(g.ONE, g.ONE); g.useProgram(sky.p); g.uniform1f(sky.u.uH, H); g.uniform1f(sky.u.uTime, clock); g.uniform1f(sky.u.uOut, power); g.uniform2f(sky.u.uLook, sx * 0.25, sy * 0.2);
     g.bindVertexArray(null); g.drawArrays(g.POINTS, 0, tall ? 260 : 620);

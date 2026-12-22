@@ -257,7 +257,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       stop = -1;
       const k = clamp((g - N) * (pace.stop / pace.out));
       pose = between(stand(N - 1, s, 1), home(0), k);
-      gain = 1 - ss(0.62, 0.98, k);
+      gain = 1 - ss(0.7, 1, k);
     }
     // free view: the same camera, swung around the middle by hand
     open += ((roam ? 1 : 0) - open) * (1 - Math.exp(-dt * 3.2));
