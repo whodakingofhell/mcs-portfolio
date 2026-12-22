@@ -24,7 +24,9 @@ export function ShotClip({ clip, version, early }: { clip: string; version: stri
     const mq = matchMedia("(prefers-reduced-motion: reduce)"), tallQuery = matchMedia("(max-aspect-ratio: 4/5)");
     const shell = root.querySelector<HTMLElement>(".shot-window")!, words = Array.from(root.querySelectorAll<HTMLElement>(".shot-line span"));
     const [first, second] = Array.from(root.querySelectorAll<HTMLElement>(".shot-panel"));
-    const land = cue("land", 0.68);
+    const cues = [cue("land", 0.68)];
+    // The clock's three bells light up one after another.
+    if (root.id === "booking") cues.push(cue("bell1", 0.684), cue("bell2", 0.72), cue("bell3", 0.756));
     let raf = 0, last = 0, p = 0, near = false, ready = false;
     const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
@@ -62,7 +64,7 @@ export function ShotClip({ clip, version, early }: { clip: string; version: stri
       if (line) set(line, ss(0.14, 0.17, p) * (1 - ss(0.42, 0.48, p)));
       words.forEach((w, i) => (w.style.opacity = mix(0.22, 1, ss(0, 1, (p - 0.15) / 0.2 * (words.length + 4) / 4 - i / 4)).toFixed(2)));
       set(second.querySelector<HTMLElement>(".shot-text")!, ss(0.7, 0.78, p));
-      land(p);
+      for (const c of cues) c(p);
       // The shot closes into a window on white before the page goes on.
       const out = ss(0.88, 1, p);
       shell.style.transform = out ? `scale(${mix(1, tallQuery.matches ? 0.86 : 0.74, out).toFixed(4)})` : "";
