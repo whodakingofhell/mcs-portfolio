@@ -121,9 +121,8 @@ export const labs: LabPage[] = [
         ["A real place, not a cartoon", "Pixel people at real proportions, string lights, sachets on a wire, a passing jeepney and a hand-lettered \"Bawal ang utang\" sign. The sky moves from dusk to night as the shift runs, and the soundtrack is made live in the browser."],
         ["Small enough for an ad network", "The whole game is one HTML file of about 70 KB with its pixel font inlined, far under the size limits ad networks set for playables."],
       ] },
-      { heading: "The hub, in Figma and in code", paras: ["The hub was designed in Figma first, as editable frames built from components: a rail tab set, stat cards and icons. The coded version keeps your shifts in this browser only, works offline once loaded and can be installed to a phone's home screen."], images: [
-        { src: "/lab/sari-sari-rush/figma-hub-home.webp", alt: "Figma frame of the hub home: a side rail, the headline 'Tonight's shift is waiting.', a glowing orb timer and four stat cards.", width: 1440, height: 900 },
-        { src: "/lab/sari-sari-rush/hub-home.webp", alt: "The coded hub home in the browser, matching the Figma frame, with tips per shift shown as a bar chart.", width: 1440, height: 900 },
+      { heading: "The hub around the game", paras: ["The hub started in Figma as a neon dashboard. The coded version is drawn as the store itself: a painted sign, a striped awning, a chalkboard clock and paper receipts for the numbers. Your shifts stay in this browser, it works offline once loaded, and it can be installed to a phone's home screen."], images: [
+        { src: "/lab/sari-sari-rush/hub-store.webp", alt: "The hub home: a pixel-art corner store with a striped awning and a chalkboard clock, beside the headline 'Tonight's shift is waiting.' and four receipt-style cards.", width: 1440, height: 900 },
       ] },
       { heading: "What I'd measure with a real studio", paras: [
         "There are no results here, because nobody has run it as an ad yet. In a real campaign I'd track how many people start a shift, how many finish it, taps on the end card's call to action, and load time on slow phones.",

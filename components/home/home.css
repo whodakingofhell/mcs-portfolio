@@ -1,4 +1,4 @@
-/* Home page below the opening shot. Fixed light and dark per section, in both themes. */
+/* Home page below the opening shot. Black throughout. */
 .op-after.home { background: none; isolation: isolate; }
 /* One black sheet behind every section. It fades where a section marked data-galaxy lets the galaxy through. */
 .home-back { display: none; }

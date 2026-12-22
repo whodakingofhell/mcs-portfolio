@@ -8,7 +8,6 @@ const KEYS: [string, string][] = [
   ["S", "Jump to services"],
   ["L", "Open the Lab"],
   ["C", "Jump to contact"],
-  ["T", "Switch light or dark (inner pages)"],
   ["Esc", "Close"],
 ];
 
@@ -34,7 +33,6 @@ export function Shortcuts() {
       else if (k === "s") go("services");
       else if (k === "c") go("contact");
       else if (k === "l") { setOpen(false); router.push("/lab"); }
-      else if (k === "t") document.querySelector<HTMLButtonElement>(".theme-toggle")?.click();
     };
     const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
