@@ -14,6 +14,11 @@
 .op-place span { position: absolute; left: 1.5rem; top: -0.75em; padding-left: 2.75rem; font-size: clamp(1.25rem, 2vw, 1.75rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.5; text-shadow: 0 0 16px #000a; }
 .op-place span::before { content: ""; position: absolute; left: 0; top: 50%; width: 2.25rem; height: 1px; background: currentColor; }
 
+/* The stars spell the greeting. This copy is for screen readers, and for a still page, where it fades by itself. */
+.op-hello { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.op-still .op-hello { inset: 30% 6% auto; width: auto; height: auto; overflow: visible; clip-path: none; text-align: center; font-size: clamp(2.5rem, 9vw, 7rem); font-weight: 600; font-stretch: 88%; letter-spacing: -0.03em; line-height: 1; overflow-wrap: anywhere; pointer-events: none; animation: op-hello 1.2s 6s forwards; }
+@keyframes op-hello { to { opacity: 0; visibility: hidden; } }
+
 .op-bar { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; }
 .op-hint { font-variant-numeric: tabular-nums; }
 .op-stay { min-height: 44px; padding: 0 1.125rem; background: #000; color: #fff; border: 1px solid #fff; font-weight: 500; cursor: pointer; }

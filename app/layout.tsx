@@ -5,7 +5,7 @@ import { JsonLd, pageMeta, personLd } from "@/lib/seo";
 import { SiteBar } from "@/components/layout/SiteBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { themeBootScript } from "@/components/layout/ThemeToggle";
-import { Analytics } from "@vercel/analytics/next";
+import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import { Shortcuts } from "@/components/layout/Shortcuts";
 import { Reveals } from "@/components/layout/Reveals";
 import { ChromeGate, DemoBackGate } from "@/components/layout/ChromeGate";
@@ -81,7 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ChromeGate>
           <SiteFooter />
         </ChromeGate>
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );
