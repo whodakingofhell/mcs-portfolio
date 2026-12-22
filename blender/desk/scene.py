@@ -193,7 +193,7 @@ EYE=[(0,(0,MY-.13,zc)),(.14,(-.03,-.30,zc+.02)),(.32,(-.24,-.98,zc+.20)),(.46,(-
 AIM=[(0,(0,MY+.9,zc)),(.14,(-.02,MY+.7,zc)),(.32,(-.02,MY+.2,zc-.10)),(.46,(0,MY+.3,zc-.02)),(.60,(0,1.6,1.55)),(.72,(0,2.4,2.05)),(.84,(.1,3.2,2.62)),(1,(.52,6.4,3.72))]
 LEN=[(0,(26,)),(.4,(27,)),(.7,(25,)),(1,(27,))] if not tall else [(0,(26,)),(.4,(31,)),(.7,(27,)),(1,(30,))]
 def setf(i):
-    t=i/(N-1); e=Vector(path(EYE,t)); s=Vector(path(AIM,t)); co.location=e; co.rotation_euler=(s-e).to_track_quat('-Z','Y').to_euler(); cam.lens=path(LEN,t)[0]
+    t=.10+.90*i/(N-1); e=Vector(path(EYE,t)); s=Vector(path(AIM,t)); co.location=e; co.rotation_euler=(s-e).to_track_quat('-Z','Y').to_euler(); cam.lens=path(LEN,t)[0]
     d=max(.12,(Vector((0,MY-.1,T+.15))-e).length); cam.dof.focus_distance=d*(1-ss(.56,.70,t))+300*ss(.56,.70,t) if t<.70 else 300; cam.dof.aperture_fstop=5.6 if t<.6 else 11
     k_=1-ss(.05,.24,t); mxs.inputs[0].default_value=k_; em=[n for n in sc.node_tree.nodes if n.type=='EMISSION'][0]; em.inputs[1].default_value=1.5+16*k_; sg.energy=1.2+3.*k_
     mid.location.x=-.86*ss(.44,.62,t)
