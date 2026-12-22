@@ -136,7 +136,7 @@ export const labs: LabPage[] = [
     metaTitle: "Kanto Lights (concept game)",
     description: "Concept project: a cozy pixel-art street of Filipino mini-games. Sungka with two bots, a lantern-making puzzle, online rooms with no accounts, and a shop that sells looks only.",
     open: "Walk the street",
-    hero: { src: "/lab/kanto-lights/street.webp", alt: "Pixel-art barrio street at night: a nipa house with a Sungka sign, a lantern workshop with four glowing star lanterns, a striped tiangge stall and a dark lot marked Opens soon, under string lights.", width: 2880, height: 1800, caption: "The home screen at 8:56 PM, game time. Drawn at low resolution and scaled up pixel for pixel." },
+    hero: { src: "/lab/kanto-lights/street.webp", alt: "Pixel-art barrio street at night: a nipa house with a Sungka sign, a lantern workshop with four glowing star lanterns, a striped tiangge stall and a dark lot marked Opens soon, under string lights.", width: 2880, height: 1800, caption: "The home screen at 9:05 PM, game time. Drawn at low resolution and scaled up pixel for pixel." },
     blocks: [
       { heading: "The brief I set", paras: [
         "Make a gentle mini-game collection you can play alone, on one phone with someone next to you, or online with a friend far away. The games come from Filipino childhood: Sungka, Christmas lanterns, and later Tumbang Preso and a jeepney route puzzle.",
