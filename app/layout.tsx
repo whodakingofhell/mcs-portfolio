@@ -10,6 +10,7 @@ import { StairWipe } from "@/components/studio/StairWipe";
 import { Shortcuts } from "@/components/studio/Shortcuts";
 import { ChromeGate, DemoBackGate } from "@/components/layout/ChromeGate";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
+import { SoundLayer } from "@/components/sound/SoundLayer";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -88,6 +89,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ChromeGate>
           <StairWipe />
           <Shortcuts />
+          <SoundLayer />
         </ChromeGate>
         <LensProvider>
           <ChromeGate>

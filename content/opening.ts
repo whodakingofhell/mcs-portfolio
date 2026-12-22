@@ -61,7 +61,7 @@ export const shots: readonly ShotContent[] = [
     // The house must never read as a real listing.
     note: "Live as a portfolio demo. The house is a 3D scene made for this site, not a listing.",
     clip: "/opening/night",
-    version: "v0",
+    version: "v1",
     stills: ["0055", "0179"],
     screens: 7,
     follows: true,
