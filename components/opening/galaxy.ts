@@ -4,15 +4,12 @@
  */
 import { scene } from "@/content/opening";
 import { cue } from "@/lib/cue";
-import { createType, loadType, TYPE_F, TYPE_V, type Piece, type TypeData } from "./type3d";
 import { DUST_F, DUST_V, EARTH_F, GLOW_F, GLOW_V, STREAK_F, STREAK_V } from "./shaders";
 
 type Els = {
   canvas: HTMLCanvasElement;
   dive: HTMLElement;
   stage: HTMLElement;
-  head: HTMLElement;
-  chars: HTMLElement[];
   bar: HTMLElement;
   hint: HTMLElement;
   stay: HTMLButtonElement;
@@ -27,8 +24,6 @@ type Els = {
 };
 type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 type Globe = { C: number[]; R: number[]; sun: number[]; white: number; near: number; land: number[] };
-/** x, y: resting place on screen, wide: its width. r, a: the same place on the disc. size: em there. off: from the pivot to the letter's origin. lag: place in the queue. */
-type Char = { e: HTMLElement; key: string; x: number; y: number; r: number; a: number; size: number; off: [number, number]; lag: number };
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -43,17 +38,12 @@ const HINT = "Scroll to fall in";
 const COUNT_MS = 1200;
 /** Stages of the shot, as a share of the scroll: core reached, swirl left behind, Earth ahead, touching cloud. */
 const CORE = 0.27, SWIRL = 0.56;
-/** How fast stars circle at radius r. Must match orbit() in the shader, so words and stars turn together. */
-const SPIN = 0.34;
-
 export function mountGalaxy(els: Els): () => void {
-  const { canvas: cv, dive, stage, head, bar, hint, stay, scrim, next, place, stats } = els;
+  const { canvas: cv, dive, stage, bar, hint, stay, scrim, next, place, stats } = els;
   const root = document.documentElement;
   const mq = matchMedia("(prefers-reduced-motion: reduce)");
   const ac = new AbortController();
   const { signal } = ac;
-  const chars: Char[] = els.chars.map((e) => ({ e, key: e.textContent ?? "", x: 0, y: 0, r: 1, a: 0, size: 0, off: [0, 0], lag: 0 }));
-  const copy = head.parentElement!;
   const small = Math.min(innerWidth, innerHeight) < 700;
   const size = small ? "small" : "large";
 
@@ -62,15 +52,12 @@ export function mountGalaxy(els: Els): () => void {
   let bk = 0;
   let prog = 0, track = 1, top0 = 0, dirty = true, wasBehind = false, dead = false;
   let nDust: number = scene.dust[size], nLine: number = scene.lines[size];
-  let cap = small ? 1.5 : 2; // phones: speed first
+  let cap = 2;
   let gl: WebGL2RenderingContext | null = null;
-  let P: Record<"dust" | "line" | "glow" | "earth" | "type", Prog>;
+  let P: Record<"dust" | "line" | "glow" | "earth", Prog>;
   let vao: WebGLVertexArrayObject[] = [];
   let tex: WebGLTexture | null = null, tex2: WebGLTexture | null = null, ready = 0, near = 0, texW = 4096;
   let map: ImageBitmap | null = null, region: ImageBitmap | null = null;
-  let type: ReturnType<typeof createType> | null = null, typeData: TypeData | null = null;
-  /** The way the headline faces: the axes of the resting camera. */
-  let face = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
   let loaded = 0, counting = true;
 
   /* ---------- WebGL ---------- */
@@ -109,16 +96,6 @@ export function mountGalaxy(els: Els): () => void {
     kick();
   }
 
-  function useType(data: TypeData) {
-    typeData = data;
-    if (!gl || gl.isContextLost()) return;
-    type = createType(gl, P.type.p, P.type.u, data);
-    // The drawn letters take over from the page's own, which stay in place for reading and search.
-    head.classList.toggle("op-solid", chars.every((c) => c.key.trim() === "" || c.key === "\u00a0" || type!.has(c.key)));
-    dirty = true;
-    kick();
-  }
-
   async function loadMap() {
     const res = await fetch(scene.earth[size], { signal });
     if (!res.ok || !res.body) throw Error(String(res.status));
@@ -145,18 +122,17 @@ export function mountGalaxy(els: Els): () => void {
     if (dead || !gl || gl.isContextLost()) return;
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(0, 0, 1, 1);
-    for (const s of [0.45, 0.62, 0.9]) draw(gl, shot(s, false), s, 0, []);
+    for (const s of [0.45, 0.62, 0.9]) draw(gl, shot(s, false), s, 0);
     gl.disable(gl.SCISSOR_TEST);
     dirty = true;
     kick();
   }
 
   function initGL(): boolean {
-    gl = cv.getContext("webgl2", { alpha: false, antialias: true, depth: true, powerPreference: "high-performance" });
+    gl = cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
     if (!gl) return false;
     const g = gl;
-    P = { dust: program(g, DUST_V, DUST_F), line: program(g, STREAK_V, STREAK_F), glow: program(g, GLOW_V, GLOW_F), earth: program(g, GLOW_V, EARTH_F.replace("OCTAVES", small ? "3" : "5")), type: program(g, TYPE_V, TYPE_F) };
-    type = null;
+    P = { dust: program(g, DUST_V, DUST_F), line: program(g, STREAK_V, STREAK_F), glow: program(g, GLOW_V, GLOW_F), earth: program(g, GLOW_V, EARTH_F.replace("OCTAVES", small ? "3" : "5")) };
     let s = 7; // fixed seed: the same sky on every visit
     const rnd = () => ((s = (Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5) | 0) >>> 0) / 4294967296;
     const a = new Float32Array(scene.dust[size] * 4);
@@ -186,17 +162,16 @@ export function mountGalaxy(els: Els): () => void {
     ready = near = 0;
     if (map) useMap(map, 0);
     if (region) useMap(region, 1);
-    if (typeData) useType(typeData);
     return true;
   }
 
   /* Camera. s is the whole shot, 0..1. It falls to the core, bursts through white into a second spiral seen from
      above, flies out through its middle towards Earth, turns to the Philippines and drops into the cloud.
-     behind: the galaxy as a page background, with bk going 0..1 as that section scrolls. rest: nobody has moved it. */
-  function shot(s: number, behind: boolean, rest = false) {
+     behind: the galaxy as a page background, with bk going 0..1 as that section scrolls. */
+  function shot(s: number, behind: boolean) {
     const w = cv.width, h = cv.height, asp = w / h, tall = asp < 0.8, swirl = !behind && s >= CORE;
-    const free = behind || rest ? 0 : hold, d = Math.min(1, s / CORE), q = clamp((s - CORE) / (SWIRL - CORE));
-    const fall = ss(0, 0.95, d), loose = rest ? 0 : 1 - fall, D = tall ? 4.9 : 3.7;
+    const free = behind ? 0 : hold, d = Math.min(1, s / CORE), q = clamp((s - CORE) / (SWIRL - CORE));
+    const fall = ss(0, 0.95, d), loose = 1 - fall, D = tall ? 4.9 : 3.7;
     let pitch, yw, roll = 0, dist, fov = 0.42, sx = 0, sy = 0;
     if (behind) {
       pitch = 0.92;
@@ -214,7 +189,7 @@ export function mountGalaxy(els: Els): () => void {
       roll = mix(-0.1, 0, fall) * (1 - free);
       dist = D * (1 - 0.93 * Math.pow(d, 1.7)) + free * 1.3 * loose;
       fov = 0.42 + 0.2 * ss(0.3, 1, d);
-      sy = (tall ? 0.12 : 0.08) * (1 - fall) * (1 - free);
+      sy = 0.04 * (1 - fall) * (1 - free);
     }
     const f = 1 / Math.tan(fov), n = 0.02, fr = 60;
     const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yw), sn = Math.sin(yw);
@@ -229,22 +204,22 @@ export function mountGalaxy(els: Els): () => void {
     const Pm = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, -sx, -sy, (fr + n) / (n - fr), -1, 0, 0, (2 * fr * n) / (n - fr), 0]);
     let earth: Globe | null = null;
     if (!behind && s > 0.46) {
-      const rad = Math.PI / 180, come = ss(0.46, 0.74, s), land = ss(0.72, 0.94, s);
+      const rad = Math.PI / 180, come = ss(0.46, 0.74, s), land = ss(0.72, 0.9, s);
       // Earth starts as the light at the middle of the spiral. Its turn ends with the Philippines facing us, seen at a slant.
-      const lon = (scene.land.lon + 62 * (1 - ss(0.5, 0.79, s))) * rad, lat = scene.land.lat * rad;
+      const lon = (scene.look.lon + 62 * (1 - ss(0.5, 0.79, s))) * rad, lat = scene.look.lat * rad, home = scene.land.lat * rad;
       const cl = Math.cos(lon), sl = Math.sin(lon), ca = Math.cos(lat), sa = Math.sin(lat);
       const lean = mix(0.1, 0.5, ss(0.66, 0.9, s)), ct = Math.cos(lean), st = Math.sin(lean);
       const z = Math.exp(mix(Math.log(60), Math.log(tall ? 4.6 : 3.05), come)), k = Math.pow(land, 0.85);
       const sunv = [-0.66, 0.4, 0.68], m = Math.hypot(...sunv);
       const up = [sl * ca, sa, cl * ca], no = [-sl * sa, ca, -cl * sa];
       earth = {
-        C: [mix(tall ? 0 : 0.42 * ss(0.56, 0.74, s), 0, k), mix(tall ? 0.18 * come : -0.06 * come, -0.66, k), -mix(z, tall ? 1.6 : 1.36, k) + 0.12 * ss(0.92, 1, s)],
+        C: [mix(tall ? 0 : 0.42 * ss(0.56, 0.74, s), 0, k), mix(tall ? 0.18 * come : -0.06 * come, tall ? -0.56 : -0.48, k), -mix(z, tall ? 1.52 : 1.3, k) + 0.12 * ss(0.92, 1, s)],
         // Columns: east, north and outward at the landing point, leaned back so the horizon stays in view.
         R: [cl, 0, -sl, ...[0, 1, 2].map((i) => no[i] * ct + up[i] * st), ...[0, 1, 2].map((i) => up[i] * ct - no[i] * st)],
         sun: sunv.map((v) => v / m),
         white: ss(0.91, 0.995, s),
         near: ss(0.6, 0.7, s),
-        land: [Math.sin(scene.land.lon * rad) * ca, sa, Math.cos(scene.land.lon * rad) * ca],
+        land: [Math.sin(scene.land.lon * rad) * Math.cos(home), Math.sin(home), Math.cos(scene.land.lon * rad) * Math.cos(home)],
       };
     }
     return {
@@ -261,25 +236,10 @@ export function mountGalaxy(els: Els): () => void {
   }
   type Shot = ReturnType<typeof shot>;
 
-  /** Where a point on the disc lands on screen, in CSS pixels, and how deep it is. */
-  function project(c: Shot, r: number, a: number) {
-    const x = Math.cos(a) * r, z = Math.sin(a) * r, { V, Pm } = c;
-    const vx = V[0] * x + V[8] * z + V[12], vy = V[1] * x + V[9] * z + V[13], vz = V[2] * x + V[10] * z + V[14], w = -vz;
-    return { x: (((Pm[0] * vx + Pm[8] * vz) / w) * 0.5 + 0.5) * W, y: (0.5 - ((Pm[5] * vy + Pm[9] * vz) / w) * 0.5) * H, w };
-  }
-  /** The other way round: which point of the disc sits behind this spot on screen. */
-  function onDisc(c: Shot, x: number, y: number) {
-    const { V, Pm } = c, nx = (x / W) * 2 - 1, ny = 1 - (y / H) * 2;
-    const X = [0, 8, 12].map((i) => Pm[0] * V[i] + Pm[8] * V[i + 2] + nx * V[i + 2]);
-    const Y = [0, 8, 12].map((i) => Pm[5] * V[i + 1] + Pm[9] * V[i + 2] + ny * V[i + 2]);
-    const det = X[0] * Y[1] - X[1] * Y[0], px = (-X[2] * Y[1] + X[1] * Y[2]) / det, pz = (-X[0] * Y[2] + X[2] * Y[0]) / det;
-    return { r: Math.hypot(px, pz), a: Math.atan2(pz, px) };
-  }
-
-  function draw(g: WebGL2RenderingContext, c: Shot, s: number, fade: number, solid: Piece[]) {
+  function draw(g: WebGL2RenderingContext, c: Shot, s: number, fade: number) {
     const la = t * 0.16;
     g.viewport(0, 0, c.w, c.h);
-    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+    g.clear(g.COLOR_BUFFER_BIT);
     g.blendFunc(g.ONE, g.ONE);
     const setup = ({ p, u }: Prog) => {
       g.useProgram(p);
@@ -300,13 +260,6 @@ export function mountGalaxy(els: Els): () => void {
       setup(P.dust);
       g.bindVertexArray(vao[0]);
       g.drawArrays(g.POINTS, 0, c.gain > 0 ? nDust : STARS);
-      if (type && solid.length) {
-        const V = c.V, back = [V[2], V[6], V[10]], eye = [0, 1, 2].map((i) => -(V[i * 4] * V[12] + V[i * 4 + 1] * V[13] + V[i * 4 + 2] * V[14]));
-        const lit = [0, 1, 2].map((i) => back[i] * 0.72 + V[i * 4 + 1] * 0.55 - V[i * 4] * 0.42);
-        type.draw(solid.filter((p) => p.cell >= 0), V, c.Pm, eye, lit);
-        g.clear(g.DEPTH_BUFFER_BIT); // a passing logo never covers the headline
-        type.draw(solid.filter((p) => p.cell < 0), V, c.Pm, eye, lit);
-      }
       const { p, u } = P.glow;
       g.useProgram(p);
       g.uniform2f(u.uRes, c.w, c.h);
@@ -364,49 +317,6 @@ export function mountGalaxy(els: Els): () => void {
     x.globalAlpha = 1;
   }
 
-  /* ---------- Letters and logos: each has a real place on the disc and moves by the same rules as the stars ---------- */
-  /** Falling in: the radius shrinks while the angle runs ahead, as it does for the dust. */
-  const sink = (r: number, a: number, e: number) => {
-    const to = r * (1 - e);
-    return { r: to, a: a + 0.17 * (SPIN / 0.03) * Math.log((to + 0.45) / (r + 0.45)) };
-  };
-  const tiles = scene.tiles.map((_, i) => ({ r: [1.78, 1.86, 1.72][i % 3], a: 0.5 + (i * Math.PI * 2) / scene.tiles.length }));
-  /** Everything solid in this frame. Letters keep the exact spot and size of the real headline, which stays in the page for reading and search. */
-  function pieces(c: Shot, s: number): Piece[] {
-    if (!type) return [];
-    const out: Piece[] = [], k = s / (CORE * 0.8);
-    const add = (key: string, r: number, a: number, x: number[], y: number[], z: number[], size: number, off: [number, number], alpha: number, cell: number, lift = 0) => {
-      const at = [Math.cos(a) * r, lift, Math.sin(a) * r], m = new Float32Array(16);
-      for (let i = 0; i < 3; i++) {
-        m[i] = x[i] * size;
-        m[4 + i] = y[i] * size;
-        m[8 + i] = z[i] * size;
-        m[12 + i] = at[i] + (x[i] * off[0] + y[i] * off[1]) * size;
-      }
-      m[15] = 1;
-      out.push({ key, m, alpha, cell });
-    };
-    const turn = (v: number[], t: number) => [v[0] * Math.cos(t) - v[2] * Math.sin(t), v[1], v[0] * Math.sin(t) + v[2] * Math.cos(t)];
-    for (const q of chars) {
-      if (!type.has(q.key)) continue;
-      let e = clamp((k - 0.04 - q.lag * 0.32) / 0.62);
-      e = e * e * (1.6 - 0.6 * e);
-      if (e > 0.98 || hold > 0.98) continue;
-      const m = sink(q.r, q.a, e), t = m.a - q.a, lean = e * 1.5, X = turn(face.x, t);
-      const Y = turn(face.y.map((v, i) => v * Math.cos(lean) - face.z[i] * Math.sin(lean)), t), Z = turn(face.z.map((v, i) => v * Math.cos(lean) + face.y[i] * Math.sin(lean)), t);
-      add(q.key, m.r, m.a, X, Y, Z, q.size * Math.pow(1 - e, 0.7), q.off, clamp((1 - e) * 5) * (1 - hold), -1);
-    }
-    for (const [i, o] of tiles.entries()) {
-      const e = ss(0.02 + i * 0.012, 0.14 + i * 0.012, s), r = o.r * (H > W ? 1.05 : 1);
-      if (e > 0.98) continue;
-      const m = sink(r, o.a - (SPIN / (r + 0.45)) * (t - 40), e), sway = Math.sin(t * 0.7 + i * 2) * 0.55 + e * 5;
-      // Tiles face the lens and rock from side to side, so their thickness shows.
-      const x = turn(face.x, sway), z = turn(face.z, sway);
-      add("tile", m.r, m.a, x, face.y, z, (H > W ? 0.3 : 0.25) * Math.pow(1 - e, 0.7), [0, 0], clamp((1 - e) * 5), i, Math.sin(t * 0.9 + i) * 0.03);
-    }
-    return out;
-  }
-
   /* ---------- Project screens: out of the middle of the spiral, past the lens ---------- */
   function fly(s: number) {
     for (const [i, e] of els.screens.entries()) {
@@ -419,7 +329,7 @@ export function mountGalaxy(els: Els): () => void {
       e.style.visibility = "visible";
       e.style.opacity = String(ss(0, 0.12, k));
       e.style.zIndex = String(Math.round(200 / z)); // nearer screens cover farther ones
-      e.style.transform = `translate(-50%,-50%) translate(${((Math.cos(a) * out * unit) / z).toFixed(1)}px,${((Math.sin(a) * out * unit) / z).toFixed(1)}px) scale(${(1.15 / z).toFixed(4)}) rotateX(${(22 - k * 34 + i * 5).toFixed(1)}deg) rotateY(${((i % 2 ? -1 : 1) * (42 - k * 58)).toFixed(1)}deg) rotateZ(${((i % 2 ? 1 : -1) * (26 - k * 34)).toFixed(1)}deg)`;
+      e.style.transform = `translate(-50%,-50%) translate(${((Math.cos(a) * out * unit) / z).toFixed(1)}px,${((Math.sin(a) * out * unit) / z).toFixed(1)}px) scale(${(1.15 / 1.5 / z).toFixed(4)}) rotateX(${(22 - k * 34 + i * 5).toFixed(1)}deg) rotateY(${((i % 2 ? -1 : 1) * (42 - k * 58)).toFixed(1)}deg) rotateZ(${((i % 2 ? 1 : -1) * (26 - k * 34)).toFixed(1)}deg)`;
     }
   }
 
@@ -432,24 +342,6 @@ export function mountGalaxy(els: Els): () => void {
     if (cv.width !== w || cv.height !== h) {
       cv.width = w;
       cv.height = h;
-    }
-    const b = stage.getBoundingClientRect();
-    for (const c of chars) {
-      const q = c.e.getBoundingClientRect();
-      c.x = q.left - b.left + q.width / 2;
-      c.y = q.top - b.top + q.height / 2;
-    }
-    const rest = shot(0, false, true), V = rest.V, em = parseFloat(getComputedStyle(head).fontSize);
-    face = { x: [V[0], V[4], V[8]], y: [V[1], V[5], V[9]], z: [V[2], V[6], V[10]] };
-    for (const c of chars) {
-      Object.assign(c, onDisc(rest, c.x, c.y));
-      c.size = (em * 2 * project(rest, c.r, c.a).w) / (H * rest.f);
-      c.off = [-c.e.offsetWidth / 2 / em, -(type?.mid ?? 0.36)];
-    }
-    // Each line leaves like a train: the letter furthest along the orbit goes first.
-    for (const l of head.querySelectorAll(".op-line")) {
-      const line = chars.filter((c) => l.contains(c.e)), ahead = l === head.querySelector(".op-line");
-      line.forEach((c, i) => (c.lag = (ahead ? i : line.length - 1 - i) / (line.length - 1)));
     }
     top0 = dive.getBoundingClientRect().top + scrollY;
     track = dive.offsetHeight - H || 1; // done exactly when the next section reaches the top
@@ -485,7 +377,7 @@ export function mountGalaxy(els: Els): () => void {
     if (seen && gl) {
       if (!still || dirty || behind !== wasBehind) {
         const c = shot(prog, behind);
-        draw(gl, c, prog, still ? 1 : ss(0, 900, now - born), !behind && prog < CORE ? pieces(c, prog) : []);
+        draw(gl, c, prog, still ? 1 : ss(0, 900, now - born));
         if (!behind) {
           const E = c.earth, show = E ? ss(0.75, 0.79, prog) * (1 - ss(0.88, 0.92, prog)) : 0;
           if (E && show) {
@@ -499,13 +391,10 @@ export function mountGalaxy(els: Els): () => void {
     } else if (seen && dirty) draw2D();
     if (seen) dirty = false;
     wasBehind = behind;
-    copy.style.visibility = prog >= CORE ? "hidden" : "";
     if (!still) {
       fly(prog);
       for (const f of cues) f(prog);
     }
-    // The page's own headline only shows when the solid one cannot.
-    if (!head.classList.contains("op-solid")) head.style.opacity = String(1 - ss(0.06, 0.18, prog));
     stage.classList.toggle("op-white", prog === 1);
 
     if (counting) {
@@ -520,7 +409,8 @@ export function mountGalaxy(els: Els): () => void {
     if (still) return;
 
     // Step quality down if this device can't hold about 48fps for two seconds in a row.
-    if (raw < 250 && prog < 0.95 && seen) {
+    // The first seconds are the page still loading, which says nothing about the device.
+    if (raw < 250 && prog < 0.95 && seen && now - born > 2500) {
       fN++;
       fT += raw;
     }
@@ -531,14 +421,12 @@ export function mountGalaxy(els: Els): () => void {
       slow = fps < 48 ? slow + 1 : 0;
       if (slow >= 2 && gl) {
         slow = 0;
-        if (cap > 1 && dpr > 1) {
-          cap = Math.max(1, dpr - 0.5);
-          layout();
-        } else if (nDust > 24000) {
+        // Fewer particles first: nobody counts them, but everyone sees a soft picture. Never below one pixel per pixel.
+        if (nDust > 24000 && prog < SWIRL) {
           nDust = Math.round(nDust * 0.7);
           nLine = Math.round(nLine * 0.7);
-        } else if (cap > 0.75) {
-          cap = 0.75;
+        } else if (cap > 1 && dpr > 1) {
+          cap = Math.max(1, dpr - 0.25);
           layout();
         }
       }
@@ -640,11 +528,9 @@ export function mountGalaxy(els: Els): () => void {
 
   boot();
   setMotion();
-  if (gl) loadType(signal).then((d) => { if (!dead) { useType(d); layout(); } }).catch((e) => { if (!dead) console.warn("3D letters did not load", e); });
   if (gl) loadMap().catch((e) => { if (!dead) console.warn("Earth map did not load", e); });
   const ro = new ResizeObserver(layout);
   ro.observe(stage);
-  document.fonts?.ready.then(() => { if (!dead) layout(); });
 
   return () => {
     dead = true;
@@ -655,7 +541,5 @@ export function mountGalaxy(els: Els): () => void {
     if (gl) for (const { p } of Object.values(P)) gl.deleteProgram(p);
     map?.close();
     region?.close();
-    typeData?.logos.close();
-    head.classList.remove("op-solid");
   };
 }

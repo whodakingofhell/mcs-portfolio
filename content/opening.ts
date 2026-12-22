@@ -1,8 +1,7 @@
 /** Words and settings for the opening shot. Change these to restyle it; nothing here is code. */
 export const opening = {
-  /** Two lines: one above the core of the galaxy, one below it. */
-  headline: ["Busywork", "ends here."],
-  role: "AI automation and full-stack developer, based in the Philippines.",
+  /** The page heading. Search engines and screen readers get it; the opening itself shows only the galaxy. */
+  heading: "Mark Chester Santos, AI automation and full-stack developer in the Philippines",
   place: "Philippines",
 } as const;
 
@@ -17,17 +16,13 @@ export const screens = [
 ] as const;
 
 export const scene = {
-  /** Where the camera comes down: Manila. */
+  /** The camera turns to the middle of the Philippines. The light waits at Manila. */
+  look: { lat: 12.6, lon: 122.3 },
   land: { lat: 14.6, lon: 121 },
   /** Whole globe. R: surface, G: clouds, B: city lights. */
   earth: { large: "/opening/earth-4k-v1.webp", small: "/opening/earth-2k-v1.webp" },
   /** The Philippines and the seas around it, much sharper. R: surface, G and B: slope to the east and north. */
-  region: { large: "/opening/philippines-large-v1.webp", small: "/opening/philippines-small-v1.webp", lon: [103, 141], lat: [-6, 32] },
-  /** Letters of the headline as 3D meshes. After changing the headline, run blender/type/build.py again; until then the page shows it flat. */
-  type: "/opening/type-v1.bin",
-  /** Logos that circle the core as 3D tiles, in the order they sit in the picture (three to a row). */
-  logos: "/opening/logos-v1.webp",
-  tiles: ["PlayVault", "Shadeline", "Mark Chester Santos", "Kanto Lights", "Sari-Sari Rush"],
+  region: { large: "/opening/philippines-large-v2.webp", small: "/opening/philippines-small-v2.webp", lon: [103, 141], lat: [-6, 32] },
   dust: { large: 90000, small: 42000 },
   lines: { large: 7000, small: 3200 },
 } as const;

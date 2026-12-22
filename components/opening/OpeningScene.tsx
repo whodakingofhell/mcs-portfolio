@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-/** Attaches the WebGL scene to the server-rendered opening. Its code is a separate chunk, so the headline never waits for it. */
+/** Attaches the WebGL scene to the server-rendered opening. Its code is a separate chunk, so the page never waits for it. */
 export function OpeningScene() {
   const stats = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -15,8 +15,6 @@ export function OpeningScene() {
         canvas: q("#op-canvas"),
         dive: q(".op-dive"),
         stage: q(".op-stage"),
-        head: q(".op-head"),
-        chars: Array.from(document.querySelectorAll<HTMLElement>(".op-char")),
         bar: q(".op-bar"),
         hint: q(".op-hint"),
         stay: q(".op-stay"),

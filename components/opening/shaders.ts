@@ -141,19 +141,23 @@ void main(){
       vec2 ll = vec2(atan(q.x, q.z), asin(clamp(q.y, -1., 1.))), uv = (ll - uBox.xy)/uBox.zw;
       vec2 e2 = smoothstep(vec2(0.), vec2(.14), uv)*smoothstep(vec2(1.), vec2(.86), uv);
       float reg = e2.x*e2.y*uNear;
-      vec3 N = n;
+      vec3 N = n; float ours = 0.;
       if(reg > 0.){
         vec3 pm = textureLod(uRegion, vec2(uv.x, 1. - uv.y), clamp(log2(float(textureSize(uRegion, 0).x)/uBox.z*foot) - .3, 0., 8.)).rgb;
         ground = mix(ground, pm.r, reg);
+        // The islands of the Philippines catch the light. Cut off: Taiwan, Borneo, Sulawesi.
+        vec2 d = ll*57.29578;
+        ours = smoothstep(.24, .34, pm.r)*reg*smoothstep(116.6, 117., d.x)*smoothstep(127.2, 126.9, d.x)*smoothstep(4.5, 4.7, d.y)*smoothstep(21.3, 21., d.y)
+          *(1. - step(d.x, 119.4)*step(d.y, 7.7));
         vec2 sl2 = (pm.gb - .5)*3.4*reg;
         vec3 east = normalize(vec3(q.z, 0., -q.x)), north = cross(q, east);
         N = transpose(uRot)*normalize(q - east*sl2.x - north*sl2.y);
       }
-      float raised = dot(N, uSun);
-      float open = exp(-pow(distance(q, uLand)/.30, 2.))*uNear;       // the weather clears over the Philippines
+      float raised = dot(N, uSun), shown = ours*smoothstep(.0, 1., uNear);
+      float open = exp(-pow(distance(q, uLand - vec3(0., .035, 0.))/.36, 2.))*uNear;       // the weather clears over the Philippines
       float fine = fbm(qc*34.);
       float raw = mix(fbm(qc*4.)*.8, map(qc, lod).g, uReady);
-      float cloud = smoothstep(.12, .66, raw + (fine - .5)*.75*smoothstep(.03, .35, raw))*(1. - .86*open);
+      float cloud = smoothstep(.12, .66, raw + (fine - .5)*.75*smoothstep(.03, .35, raw))*(1. - .97*open);
       float shade = mix(1., .42, smoothstep(.2, .8, mix(raw, map(normalize(drift*(q + sl*.022)), lod).g, uReady))*(1. - .8*open));
       float day = smoothstep(-.10, .32, ndl), sea = smoothstep(.27, .19, ground);
       ground *= mix(.75 + .5*fbm(q*90.), 1., max(sea, reg));          // grain, so land holds up close
@@ -164,6 +168,7 @@ void main(){
       vec3 sky = vec3(.95,.98,1.)*relief;
       vec3 lit3 = land*1.05*day*(.16 + 1.15*max(raised, 0.));
       col = mix(lit3, sky*.98*day*(.20 + .98*max(ndl, 0.)), cloud*.96);
+      col = mix(col, vec3(1.,.90,.72)*(.30 + 1.05*max(raised, 0.))*(.55 + ground), shown*.8);
       col += vec3(1.,.93,.82)*pow(city, 1.3)*1.5*(1. - day)*(1. - cloud*.8);
       // The light the whole shot follows, waiting at the landing point.
       float ld = distance(q, uLand), ring = abs(ld - uPing*.075)/.0022;
