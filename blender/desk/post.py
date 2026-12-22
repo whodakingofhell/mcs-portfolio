@@ -9,5 +9,6 @@ for p in sorted(glob.glob(I+'/*.png')):
     inside=ss(12,40,n); lin=m**2.2; hot=lin*ss(.5,.95,lin.max(2))[...,None]*inside
     glow=sum(k*np.stack([gaussian_filter(hot[...,c],h*r) for c in range(3)],2) for r,k in((.004,.35),(.016,.30),(.05,.25)))
     o=(1-(1-np.clip(lin,0,1))*np.exp(-glow))**(1/2.2)
+    o=o*ss(-1,9,n)    # out of the page's black
     o=o+(np.random.default_rng(n).random((h,w,1))-.5)/255*1.5*inside
     Image.fromarray((np.clip(o,0,1)*255+.5).astype(np.uint8)).save(f'{O}/{n:04d}.png')

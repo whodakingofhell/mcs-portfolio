@@ -1,4 +1,4 @@
-# The desk at night. The white page turns out to be a screen; the camera backs away, finds a keepsake from every project
+# The desk at night. The galaxy turns out to be on a screen; the camera backs away, finds a keepsake from every project
 # on the desk, then leaves through the window and goes back up to the galaxy. Rendered with Cycles, in metres.
 # usage: python scene.py W H samples outdir frames...|all        screen.jpg is this site's own opening.
 import bpy, bmesh, sys, math, random, os, time
@@ -176,11 +176,11 @@ n_=60000; GR,GC=150.,Vector((26,420,196)); r=GR*(.02+rng.random(n_)**.85*.86)*(1
 q=(Vector((0,0,1)).rotation_difference(Vector((.34,-.80,.36)).normalized())).to_matrix(); P=P@np.array(q).T+np.array(GC); sz=.12+.46*rng.random(n_)**7; hot=(rng.random(n_)<.10)|(rng.random(n_)<np.exp(-r/14.))
 gal=[dots('gal',P[~hot],sz[~hot],'dot'),dots('gal2',P[hot],sz[hot]*1.1,'dot2')]
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; nt.nodes.clear(); ad=lambda t:nt.nodes.new('ShaderNode'+t); K=nt.links.new; out=ad('OutputWorld'); bg=ad('Background'); tc=ad('TexCoord'); sep=ad('SeparateXYZ'); rp=ad('ValToRGB'); K(tc.outputs['Generated'],sep.inputs[0]); K(sep.outputs[2],rp.inputs[0])
-e=rp.color_ramp.elements; e[0].position=0; e[0].color=(.050,.070,.098,1); e[1].position=.55; e[1].color=(.0022,.0036,.0065,1); e.new(.16).color=(.018,.027,.042,1)
+e=rp.color_ramp.elements; e[0].position=0; e[0].color=(.026,.038,.056,1); e[1].position=.42; e[1].color=(.0003,.0005,.0010,1); e.new(.14).color=(.0062,.0095,.0155,1)
 vo=ad('TexVoronoi'); vo.inputs['Scale'].default_value=150; K(tc.outputs['Generated'],vo.inputs['Vector']); lt=ad('Math'); lt.operation='LESS_THAN'; lt.inputs[1].default_value=.05; K(vo.outputs['Distance'],lt.inputs[0]); se=ad('SeparateColor'); K(vo.outputs['Color'],se.inputs[0]); pw=ad('Math'); pw.operation='POWER'; pw.inputs[1].default_value=5; K(se.outputs[0],pw.inputs[0]); mu=ad('Math'); mu.operation='MULTIPLY'; K(lt.outputs[0],mu.inputs[0]); K(pw.outputs[0],mu.inputs[1]); a2=ad('MixRGB'); a2.blend_type='ADD'; a2.inputs[0].default_value=1; K(rp.outputs[0],a2.inputs[1]); K(mu.outputs[0],a2.inputs[2]); K(a2.outputs[0],bg.inputs[0]); lq=ad('LightPath'); mr=ad('MapRange'); mr.inputs['To Min'].default_value=1.6; mr.inputs['To Max'].default_value=1; K(lq.outputs['Is Camera Ray'],mr.inputs['Value']); K(mr.outputs[0],bg.inputs[1]); K(bg.outputs[0],out.inputs[0])
 def area(loc,to,a,b,e,col,glossy=True):
     q=bpy.data.lights.new('a','AREA'); q.shape='RECTANGLE'; q.size=a; q.size_y=b; q.energy=e; q.color=col; o=bpy.data.objects.new('a',q); o.location=loc; o.rotation_euler=(Vector(to)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); C.objects.link(o); o.visible_camera=False; o.visible_glossy=glossy; return q
-area((0,WY+.4,2.0),(0,-.2,T),2.4,1.0,26,(.52,.70,1)); area((2.0,-1.6,2.4),(.3,0,T),1.2,.8,22,(1,.84,.66),False); area((-1.6,-2.2,2.2),(0,0,T),1.6,.8,14,(.80,.88,1),False); sg=area((0,MY-.012,mz+mh/2),(0,-1,mz+mh/2-.2),mw,mh,1,(1,1,1))
+area((0,WY+.4,2.0),(0,-.2,T),2.4,1.0,26,(.52,.70,1),False); area((2.0,-1.6,2.4),(.3,0,T),1.2,.8,22,(1,.84,.66),False); area((-1.6,-2.2,2.2),(0,0,T),1.6,.8,14,(.80,.88,1),False); sg=area((0,MY-.012,mz+mh/2),(0,-1,mz+mh/2-.2),mw,mh,1,(1,1,1))
 # ---------- camera
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); C.objects.link(co); S.camera=co; cam.clip_start=.01; cam.clip_end=3000; cam.dof.use_dof=True; cam.sensor_fit='HORIZONTAL'; cam.dof.aperture_blades=9
 def path(keys,t):
@@ -195,7 +195,7 @@ LEN=[(0,(26,)),(.4,(27,)),(.7,(25,)),(1,(27,))] if not tall else [(0,(26,)),(.4,
 def setf(i):
     t=.10+.90*i/(N-1); e=Vector(path(EYE,t)); s=Vector(path(AIM,t)); co.location=e; co.rotation_euler=(s-e).to_track_quat('-Z','Y').to_euler(); cam.lens=path(LEN,t)[0]
     d=max(.12,(Vector((0,MY-.1,T+.15))-e).length); cam.dof.focus_distance=d*(1-ss(.56,.70,t))+300*ss(.56,.70,t) if t<.70 else 300; cam.dof.aperture_fstop=5.6 if t<.6 else 11
-    k_=1-ss(.05,.24,t); mxs.inputs[0].default_value=k_; em=[n for n in sc.node_tree.nodes if n.type=='EMISSION'][0]; em.inputs[1].default_value=1.5+16*k_; sg.energy=1.2+3.*k_
+    k_=0; mxs.inputs[0].default_value=k_; em=[n for n in sc.node_tree.nodes if n.type=='EMISSION'][0]; em.inputs[1].default_value=1.5+16*k_; sg.energy=1.2+3.*k_
     mid.location.x=-.86*ss(.44,.62,t)
     for o,a,v in orbs: o.rotation_euler.z=a+v*t*2
     S.view_settings.exposure=.45+.35*ss(.6,.8,t)
