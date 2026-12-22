@@ -35,14 +35,14 @@ WARM=(1,.80,.56); LIT=(1,.90,.76)
 M=dict(
  ground=mat('ground',(.030,.038,.030),.95,shore=(.30,.29,.26),noise_col=((.055,.060,.050),1.6),bump=(9,.5,.05)),
  sand=mat('sand',(.17,.165,.15),.9,bump=(30,.3,.01)),
- sea=mat('sea',(.004,.009,.014),.21,bump=(3.2,.7,.05),spec=.7),
+ sea=mat('sea',(.004,.009,.014),.27,bump=(3.2,.7,.05),spec=.30),
  plaster=mat('plaster',(.62,.62,.60),.8,bump=(60,.12,.004)),
  concrete=mat('concrete',(.23,.235,.24),.72,noise_col=((.32,.325,.33),14),bump=(80,.25,.004)),
  dark=mat('dark',(.018,.019,.021),.38,metal=.6), wood=mat('wood',(.20,.115,.062),.5,noise_col=((.25,.147,.082),30)),
  floor=mat('floor',(.24,.19,.14),.35), pave=mat('pave',(.30,.30,.29),.6,noise_col=((.20,.20,.20),22),bump=(50,.3,.005)),
  pool=mat('pool',(.012,.032,.042),.03,bump=(9,.35,.006),spec=.8), leaf=mat('leaf',(.022,.042,.024),.55), leaf2=mat('leaf2',(.035,.058,.030),.6),
  trunk=mat('trunk',(.085,.068,.052),.9,bump=(40,.6,.02)), roof=mat('roof',(.05,.053,.058),.6), fabric=mat('fabric',(.42,.40,.37),.95),
- bld=mat('bld',(.09,.095,.10),.8), win=mat('win',emit=(WARM,5.5)), win2=mat('win2',emit=((.86,.93,1),4.0)), lamp=mat('lamp',emit=(LIT,30)),
+ bld=mat('bld',(.09,.095,.10),.8), win=mat('win',emit=(WARM,5.5)), win2=mat('win2',emit=((.86,.93,1),4.0)), lampg=mat('lampg',emit=(WARM,5)), lamp=mat('lamp',emit=(LIT,30)),
  star=mat('star',emit=((1,.95,.86),260),fog=400))
 g=bpy.data.materials.new('glass'); g.use_nodes=True; nn=g.node_tree.nodes; nn.clear(); o=nn.new('ShaderNodeOutputMaterial'); t=nn.new('ShaderNodeBsdfTransparent'); gl=nn.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value=.02
 mx=nn.new('ShaderNodeMixShader'); fr=nn.new('ShaderNodeFresnel'); fr.inputs[0].default_value=1.45; g.node_tree.links.new(fr.outputs[0],mx.inputs[0]); g.node_tree.links.new(t.outputs[0],mx.inputs[1]); g.node_tree.links.new(gl.outputs[0],mx.inputs[2]); g.node_tree.links.new(mx.outputs[0],o.inputs[0]); M['glass']=g
@@ -186,6 +186,12 @@ spots=[]
 for x,y in((-1.1,-.75),(-.6,-.75),(-.1,-.75),(.62,-.75),(1.0,-.7)):
     L=bpy.data.lights.new('sp','SPOT'); L.spot_size=1.5; L.spot_blend=.8; L.shadow_soft_size=.01; L.color=(1,.80,.56); o=bpy.data.objects.new('sp',L); o.location=(x,y,f1+h1-.005); C.objects.link(o); spots.append((L,.70+.03*len(spots)))
 PL=bpy.data.lights.new('pool','AREA'); PL.size=.6; PL.color=(.55,.86,1); po=bpy.data.objects.new('pool',PL); po.location=(-.8,-1.42,g0+.03); po.rotation_euler=(math.pi,0,0); C.objects.link(po)
+# garden lights from the beach up to the terrace
+for i in range(9):
+    y=-2.5-i*.42; x=(-.62 if i%2 else -.98)-.03*i; z=height(x,y)
+    if z<.35: continue
+    box(x-.008,x+.008,y-.008,y+.008,z,z+.055,'dark',.001); box(x-.012,x+.012,y-.012,y+.012,z+.055,z+.064,'lampg',.001)
+    L=bpy.data.lights.new('path','POINT'); L.energy=.26; L.color=(1,.76,.48); L.shadow_soft_size=.012; o=bpy.data.objects.new('path',L); o.location=(x,y,z+.085); C.objects.link(o)
 # ---------- the light that leads, moon, sky
 me=bpy.data.meshes.new('star'); import bmesh; bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=3,radius=1); bm.to_mesh(me); bm.free(); me.materials.append(M['star']); star=obj(me); star.visible_shadow=False; star.visible_glossy=False
 sl=bpy.data.lights.new('sl','POINT'); sl.color=(1,.88,.70); sl.shadow_soft_size=.03; slo=bpy.data.objects.new('sl',sl); C.objects.link(slo); slo.visible_glossy=False; slo.visible_camera=False
@@ -210,7 +216,7 @@ STAR=[(0,(-7,-44,17)),(.22,(-3.5,-25,6.6)),(.42,(-1.7,-9.5,1.25)),(.56,(-1.05,-3
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); C.objects.link(co); S.camera=co; cam.clip_start=.02; cam.clip_end=600; cam.dof.use_dof=True
 def setf(i):
     t=i/(N-1); p=Vector(cr(CAM,t)); q=Vector(cr(TGT,t)); st=Vector(cr(STAR,t)); d=q-p
-    co.location=p; ro=d.to_track_quat('-Z','Y').to_euler(); co.rotation_euler=ro; cam.lens=(26+12*ss(.35,.85,t))*(1.42 if W<H else 1); cam.sensor_fit='HORIZONTAL'; S.view_settings.exposure=1+.55*ss(.55,.85,t)
+    co.location=p; ro=d.to_track_quat('-Z','Y').to_euler(); co.rotation_euler=ro; cam.lens=(26+12*ss(.35,.85,t))*(1.42 if W<H else 1); cam.sensor_fit='HORIZONTAL'; S.view_settings.exposure=1+.6*ss(.46,.68,t)
     cam.dof.focus_distance=max(.4,(Vector((0,-.55,1.6))-p).length if t>.5 else d.length); cam.dof.aperture_fstop=2.4 if t>.5 else 8
     star.location=slo.location=st; dist=(st-p).length; fade=1-ss(.955,1,t); r=max(.0075,dist*.0030)*max(fade,.02); star.scale=(r,r,r)
     sl.energy=(1.1 if t>.5 else 1.1+130*(1-ss(.2,.5,t)))*fade
