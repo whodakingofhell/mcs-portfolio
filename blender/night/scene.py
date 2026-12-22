@@ -8,7 +8,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; C=S.colle
 def ss(a,b,x): x=min(1,max(0,(x-a)/(b-a))); return x*x*(3-2*x)
 FOG=(.040,.056,.076)
 # ---------- materials: every one fades into night haze with distance, so no volume render is needed
-def mat(name,col=(.5,.5,.5),rough=.6,metal=0,emit=None,bump=None,noise_col=None,spec=.5,fog=74,trans=0,shore=None):
+def mat(name,col=(.5,.5,.5),rough=.6,metal=0,emit=None,bump=None,noise_col=None,spec=.5,fog=92,trans=0,shore=None,grain=None,joints=None):
     m=bpy.data.materials.new(name); m.use_nodes=True; n=m.node_tree.nodes; l=m.node_tree.links; n.clear()
     out=n.new('ShaderNodeOutputMaterial'); p=n.new('ShaderNodeBsdfPrincipled')
     p.inputs['Base Color'].default_value=(*col,1); p.inputs['Roughness'].default_value=rough; p.inputs['Metallic'].default_value=metal
@@ -23,6 +23,20 @@ def mat(name,col=(.5,.5,.5),rough=.6,metal=0,emit=None,bump=None,noise_col=None,
     if shore:
         sx=n.new('ShaderNodeSeparateXYZ'); l.new(geo.outputs['Position'],sx.inputs[0]); mr=n.new('ShaderNodeMapRange'); mr.interpolation_type='SMOOTHSTEP'; mr.inputs['From Min'].default_value=.42; mr.inputs['From Max'].default_value=.14; l.new(sx.outputs[2],mr.inputs['Value'])
         mc=n.new('ShaderNodeMixRGB'); l.new(mr.outputs[0],mc.inputs[0]); l.new(p.inputs['Base Color'].links[0].from_socket,mc.inputs[1]); mc.inputs[2].default_value=(*shore,1); l.new(mc.outputs[0],p.inputs['Base Color'])
+    if grain:                                              # wood: long streaks along one axis, darker pores between
+        mp=n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=grain; l.new(geo.outputs['Position'],mp.inputs[0])
+        t=n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=1; t.inputs['Detail'].default_value=10; t.inputs['Roughness'].default_value=.68; t.inputs['Distortion'].default_value=.6; l.new(mp.outputs[0],t.inputs['Vector'])
+        r=n.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position=.34; r.color_ramp.elements[1].position=.64; r.color_ramp.elements[0].color=(*[v*.42 for v in col],1); r.color_ramp.elements[1].color=(*[min(1,v*1.45) for v in col],1); l.new(t.outputs[0],r.inputs[0]); l.new(r.outputs[0],p.inputs['Base Color'])
+        b=n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=.5; b.inputs['Distance'].default_value=.0016; l.new(t.outputs[0],b.inputs['Height']); l.new(b.outputs[0],p.inputs['Normal'])
+        mr=n.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value=min(1,rough*1.35); mr.inputs['To Max'].default_value=rough*.75; l.new(t.outputs[0],mr.inputs['Value']); l.new(mr.outputs[0],p.inputs['Roughness'])
+    if joints:                                             # panel or tile joints: (width, height, gap, plane)
+        sx=n.new('ShaderNodeSeparateXYZ'); l.new(geo.outputs['Position'],sx.inputs[0]); cb=n.new('ShaderNodeCombineXYZ'); a_,b_={'xz':(0,2),'xy':(0,1)}[joints[3]]; l.new(sx.outputs[a_],cb.inputs[0]); l.new(sx.outputs[b_],cb.inputs[1])
+        bk=n.new('ShaderNodeTexBrick'); bk.inputs['Scale'].default_value=1; bk.inputs['Brick Width'].default_value=joints[0]; bk.inputs['Row Height'].default_value=joints[1]; bk.inputs['Mortar Size'].default_value=joints[2]; bk.inputs['Mortar Smooth'].default_value=.1; bk.offset=0
+        bk.inputs['Color1'].default_value=(.88,.88,.88,1); bk.inputs['Color2'].default_value=(1.08,1.08,1.08,1); bk.inputs['Mortar'].default_value=(.22,.22,.22,1); l.new(cb.outputs[0],bk.inputs['Vector'])
+        mm=n.new('ShaderNodeMixRGB'); mm.blend_type='MULTIPLY'; mm.inputs[0].default_value=1; bc=p.inputs['Base Color']
+        if bc.links: l.new(bc.links[0].from_socket,mm.inputs[1])
+        else: mm.inputs[1].default_value=(*col,1)
+        l.new(bk.outputs[0],mm.inputs[2]); l.new(mm.outputs[0],bc)
     if bump:
         t=n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=bump[0]; t.inputs['Detail'].default_value=8; l.new(geo.outputs['Position'],t.inputs['Vector'])
         b=n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=bump[1]; b.inputs['Distance'].default_value=bump[2]; l.new(t.outputs[0],b.inputs['Height']); l.new(b.outputs[0],p.inputs['Normal'])
@@ -36,12 +50,12 @@ M=dict(
  ground=mat('ground',(.030,.038,.030),.95,shore=(.30,.29,.26),noise_col=((.055,.060,.050),1.6),bump=(9,.5,.05)),
  sand=mat('sand',(.17,.165,.15),.9,bump=(30,.3,.01)),
  sea=mat('sea',(.004,.009,.014),.27,bump=(3.2,.7,.05),spec=.30),
- plaster=mat('plaster',(.62,.62,.60),.8,bump=(60,.12,.004)),
- concrete=mat('concrete',(.23,.235,.24),.72,noise_col=((.32,.325,.33),14),bump=(80,.25,.004)),
- dark=mat('dark',(.018,.019,.021),.38,metal=.6), wood=mat('wood',(.20,.115,.062),.5,noise_col=((.25,.147,.082),30)),
- floor=mat('floor',(.24,.19,.14),.35), pave=mat('pave',(.30,.30,.29),.6,noise_col=((.20,.20,.20),22),bump=(50,.3,.005)),
+ plaster=mat('plaster',(.60,.60,.58),.82,noise_col=((.645,.645,.622),26),bump=(130,.30,.003)),
+ concrete=mat('concrete',(.20,.205,.21),.70,noise_col=((.35,.355,.36),19),bump=(150,.45,.003),joints=(.24,.12,.0022,'xz')),
+ dark=mat('dark',(.018,.019,.021),.38,metal=.6), wood=mat('wood',(.23,.128,.066),.46,grain=(150,150,9)), door=mat('door',(.40,.21,.10),.42,grain=(150,150,9)), deck=mat('deck',(.21,.135,.085),.55,grain=(8,170,170)), rug=mat('rug',(.33,.30,.26),.98,noise_col=((.18,.16,.14),70),bump=(420,.9,.004)), art=mat('art',(.55,.50,.42),.7,noise_col=((.06,.10,.12),7)), book=mat('book',(.30,.10,.07),.6,noise_col=((.08,.14,.17),18)),
+ floor=mat('floor',(.27,.195,.13),.34,grain=(9,120,120),joints=(.34,.034,.0009,'xy')), pave=mat('pave',(.33,.325,.31),.58,noise_col=((.17,.17,.168),34),bump=(160,.55,.003)),
  pool=mat('pool',(.012,.032,.042),.03,bump=(9,.35,.006),spec=.8), leaf=mat('leaf',(.022,.042,.024),.55), leaf2=mat('leaf2',(.035,.058,.030),.6),
- trunk=mat('trunk',(.085,.068,.052),.9,bump=(40,.6,.02)), roof=mat('roof',(.05,.053,.058),.6), fabric=mat('fabric',(.42,.40,.37),.95),
+ trunk=mat('trunk',(.085,.068,.052),.9,bump=(40,.6,.02)), roof=mat('roof',(.05,.053,.058),.55,joints=(.075,3,.004,'xy')), fabric=mat('fabric',(.45,.42,.38),.95,noise_col=((.36,.335,.30),90),bump=(520,.8,.0025)),
  bld=mat('bld',(.09,.095,.10),.8), win=mat('win',emit=(WARM,5.5)), win2=mat('win2',emit=((.86,.93,1),4.0)), lampg=mat('lampg',emit=(WARM,5)), lamp=mat('lamp',emit=(LIT,30)),
  star=mat('star',emit=((1,.95,.86),260),fog=400))
 g=bpy.data.materials.new('glass'); g.use_nodes=True; nn=g.node_tree.nodes; nn.clear(); o=nn.new('ShaderNodeOutputMaterial'); t=nn.new('ShaderNodeBsdfTransparent'); gl=nn.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value=.02
@@ -128,7 +142,7 @@ def bush(k):
 B=[bush(k) for k in range(4)]
 def free(x,y): return not(-1.75<x<1.95 and -2.35<y<1.25)
 for x,y,s in [(-1.95,-.6,1.05),(-2.2,.8,1.2),(2.15,.5,1.15),(2.35,-1.2,.95),(-.6,1.6,1.25),(1.1,1.75,1.3),(-2.6,-1.9,.9),(3.0,.9,1.2),(-3.1,.1,1.25),(1.9,2.3,1.35),(-1.6,2.2,1.3)]: obj(random.choice(P),(x,y,height(x,y)-.03),(0,0,random.uniform(0,6)),s)
-for _ in range(900):
+for _ in range(1500):
     x,y=random.gauss(0,6),random.gauss(1,6)
     if not free(x,y): continue
     z=height(x,y)
@@ -139,10 +153,10 @@ for _ in range(2600):
     x,y=random.uniform(-80,80),random.uniform(-26,90); z=height(x,y)
     if .4<z<9 and math.hypot(x,y)>7: obj(random.choice(B),(x,y,z),(0,0,random.uniform(0,6)),random.uniform(2.2,5))
 gv=[];gf=[]
-for _ in range(26000):
+for _ in range(90000):
     x,y=random.uniform(-3.4,3.4),random.uniform(-3.4,2)
     if not free(x,y) and not(-1.75<x<-1.32 or 1.5<x<1.95 or y<-2.15): continue
-    z=height(x,y); a=random.uniform(0,6.3); h=random.uniform(.02,.055); b=len(gv); dx,dy=math.cos(a)*.003,math.sin(a)*.003
+    z=height(x,y); a=random.uniform(0,6.3); h=random.uniform(.018,.06); b=len(gv); dx,dy=math.cos(a)*.003,math.sin(a)*.003
     gv+=[(x-dx,y-dy,z-.01),(x+dx,y+dy,z-.01),(x+random.gauss(0,.014),y+random.gauss(0,.014),z+h)]; gf.append((b,b+1,b+2))
 obj(mesh('grass',gv,gf,M['leaf2']))
 # ---------- the Skyland house (1 unit = 10 m)
@@ -178,6 +192,21 @@ box(-.8,-.3,.25,.75,f2,f2+.05,'fabric',.012); box(-.82,-.28,.74,.77,f2,f2+.13,'w
 for x0,x1,y in((-1.2,-1.08,-.42),(-.97,-.86,-.68),(.04,.12,-.68),(.24,.34,-.56)):
     z=f1 if y==-.42 else f2
     for i in range(9): x=x0+(x1-x0)*i/9; box(x,x+.012,y+.008*(i%2),y+.014+.008*(i%2),z+.01,z+.275,'fabric',.002)
+box(-1.12,-.34,-.08,.44,f1+.006,f1+.011,'rug',0); box(-.52,-.2,.884,.892,f1+.125,f1+.225,'art',0)
+for i in range(3): box(-.95+i*.17,-.95+i*.17+.10,.40,.455,f1+.07,f1+.125,'book' if i==1 else 'fabric',.012)
+for i in range(4): box(.05+i*.0635,.05+i*.0635+.0605,-.494,-.488,f1+.004,f1+h1-.004,'door',.0015)              # door boards
+box(.268,.274,-.512,-.506,f1+.09,f1+.21,'dark',.001)
+for x in(.53,.66,.79): box(x,x+.0016,.39,.3916,f1+.2,f1+h1,'dark',0); box(x-.014,x+.0156,.376,.4056,f1+.185,f1+.2,'lampg',.003)
+for i in range(6): box(-.944,-.942+.0,.02+i*.11,.10+i*.11,f2+.03,f2+.24,'dark',0)
+for z in(.06,.12,.18): 
+    box(.30,.92,.80,.89,f1+z,f1+z+.006,'wood',.001); x=.31
+    while x<.89: w_=random.uniform(.008,.02); box(x,x+w_,.82,.875,f1+z+.006,f1+z+.006+random.uniform(.028,.046),random.choice(['book','fabric','dark','plaster']),.0008); x+=w_+random.choice([.001,.001,.03])
+box(-.34,-.24,.30,.40,f2+.05,f2+.052,'dark',0); box(-.76,-.56,.58,.72,f2+.05,f2+.085,'plaster',.012); box(-.54,-.34,.58,.72,f2+.05,f2+.085,'plaster',.012)
+box(-.62,-.38,.88,.89,f2+.15,f2+.25,'art',0)
+for i in range(12): box(-.24+i*.0,.0,-1.86+i*.072,-1.86+i*.072+.066,g0+.004,g0+.012,'deck',.001)                 # timber deck by the pool
+for x,y,s_ in((-.02,.62,.55),(.90,-.30,.5),(-1.12,.62,.6)): 
+    box(x-.03,x+.03,y-.03,y+.03,f1,f1+.055,'plaster',.008); obj(random.choice(B),(x,y,f1+.05),(0,0,x*9),s_)
+for x in(1.32,): box(x-.035,x+.035,-.95,-.88,g0,g0+.07,'concrete',.006); obj(random.choice(B),(x,-.915,g0+.065),(0,0,x*7),.5)
 ROOMS=[(-.66,.2,f1+h1-.02,1.0,.9,.62),(-.42,.1,f2+.27,1.0,1.1,.72),(.6,.2,f1+h1-.02,.5,.9,.80),(.6,.15,f2+.27,.7,1.0,.86)]    # x,y,z,w,d,wake time
 rl=[]
 for x,y,z,w,d,tw in ROOMS:
@@ -195,7 +224,7 @@ for i in range(9):
 # ---------- the light that leads, moon, sky
 me=bpy.data.meshes.new('star'); import bmesh; bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=3,radius=1); bm.to_mesh(me); bm.free(); me.materials.append(M['star']); star=obj(me); star.visible_shadow=False; star.visible_glossy=False
 sl=bpy.data.lights.new('sl','POINT'); sl.color=(1,.88,.70); sl.shadow_soft_size=.03; slo=bpy.data.objects.new('sl',sl); C.objects.link(slo); slo.visible_glossy=False; slo.visible_camera=False
-sun=bpy.data.lights.new('moon','SUN'); sun.energy=.60; sun.angle=.03; sun.color=(.62,.78,1); so=bpy.data.objects.new('moon',sun); so.rotation_euler=(math.radians(64),0,math.radians(-158)); C.objects.link(so)
+sun=bpy.data.lights.new('moon','SUN'); sun.energy=1.05; sun.angle=.03; sun.color=(.62,.78,1); so=bpy.data.objects.new('moon',sun); so.rotation_euler=(math.radians(64),0,math.radians(-158)); C.objects.link(so)
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; nt.nodes.clear(); out=nt.nodes.new('ShaderNodeOutputWorld'); bg=nt.nodes.new('ShaderNodeBackground'); tc=nt.nodes.new('ShaderNodeTexCoord'); sep=nt.nodes.new('ShaderNodeSeparateXYZ'); rp=nt.nodes.new('ShaderNodeValToRGB')
 nt.links.new(tc.outputs['Generated'],sep.inputs[0]); nt.links.new(sep.outputs[2],rp.inputs[0]); e=rp.color_ramp.elements; e[0].position=0; e[0].color=(*FOG,1); e[1].position=.55; e[1].color=(.0022,.0035,.006,1); m_=e.new(.30); m_.color=(.012,.017,.025,1)
 vor=nt.nodes.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value=130; nt.links.new(tc.outputs['Generated'],vor.inputs['Vector']); lt=nt.nodes.new('ShaderNodeMath'); lt.operation='LESS_THAN'; lt.inputs[1].default_value=.045; nt.links.new(vor.outputs['Distance'],lt.inputs[0])
@@ -216,15 +245,17 @@ STAR=[(0,(-7,-44,17)),(.22,(-3.5,-25,6.6)),(.42,(-1.7,-9.5,1.25)),(.56,(-1.05,-3
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); C.objects.link(co); S.camera=co; cam.clip_start=.02; cam.clip_end=600; cam.dof.use_dof=True
 def setf(i):
     t=i/(N-1); p=Vector(cr(CAM,t)); q=Vector(cr(TGT,t)); st=Vector(cr(STAR,t)); d=q-p
-    co.location=p; ro=d.to_track_quat('-Z','Y').to_euler(); co.rotation_euler=ro; cam.lens=(26+12*ss(.35,.85,t))*(1.42 if W<H else 1); cam.sensor_fit='HORIZONTAL'; S.view_settings.exposure=1+.6*ss(.46,.68,t)
-    cam.dof.focus_distance=max(.4,(Vector((0,-.55,1.6))-p).length if t>.5 else d.length); cam.dof.aperture_fstop=2.4 if t>.5 else 8
+    co.location=p; ro=d.to_track_quat('-Z','Y').to_euler(); co.rotation_euler=ro; cam.lens=(26+12*ss(.35,.85,t))*(1.42 if W<H else 1); cam.sensor_fit='HORIZONTAL'; S.view_settings.exposure=1.2+.6*ss(.46,.68,t)
+    cam.dof.focus_distance=max(.4,(Vector((0,-.55,1.6))-p).length if t>.5 else d.length); cam.dof.aperture_fstop=11
     star.location=slo.location=st; dist=(st-p).length; fade=1-ss(.955,1,t); r=max(.0075,dist*.0030)*max(fade,.02); star.scale=(r,r,r)
     sl.energy=(1.1 if t>.5 else 1.1+130*(1-ss(.2,.5,t)))*fade
     for L,tw in rl: L.energy=1.5*(ss(tw-.03,tw+.05,t)*(.7+.3*ss(tw+.02,tw+.09,t)))
     for L,tw in spots: L.energy=.42*ss(tw-.02,tw+.03,t)
     PL.energy=.42*ss(.60,.70,t)
-S.render.engine='CYCLES'; c=S.cycles; c.samples=SPP; c.use_adaptive_sampling=True; c.adaptive_threshold=.03; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.max_bounces=5; c.diffuse_bounces=3; c.glossy_bounces=3; c.transparent_max_bounces=12; c.sample_clamp_indirect=2; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True
-S.render.use_persistent_data=True; S.render.threads_mode='AUTO'
+S.render.engine='CYCLES'; c=S.cycles; c.samples=SPP; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.use_denoising=True; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'; c.denoiser='OPENIMAGEDENOISE'; c.max_bounces=5; c.diffuse_bounces=3; c.glossy_bounces=3; c.transparent_max_bounces=12; c.sample_clamp_indirect=2; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True
+S.render.use_persistent_data=True
+if os.environ.get('CROP'): x0,x1,y0,y1=map(float,os.environ['CROP'].split(',')); S.render.use_border=S.render.use_crop_to_border=True; S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=x0,x1,y0,y1
+S.render.threads_mode='AUTO'
 S.render.resolution_x=W; S.render.resolution_y=H; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=1.0; S.render.image_settings.file_format='PNG'
 print('objects',len(bpy.data.objects),flush=True); import time
 for i in ([*range(0,N,4),*range(2,N,4),*range(1,N,2)] if FR==['all'] else map(int,FR)):
