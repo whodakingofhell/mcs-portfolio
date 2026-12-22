@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 type Theme = "light" | "dark";
 
 /** Runs in <head> before paint so the page never flashes the wrong theme. */
-export const themeBootScript = `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark"){t="dark"}document.documentElement.dataset.theme=t}catch(e){}`;
+export const themeBootScript = `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark"){t="dark"}document.documentElement.dataset.theme=t}catch(e){}if(!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("motion");setTimeout(function(){window.mcsLive||document.documentElement.classList.remove("motion")},6000)}`;
 
 /** Light/dark switch. Starts dark; a click is remembered. */
 export function ThemeToggle() {
@@ -29,13 +29,9 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-pressed={theme === null ? undefined : dark}
-      className="theme-toggle tap"
+      className="theme-toggle text-link tap"
     >
-      <span className="theme-toggle-track" aria-hidden="true">
-        <span className="theme-toggle-thumb" />
-      </span>
-      <span className="font-mono text-xs">Dark<span className="sr-only"> mode</span></span>
+      {dark ? "Light theme" : "Dark theme"}
     </button>
   );
 }

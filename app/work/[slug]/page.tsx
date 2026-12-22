@@ -1,143 +1,87 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { work } from "@/content/home";
+import { notes } from "@/content/notes";
 import { getProject, isDraft, projects } from "@/content/projects";
 import { draftProjects } from "@/content/drafts";
+import { designGroups } from "@/content/gallery";
+import { WorkMedia } from "@/components/home/WorkMedia";
 import { ArchitectureFlow } from "@/components/work/ArchitectureFlow";
-import { MediaSlot } from "@/components/work/MediaSlot";
 import { TimeSavedCalc } from "@/components/work/TimeSavedCalc";
+import { Items, NextLink, PageHead, Row } from "@/components/page/Page";
+import { JsonLd, pageMeta, workLd } from "@/lib/seo";
 import { clip } from "@/lib/text";
-import { Tag } from "@/components/ui/Tag";
+import "@/components/home/home.css";
 
 type Params = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return [...projects, ...draftProjects].map((p) => ({ slug: p.slug }));
-}
-
 export const dynamicParams = false;
+export const generateStaticParams = () => [...projects, ...draftProjects].map((p) => ({ slug: p.slug }));
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const project = getProject((await params).slug);
-  if (!project) return {};
-  return {
-    title: project.title,
-    description: clip(project.teardown.summary),
-    alternates: { canonical: `/work/${project.slug}` },
-    // Unlisted drafts can be opened by link but stay out of search.
-    ...(isDraft(project.slug) ? { robots: { index: false, follow: false } } : {}),
-  };
+  const p = getProject((await params).slug);
+  if (!p) return {};
+  // Unlisted drafts can be opened by link but stay out of search.
+  return pageMeta(`/work/${p.slug}`, p.title, clip(p.teardown.summary), isDraft(p.slug) ? { robots: { index: false, follow: false } } : {});
 }
 
-export default async function TeardownPage({ params }: Params) {
-  const project = getProject((await params).slug);
+/** Home order first, then anything not on the home page. */
+const order: string[] = [...work.order, ...projects.map((p) => p.slug).filter((s) => !(work.order as readonly string[]).includes(s))];
+
+export default async function CasePage({ params }: Params) {
+  const { slug } = await params;
+  const project = getProject(slug);
   if (!project) notFound();
   const t = project.teardown;
-  const index = projects.findIndex((p) => p.slug === project.slug);
-  const next = projects[(index + 1) % projects.length];
-  const draft = isDraft(project.slug);
-
-  const sectionCls = "grid gap-6 border-t border-border py-14 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] md:gap-12";
+  const next = getProject(order[(order.indexOf(slug) + 1) % order.length])!;
+  const note = notes.find((n) => n.project === slug);
+  const wall = slug === "ui-ux-brand-graphics" ? designGroups[0].screens.slice(0, 2) : null;
 
   return (
-    <article className="container-page pb-20">
-      <header className="grid gap-6 pt-14 pb-12 md:pt-20">
-        <Link href="/#work" className="text-link tap w-fit text-sm">
-          ← All projects
-        </Link>
-        {draft && (
-          <p className="w-fit rounded-sm border border-border px-2 py-1 font-mono text-xs text-ink-muted">
-            Unlisted draft. Not linked from the site yet.
-          </p>
-        )}
-        <h1 className="max-w-[24ch] text-3xl font-semibold">{project.title}</h1>
-        <p className="prose-measure text-lg text-ink-muted">{t.summary}</p>
-        <dl className="grid gap-4 sm:grid-cols-3">
-          <div className="grid gap-1">
-            <dt className="font-mono text-xs text-ink-muted">Role</dt>
-            <dd className="text-sm">{t.role}</dd>
-          </div>
-          <div className="grid gap-1">
-            <dt className="font-mono text-xs text-ink-muted">Year</dt>
-            <dd className="text-sm">{t.year}</dd>
-          </div>
-          <div className="grid gap-1">
-            <dt className="font-mono text-xs text-ink-muted">Stack</dt>
-            <dd className="flex flex-wrap gap-2">
-              {project.stack.map((s) => (
-                <Tag key={s}>{s}</Tag>
-              ))}
-            </dd>
-          </div>
-        </dl>
-      </header>
+    <article className="container-page page">
+      <JsonLd data={workLd(`/work/${slug}`, project.title, clip(t.summary), project.stack)} />
+      <PageHead back={{ href: "/#work", label: "All work" }} title={project.title} lede={t.summary} badge={isDraft(slug) ? "Unlisted draft. Not linked from the site yet." : undefined}
+        facts={[["Role", t.role], ["Year", t.year], ["Built with", project.stack.join(", ")]]} />
 
-      <MediaSlot title={project.title} stack={project.stack} media={project.media} watch={project.media ? `/watch/${project.slug}-render` : undefined} />
-
-      <section aria-labelledby="bottleneck" className={`${sectionCls} mt-16`}>
-        <h2 id="bottleneck" className="text-xl font-semibold">
-          The bottleneck
-        </h2>
-        <div className="prose-measure grid gap-4 text-ink-muted">
-          {t.bottleneck.map((para) => (
-            <p key={para.slice(0, 24)}>{para}</p>
+      {(work.order as readonly string[]).includes(slug) ? (
+        <div className="case-visual"><WorkMedia slug={slug} /></div>
+      ) : wall ? (
+        <div className="design-wall my-14 md:my-24">
+          {wall.map((s) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={s.name} src={`/design/ui/${s.name}.webp`} srcSet={`/design/ui/${s.name}-sm.webp 960w, /design/ui/${s.name}.webp 1920w`} sizes="50vw" width={s.width} height={s.height} alt={s.alt} className="shot" />
           ))}
         </div>
-      </section>
+      ) : null}
 
-      <section aria-labelledby="architecture" className={sectionCls}>
-        <h2 id="architecture" className="text-xl font-semibold">
-          System architecture
-        </h2>
-        <ArchitectureFlow steps={t.flow} label={`${project.title} system flow`} />
-      </section>
-
-      <section aria-labelledby="execution" className={sectionCls}>
-        <h2 id="execution" className="text-xl font-semibold">
-          Execution details
-        </h2>
-        <ul className="grid gap-6 md:grid-cols-2">
-          {t.execution.map((e) => (
-            <li key={e.title} className="grid gap-1.5">
-              <p className="font-semibold">{e.title}</p>
-              <p className="text-ink-muted">{e.detail}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
+      <Row id="bottleneck" title="What was slow">
+        <div className="page-lede grid gap-[0.8em] !max-w-[52ch]">{t.bottleneck.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}</div>
+      </Row>
+      <Row id="architecture" title="How it works">
+        <ArchitectureFlow steps={t.flow} label={`${project.title}, step by step`} />
+      </Row>
+      <Row id="execution" title="What I'd point out">
+        <Items items={t.execution.map((e) => [e.title, e.detail] as const)} />
+      </Row>
       {project.estimator && (
-        <section aria-labelledby="time-saved" className={sectionCls}>
-          <h2 id="time-saved" className="text-xl font-semibold">
-            What this saves your team
-          </h2>
+        <Row id="time-saved" title="What this could save a team">
           <TimeSavedCalc preset={project.estimator} />
-        </section>
+        </Row>
       )}
-
-      <section aria-labelledby="outcome" className={sectionCls}>
-        <h2 id="outcome" className="text-xl font-semibold">
-          Outcome and status
-        </h2>
-        <dl className="border-t border-border">
+      <Row id="outcome" title="Where it stands">
+        <dl className="big-list">
           {t.outcomes.map((o) => (
-            <div key={o.label} className="grid gap-1 border-b border-border py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6">
+            <div key={o.label} className="grid gap-1 border-t border-border py-5 first:border-0 first:pt-0 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8">
               <dt className="text-ink-muted">{o.label}</dt>
-              <dd className="font-mono text-sm">{o.value}</dd>
+              <dd className="text-xl font-medium" style={{ fontStretch: "88%", letterSpacing: "-0.02em" }}>{o.value}</dd>
             </div>
           ))}
         </dl>
-      </section>
-
-      <nav aria-label="Next project" className="border-t border-border pt-10">
-        <Link href={`/work/${next.slug}`} className="work-row group !px-0">
-          <span className="font-mono text-xs text-ink-muted">Next</span>
-          <span className="text-xl font-semibold">{next.title}</span>
-          <span className="work-row-arrow font-mono text-sm text-ink-muted" aria-hidden="true">
-            →
-          </span>
-        </Link>
-      </nav>
+        {note && <p className="mt-6">I wrote more about this in <Link href={`/notes/${note.slug}`} className="text-link">{note.title.replace(/\.$/, "")}</Link>.</p>}
+        {slug === "ui-ux-brand-graphics" && <p className="mt-6"><Link href="/design" className="text-link">See all the screens</Link></p>}
+      </Row>
+      <NextLink href={`/work/${next.slug}`} title={work.titles[next.slug] ?? next.title} />
     </article>
   );
 }
