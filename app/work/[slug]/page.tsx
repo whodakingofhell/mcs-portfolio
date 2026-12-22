@@ -34,6 +34,7 @@ const order: string[] = [...work.order, ...projects.map((p) => p.slug).filter((s
 const shown: Record<string, string[]> = {
   "playvault-game-store": ["playvault-shop", "playvault-filters"],
   "skyland-real-estate": ["skyland-tour", "skyland-phone"],
+  bground: ["bground-home", "bground-studio"],
   "ui-ux-brand-graphics": ["shadeline-quote", "kanto-phone"],
 };
 
