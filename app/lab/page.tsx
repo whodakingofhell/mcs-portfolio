@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { concepts } from "@/content/concepts";
+import { concepts, doorbell } from "@/content/concepts";
+import { ConceptReel } from "@/components/lab/ConceptReel";
 import { PageHead } from "@/components/page/Page";
 import { pageMeta } from "@/lib/seo";
 
@@ -12,7 +13,7 @@ const pieces = [...concepts].sort((a, b) => Number(b.demo.endsWith(".html")) - N
 export default function LabPage() {
   return (
     <div className="container-page page">
-      <PageHead back={{ href: "/", label: "Home" }} title="The Lab" lede="Two games you can play in the browser, and two sites for a brand I made up. None of it is client work, and every number inside is sample data." />
+      <PageHead back={{ href: "/", label: "Home" }} title="The Lab" lede="Two games you can play in the browser, two concept sites, and a product film. None of it is client work, and every number inside is sample data." />
       <ul className="lab-list">
         {pieces.map((c) => {
           const game = c.demo.endsWith(".html");
@@ -34,6 +35,15 @@ export default function LabPage() {
             </li>
           );
         })}
+        <li>
+          <span className="rule" aria-hidden="true" />
+          <ConceptReel {...doorbell.film} loop={false} />
+          <div>
+            <p className="text-ink-muted">{doorbell.kind}</p>
+            <h2 className="display-2">{doorbell.title}</h2>
+            <p>{doorbell.text}</p>
+          </div>
+        </li>
       </ul>
     </div>
   );

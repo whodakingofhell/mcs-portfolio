@@ -1,3 +1,5 @@
+import { Title3D } from "./Title3D";
+
 /** A heading whose words rise out of a mask when it comes into view. Plain readable text without JavaScript. */
 export function Rise({ as: Tag = "h2", children, className = "", id, start = 0 }: { as?: "h1" | "h2" | "h3" | "p"; children: string; className?: string; id?: string; start?: number }) {
   const words = children.split(" ");
@@ -13,13 +15,13 @@ export function Rise({ as: Tag = "h2", children, className = "", id, start = 0 }
   );
 }
 
-/** Section opening: a line draws across, the section's name sits under it, then the headline rises. */
+/** Section opening: a line draws across, the section's name sits under it, then the headline stands up in 3D. */
 export function SectionHead({ name, headline, id, right = false }: { name: string; headline: string; id: string; right?: boolean }) {
   return (
     <header className={`sec-head${right ? " sec-head-right" : ""}`}>
       <span className="rule" aria-hidden="true" />
       <p className="sec-name">{name}</p>
-      <Rise id={id} className="display">{headline}</Rise>
+      <Title3D id={id}>{headline}</Title3D>
     </header>
   );
 }

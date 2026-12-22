@@ -74,7 +74,7 @@ export function BriefForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="letter">
       <p>
-        Hi Mark, I&apos;m{" "}
+        Hi Chester, I&apos;m{" "}
         <label className="sr-only" htmlFor={`${id}-name`}>Your name</label>
         <input id={`${id}-name`} name="name" autoComplete="name" placeholder="your name" size={11} required {...bad("name")} />{" "}
         from{" "}

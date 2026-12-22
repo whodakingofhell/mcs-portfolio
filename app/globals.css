@@ -47,8 +47,9 @@
   color-scheme: light;
 }
 
-/* Dark tokens: the theme switch on inner pages, and any black band. */
+/* Dark tokens: the home page always, the theme switch on inner pages, and any black band. */
 :root[data-theme="dark"],
+:root:has(.home),
 .on-dark {
   --color-bg: #000000;
   --color-surface: #11171a;
@@ -58,9 +59,8 @@
   --color-accent: #ffffff;
   color-scheme: dark;
 }
-/* Light band inside a dark page. The home page sets its own light in both themes. */
-.on-light,
-:root[data-theme="dark"]:has(.home) {
+/* Light band inside a dark page. */
+.on-light {
   --color-bg: #ffffff;
   --color-surface: #eef1f1;
   --color-ink: #000000;
@@ -103,7 +103,7 @@
   .tap { display: inline-flex; align-items: center; min-height: 44px; }
 
   /* Display type: the opening headline's voice, reused at three sizes. */
-  .display { font-weight: 500; font-stretch: 84%; letter-spacing: -0.04em; line-height: 0.94; font-size: clamp(2.75rem, 1rem + 7.4vw, 9rem); }
+  .display { font-weight: 500; font-stretch: 84%; letter-spacing: -0.04em; line-height: 0.94; font-size: clamp(2.75rem, 1.4rem + 5vw, 6.75rem); }
   .display-2 { font-weight: 500; font-stretch: 84%; letter-spacing: -0.035em; line-height: 0.98; font-size: clamp(2rem, 1rem + 4.2vw, 5.25rem); }
 
   .btn-primary, .btn-line {

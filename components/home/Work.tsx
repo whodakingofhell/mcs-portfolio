@@ -12,7 +12,7 @@ const cards = work.order.filter((slug) => !filmed.has(slug));
 /** Stacked case cards. Each one pins, and the next slides over it. */
 export function Work() {
   return (
-    <section id="work" aria-labelledby="work-title" className="sec on-light" data-tone="white">
+    <section id="work" aria-labelledby="work-title" className="sec on-dark">
       <SectionHead id="work-title" name={work.name} headline={work.headline} right />
       <ol className="stack">
         {cards.map((slug) => {

@@ -14,6 +14,16 @@ export type Concept = {
   cover: string;
   /** Short muted screen recording of the demo: path without extension (.webm, .mp4, -poster.webp). */
   reel?: { src: string; label: string; caption: string; width: number; height: number };
+  /** A rendered film that opens the write-up. Same files as `reel`. */
+  film?: { src: string; label: string; caption: string; width: number; height: number };
+};
+
+/** A film with no write-up of its own, shown at the end of the Lab. */
+export const doorbell = {
+  title: "Smart doorbell",
+  kind: "3D product film. Concept product.",
+  text: "Modelled, lit and rendered in Blender. The camera starts at the lens, passes the lit button, then the doorbell comes apart to show what's inside.",
+  film: { src: "/lab/films/doorbell", label: "A black video doorbell turns, then separates into its case, seal, circuit board, camera and front plate.", caption: "Concept product, modelled and rendered in Blender", width: 1920, height: 1080 },
 };
 
 export const concepts: Concept[] = [
@@ -28,6 +38,7 @@ export const concepts: Concept[] = [
     demo: "/lab/shadeline/site",
     figma: "https://www.figma.com/design/5BtxYuUxliIbtRI9z4WjYP",
     cover: "/lab/shadeline/desktop-home.webp",
+    film: { src: "/lab/films/shadeline", label: "An air conditioning unit in orange heat cools to blue as its fan spins up.", caption: "Concept product, modelled and rendered in Blender", width: 1920, height: 1080 },
   },
   {
     slug: "missed-lead-desk",

@@ -1,0 +1,40 @@
+/* The introduction. Plain layout first: reduced motion, no WebGL and no script all get this. */
+.hello { position: relative; background: #000; }
+.hello-stage { display: grid; gap: clamp(2rem, 5vw, 4rem); padding: clamp(5rem, 11vw, 9rem) var(--gutter); }
+.hello-canvas, .hello-flash { display: none; }
+.hello-promise, .hello-panel h2 { font-size: clamp(2.5rem, 1rem + 5.4vw, 6.5rem); font-weight: 500; font-stretch: 84%; line-height: 0.94; letter-spacing: -0.04em; text-wrap: balance; }
+.hello-say { max-width: 32em; font-size: clamp(1.25rem, 1rem + 1vw, 1.875rem); font-weight: 500; font-stretch: 88%; line-height: 1.24; letter-spacing: -0.02em; }
+.hello-photo { width: min(100%, 44rem); height: auto; filter: grayscale(1); }
+.hello-role { font-size: clamp(1.125rem, 0.95rem + 0.6vw, 1.5rem); }
+.hello-panel { display: grid; justify-items: start; gap: 1.25rem; }
+.hello-panel ul { display: grid; width: 100%; max-width: 40rem; }
+.hello-panel li a { display: grid; gap: 0.1rem; padding-block: 0.6rem; border-top: 1px solid #ffffff40; }
+.hello-panel strong { font-size: clamp(1.125rem, 0.95rem + 0.6vw, 1.5rem); font-weight: 500; font-stretch: 88%; line-height: 1.15; letter-spacing: -0.02em; transition: transform 0.6s var(--ease-out); }
+.hello-panel li span { color: #b9c1c5; font-size: var(--text-sm); }
+@media (hover: hover) { .hello-panel a:hover strong { transform: translateX(0.4em); } }
+@media (min-width: 60rem) { .hello:not([data-live]) .hello-stage { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; } }
+
+/* The scene: one pinned frame. It starts and ends black, like the scenes before and after it. */
+.hello[data-live] { height: 720svh; }
+[data-live] > .hello-stage { position: sticky; top: 0; display: block; height: 100svh; padding: 0; overflow: hidden; }
+[data-live] .hello-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+[data-live] .hello-canvas.on { visibility: visible; }
+[data-live] .hello-flash { display: block; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+[data-live] :is(.hello-promise, .hello-photo, .hello-panel h2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-live] .hello-say { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(1.5rem, 6svh, 4rem); max-width: 31em; opacity: 0; will-change: opacity, transform; }
+[data-live] .hello-panel { position: absolute; left: 3.5vw; bottom: clamp(1.25rem, 5svh, 3.5rem); width: min(40vw, 36rem); opacity: 0; pointer-events: none; will-change: opacity, transform; }
+[data-live] .hello-panel::before { content: ""; position: absolute; z-index: -1; inset: 0 -1rem; background: linear-gradient(90deg, #000b 55%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); }
+[data-live] .hello-panel.on { pointer-events: auto; }
+@media (max-aspect-ratio: 95/100) {
+  [data-live] .hello-panel { left: var(--gutter); right: var(--gutter); width: auto; gap: 0.75rem; bottom: 1rem; }
+  [data-live] .hello-panel li a { min-height: 44px; align-content: center; padding-block: 0.3rem; }
+  [data-live] .hello-panel li span { display: none; }
+}
+@media (max-height: 40rem) { [data-live] .hello-panel li span { display: none; } [data-live] .hello-panel { gap: 0.6rem; } }
+@media (max-height: 30rem) and (min-aspect-ratio: 1) {
+  [data-live] .hello-say { font-size: 1.125rem; bottom: 1rem; }
+  [data-live] .hello-panel { width: 46vw; }
+  [data-live] .hello-role { font-size: 0.9375rem; line-height: 1.35; }
+  [data-live] .hello-panel ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+  [data-live] .hello-panel strong { font-size: 1rem; }
+}

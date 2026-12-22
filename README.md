@@ -28,7 +28,7 @@ npm run build      # production build check
 
 The plain-text version (`/llms.txt`, `/llms-full.txt`, `/ai`, and `/index.md` after any page address), the sitemap and the share pictures are made from the same files. A new project, lab piece or note appears in all of them on the next deploy.
 
-The two star loops come from `blender/star/star.py`.
+The two star loops come from `blender/star/star.py`. The 3D letters come from `blender/type/build.py`: run it again after changing a section heading, or the new heading shows as plain text. The photo cutouts come from `scripts/cut-photos.py`.
 
 ## Deploy checklist (Vercel)
 

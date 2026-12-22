@@ -27,7 +27,7 @@ export function Services() {
   const go = (d: number) => { setAuto(false); setAt((a) => (a + d + N) % N); };
 
   return (
-    <section id="services" aria-labelledby="services-title" className="sec on-dark sec-services" data-tone="galaxy" data-galaxy="">
+    <section id="services" aria-labelledby="services-title" className="sec on-dark sec-services" data-galaxy="">
       <SectionHead id="services-title" name={servicesIntro.name} headline={servicesIntro.headline} />
       <div
         ref={deck}

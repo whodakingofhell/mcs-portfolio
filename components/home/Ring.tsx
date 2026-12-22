@@ -94,7 +94,7 @@ export function Ring() {
     };
   }, []);
   return (
-    <section ref={sec} id="more" aria-labelledby="more-title" className="sec on-dark sec-ring" data-tone="galaxy" data-galaxy="">
+    <section ref={sec} id="more" aria-labelledby="more-title" className="sec on-dark sec-ring" data-galaxy="">
       <div className="ring-pin">
         <SectionHead id="more-title" name={ring.name} headline={ring.headline} />
         <div className="ring-stage">

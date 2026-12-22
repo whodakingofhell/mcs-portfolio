@@ -1,0 +1,36 @@
+/* The last scene. Plain first; [data-live] pins it for the black hole. */
+.end { position: relative; background: #000; }
+.end-stage { padding: clamp(6rem, 14vw, 12rem) var(--gutter); }
+.end canvas, .end-hold { display: none; }
+.end-panel { display: grid; justify-items: center; gap: 1.5rem; text-align: center; }
+.end-works { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem; margin-bottom: 4rem; }
+.end-works a { display: grid; justify-items: center; gap: 0.5rem; padding: 0.5rem; color: #a7b0b4; transition: color 0.25s; }
+.end-works a:is(:hover, :focus-visible) { color: #fff; }
+.end-works svg { width: 8.5rem; overflow: visible; fill: #fff; }
+.end-works polyline { fill: none; stroke: #a7b0b4; stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.5; transition: opacity 0.25s; }
+.end-works a:is(:hover, :focus-visible) polyline { opacity: 1; }
+.end-panel p { max-width: 34em; font-size: 1.125rem; }
+.end-panel div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.end[data-live] { height: 520svh; }
+[data-live] > .end-stage { position: sticky; top: 0; height: 100svh; padding: 0; overflow: hidden; }
+.end[data-live] canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; background: #000; }
+.end[data-live] h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.end[data-live] .end-hold { display: inline-flex; position: absolute; left: 50%; bottom: calc(2rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); opacity: 0; background: #000; touch-action: manipulation; white-space: nowrap; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.end[data-live] .end-hold:is(:hover, :active) { background: #fff; }
+.end[data-live] .end-panel { position: absolute; inset: auto var(--gutter) clamp(1.5rem, 9svh, 6rem); opacity: 0; pointer-events: none; }
+.end[data-live] :is(.end-panel, .end-works).on { pointer-events: auto; }
+.end[data-live] .end-works { position: absolute; inset: 0; margin: 0; opacity: 0; pointer-events: none; }
+.end[data-live] .end-works a { position: absolute; translate: -50% 0; white-space: nowrap; font-size: 0.9375rem; }
+.end[data-live] .end-works svg { width: min(13vw, 18svh); }
+.end[data-live] a:nth-child(1) { left: 13%; top: 16svh; }
+.end[data-live] a:nth-child(2) { left: 37%; top: 8svh; }
+.end[data-live] a:nth-child(3) { left: 63%; top: 8svh; }
+.end[data-live] a:nth-child(4) { left: 87%; top: 16svh; }
+@media (max-aspect-ratio: 1) {
+  .end[data-live] .end-works svg { width: min(27vw, 14svh); }
+  .end[data-live] a:is(:nth-child(1), :nth-child(3)) { left: 27%; }
+  .end[data-live] a:is(:nth-child(2), :nth-child(4)) { left: 73%; }
+  .end[data-live] a:nth-child(-n + 2) { top: 8svh; }
+  .end[data-live] a:nth-child(n + 3) { top: 24svh; }
+}
+@media (max-width: 22rem) and (max-height: 38rem) { .end[data-live] .end-panel p { display: none; } }

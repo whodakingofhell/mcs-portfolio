@@ -9,7 +9,7 @@ const FIRST = 5;
 export function Faq() {
   const [all, setAll] = useState(false);
   return (
-    <section id="questions" aria-labelledby="questions-title" className="sec on-dark sec-faq" data-tone="galaxy" data-galaxy="">
+    <section id="questions" aria-labelledby="questions-title" className="sec on-dark sec-faq" data-galaxy="">
       <SectionHead id="questions-title" name={faqIntro.name} headline={faqIntro.headline} right />
       <div className="faq">
         {faq.map((f, i) => (

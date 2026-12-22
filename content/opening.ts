@@ -69,7 +69,6 @@ export const shots: readonly ShotContent[] = [
     version: "v2",
     stills: ["0055", "0179"],
     screens: 7,
-    follows: true,
   },
   {
     // Through the keyhole of its own logo, into a vault of games.
