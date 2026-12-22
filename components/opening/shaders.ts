@@ -27,13 +27,13 @@ float arms(float r, float a){
 float well(float r){ return uWell*.52/(r + .20)*exp(-r*.5); }
 float wall(float r){ return 1. + uWell*2.4*exp(-r*1.7); }           // matter crowds and brightens on its way down
 vec3 place(float r, float a, float y){ float w = r + .015 + .13*uWell*exp(-r*2.); return vec3(cos(a)*w, y*(1. - .8*uWell) - well(r), sin(a)*w); }
-// Milky Way colours, shared with the numbers in the introduction: gold core, blue arms, violet rim, and rose knots of gas along the arms.
+// Milky Way colours, the same families as the numbers in the introduction (lib/milkyWay.ts): gold core, blue arms, violet rim, and rose knots of gas along the arms.
 vec3 tint(float r, float h, float arm){
-  vec3 c = mix(vec3(1., .80, .50), vec3(1., .62, .56), smoothstep(.15, 1.1, r));
-  c = mix(c, vec3(.42, .68, 1.), smoothstep(.7, 2.2, r));
-  c = mix(c, vec3(.60, .48, 1.), smoothstep(2.8, 5.6, r));
-  c = mix(c, vec3(1., .36, .62), step(.80, h)*smoothstep(.25, .9, arm)*smoothstep(.5, 1.3, r));
-  return mix(c, vec3(1.), .30*step(.55, fract(h*7.3)))*1.5;             // some stars stay nearly white, as in the sky
+  vec3 c = mix(vec3(1., .74, .38), vec3(1., .48, .46), smoothstep(.15, 1.1, r));
+  c = mix(c, vec3(.30, .58, 1.), smoothstep(.7, 2.2, r));
+  c = mix(c, vec3(.55, .36, 1.), smoothstep(2.8, 5.6, r));
+  c = mix(c, vec3(1., .27, .55), step(.80, h)*smoothstep(.25, .9, arm)*smoothstep(.5, 1.3, r));
+  return mix(c, vec3(1.), .30*step(.55, fract(h*7.3)))*1.7;             // some stars stay nearly white, as in the sky
 }
 float lamp(vec3 p){ vec2 d = p.xz - uLamp; return exp(-dot(d,d)*2.6); }
 `;
