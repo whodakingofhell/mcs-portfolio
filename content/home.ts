@@ -20,14 +20,16 @@ export const work = {
   } as Record<string, string>,
 } as const;
 
-/** The introduction, shown as a book: the cover, the inside of the cover, then the contents page. */
+/** The introduction. `lines` and `nameLines` are the 3D letters; new characters need blender/type/build.py to run again. */
 export const hello = {
   title: "Hi, I'm Chester.",
-  role: "AI automation and full-stack developer",
-  promise: "I take over the work your team repeats.",
+  nameLines: ["Hi, I'm", "Chester."],
+  role: "AI automation and full-stack developer in the Philippines, open to remote and local roles.",
+  promise: "I automate the work you repeat.",
+  lines: ["I automate", "the work", "you repeat."],
+  /** The word that stands behind itself again and again, then closes into one. */
+  echo: "repeat.",
   text: "Give me a task someone does by hand every week. I build the software that does it, and a person still approves anything that matters.",
-  place: "Based in the Philippines. Open to remote and local roles.",
-  listTitle: "Things I've built",
   list: [
     { slug: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Checks each booking, handles the timezone, alerts the team." },
     { slug: "playvault-game-store", name: "PlayVault", line: "A game shop that tells me when an order comes in." },
