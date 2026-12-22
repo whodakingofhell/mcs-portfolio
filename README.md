@@ -56,3 +56,7 @@ Before launch, search the repo for `[CONFIRM]` and `[ADD VERIFIED METRIC]` and r
 - No database, so there is nothing for SQL or NoSQL injection to reach. If one is added later, use Prisma queries only (parameterized), never string-built SQL.
 - Secrets live only in Vercel environment variables.
 - The in-app rate limit is per server instance. For a hard limit, add a Vercel Firewall rate-limit rule on `/api/*`.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
