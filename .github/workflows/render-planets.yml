@@ -1,6 +1,6 @@
 name: render-planets
 # Renders the planets preview (blender/planets) on CPU runners, then commits the encoded clips to this branch.
-# SHOTS picks what to render again, VER is the version in the file names.
+# Pushing a change to this file starts it. SHOTS picks what to render again, VER is the version in the file names.
 on:
   push:
     branches: [claude/project-thread-6dlrtn]
