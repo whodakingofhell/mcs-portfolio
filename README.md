@@ -19,6 +19,7 @@ npm run build      # production build check
 | The planets, their projects and words | `content/orrery.ts` |
 | Words of the desk scene and the sunrise | `content/opening.ts`, `content/morning.ts` |
 | Case studies | `content/projects.ts`, `content/drafts.ts` |
+| What each project page opens on, and its screens | `content/cases.ts` (the planet pictures are made by `blender/orrery/stills/`) |
 | Services and questions | `content/services.ts`, `content/faq.ts` |
 | Lab pieces and their write-ups | `content/concepts.ts`, `content/labs.ts` |
 | Field notes | `content/notes.ts` |

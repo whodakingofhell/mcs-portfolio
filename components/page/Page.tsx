@@ -22,14 +22,14 @@ export function PageHead({ back, title, lede, facts, children, badge }: {
           <p className="page-lede">{lede}</p>
           {children && <div className="flex flex-wrap items-center gap-x-6 gap-y-3">{children}</div>}
         </div>
-        {facts && (
-          <dl className="facts">
-            {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-          </dl>
-        )}
+        {facts && <Facts facts={facts} />}
       </div>
     </header>
   );
+}
+
+export function Facts({ facts }: { facts: [string, string][] }) {
+  return <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
 /** One chapter of a page: a line, a heading that stays put while its content scrolls, then the content. */
