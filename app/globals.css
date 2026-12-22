@@ -7,12 +7,12 @@
 */
 @theme static {
   --color-*: initial;
-  --color-bg: #ffffff;
-  --color-surface: #eef1f1;
-  --color-ink: #000000;
-  --color-ink-muted: #565e61;
-  --color-border: #ccd3d4;
-  --color-accent: #000000;
+  --color-bg: #000000;
+  --color-surface: #11171a;
+  --color-ink: #ffffff;
+  --color-ink-muted: #a7b0b4;
+  --color-border: #313b40;
+  --color-accent: #ffffff;
 
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.45;
@@ -44,12 +44,10 @@
   --container: 100rem;
   --gutter: clamp(1rem, 0.4rem + 2.6vw, 3rem);
   --bar: 4.75rem;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
-/* Dark tokens: the home page always, the theme switch on inner pages, and any black band. */
-:root[data-theme="dark"],
-:root:has(.home),
+/* Black by default. .on-dark restores it inside a light sample. */
 .on-dark {
   --color-bg: #000000;
   --color-surface: #11171a;
@@ -59,7 +57,7 @@
   --color-accent: #ffffff;
   color-scheme: dark;
 }
-/* Light band inside a dark page. */
+/* A light sample inside the black page (the design token demo). */
 .on-light {
   --color-bg: #ffffff;
   --color-surface: #eef1f1;
@@ -183,6 +181,8 @@
 .motion .play-on-view .flow li::before { transform: scaleX(0); transition: transform 0.9s var(--ease-out); transition-delay: calc(var(--i) * 260ms); }
 .motion .play-on-view[data-played] .flow li::before { transform: none; }
 .flow strong { font-size: var(--text-xl); font-weight: 500; font-stretch: 84%; letter-spacing: -0.02em; line-height: 1.15; }
+/* Beside the heading, the first step sits under the line of the row itself. */
+@media (min-width: 60rem) { .flow li:first-child { padding-top: 0; border-top: 0; } .flow li:first-child::before { display: none; } }
 @media (min-width: 48rem) { .flow li { grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 6fr); align-items: baseline; } }
 
 /* ---------- Form parts ---------- */

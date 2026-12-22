@@ -2,7 +2,6 @@ import Link from "next/link";
 import { nav, site } from "@/content/site";
 import { AskAI, ModeSwitch } from "./AskAI";
 import { ShortcutHint } from "./Shortcuts";
-import { ThemeToggle } from "./ThemeToggle";
 
 export function SiteFooter() {
   return (
@@ -38,7 +37,7 @@ export function SiteFooter() {
           <a href="https://creativecommons.org/licenses/by/4.0/" className="text-link">CC BY 4.0</a>, merged and recoloured. Terrain around the Philippines courtesy of
           the U.S. Geological Survey (SRTM, GMTED2010) and NOAA (ETOPO1).
         </details>
-        <span className="contact-row"><ThemeToggle /><ShortcutHint /></span>
+        <ShortcutHint />
       </div>
     </footer>
   );

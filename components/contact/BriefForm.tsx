@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { gmailCompose } from "@/content/site";
+import { gmailCompose, site } from "@/content/site";
 import { briefRoles } from "@/content/contact";
 
 type Status = "idle" | "sending" | "sent" | "fallback" | "error";
@@ -10,6 +10,7 @@ export function BriefForm() {
   const id = useId();
   const [role, setRole] = useState<string>(briefRoles[0]);
   const [status, setStatus] = useState<Status>("idle");
+  const [letter, setLetter] = useState(""); // the visitor's words as a ready Gmail link, kept for when our own sending fails
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // The "Hire me" cards pick the matching option on their way here.
@@ -23,6 +24,8 @@ export function BriefForm() {
     e.preventDefault();
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const bodyText = `${data.message}\n\n${data.name}${data.company ? `, ${data.company}` : ""}\n${data.email}`;
+    setLetter(gmailCompose(`Portfolio: ${role}`, bodyText));
     setStatus("sending");
     setErrors({});
     try {
@@ -46,9 +49,7 @@ export function BriefForm() {
         return;
       }
       if (res.status === 503) {
-        // Email service unavailable: open Gmail compose with the brief filled in.
-        const bodyText = `${data.message}\n\n${data.name}${data.company ? `, ${data.company}` : ""}\n${data.email}`;
-        window.open(gmailCompose(`Portfolio: ${role}`, bodyText), "_blank", "noopener,noreferrer");
+        // Email service unavailable. A link, because browsers block a tab that opens by itself after a wait.
         setStatus("fallback");
         return;
       }
@@ -109,11 +110,15 @@ export function BriefForm() {
         <button type="submit" disabled={status === "sending"}>{status === "sending" ? "Sending" : "Send it"}</button>
         <div aria-live="polite">
           {wrong.map(([k, m]) => <p key={k} id={`${id}-${k}-err`} className="field-err">{m}</p>)}
-          {status === "fallback" && <p>Gmail should open in a new tab with your letter filled in.</p>}
+          {status === "fallback" && (
+            <p>
+              Your letter is ready. <a href={letter} target="_blank" rel="noopener noreferrer" className="text-link">Send it with Gmail</a>, or write to <a href={`mailto:${site.email}`} className="text-link">{site.email}</a>.
+            </p>
+          )}
           {status === "error" && (
             <p>
               That didn&apos;t send.{" "}
-              <a href={gmailCompose(`Portfolio: ${role}`)} target="_blank" rel="noopener noreferrer" className="text-link">Email me through Gmail</a> instead.
+              <a href={letter} target="_blank" rel="noopener noreferrer" className="text-link">Send the same letter with Gmail</a> instead.
             </p>
           )}
         </div>

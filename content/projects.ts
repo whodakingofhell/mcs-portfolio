@@ -141,7 +141,7 @@ export const projects: Project[] = [
       outcomes: [
         { label: "Status", value: "Ongoing collection" },
         { label: "This site", value: "Designed and built on the same rules" },
-        { label: "Next", value: "Gallery images and short write-ups" },
+        { label: "Where to see it", value: "The Design page, where every screen is a capture of something that runs" },
       ],
     },
   },

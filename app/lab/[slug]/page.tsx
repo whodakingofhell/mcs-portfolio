@@ -62,7 +62,7 @@ export default async function LabCase({ params }: Params) {
               ))}
             </ul>
           )}
-          {"images" in b && <div className={`flex flex-col gap-5 sm:flex-row sm:items-start${b.paras.length ? " mt-8" : ""}${b.images.length === 1 ? " max-w-xs" : ""}`}>{b.images.map((img) => <Fig key={img.src} img={img} />)}</div>}
+          {"images" in b && <div className={`flex flex-col gap-5 sm:flex-row sm:items-start${b.paras.length ? " mt-8" : ""}${b.images.length === 1 && b.images[0].height > b.images[0].width ? " max-w-xs" : ""}`}>{b.images.map((img) => <Fig key={img.src} img={img} />)}</div>}
         </Row>
       ))}
       <NextLink href={`/lab/${next.slug}`} title={next.title.split(":")[0]} />

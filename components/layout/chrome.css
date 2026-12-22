@@ -33,7 +33,7 @@ html:has(.menu[open]) { overflow: hidden; }
 .page-title .w > span { animation: up 1.1s var(--ease-out) backwards; animation-delay: calc(var(--i) * 40ms); }
 .motion .page-title.rise .w > span { transform: none; transition: none; }
 
-/* Footer: black in both themes. */
+/* Footer. */
 .foot { position: relative; background: #000; color: #fff; padding: clamp(3rem, 6vw, 6rem) var(--gutter) calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
 .foot-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 2rem; }
 .foot-cols h2 { margin-bottom: 0.4rem; font-size: var(--text-sm); font-stretch: 100%; font-weight: 400; letter-spacing: 0; color: #a7b0b4; }
@@ -50,7 +50,6 @@ html:has(.menu[open]) { overflow: hidden; }
 .mode > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; }
 .mode > [aria-current] { background: #fff; color: #000; }
 .mode > a:hover { background: #ffffff26; }
-.theme-toggle { min-height: 44px; padding: 0; color: #fff; }
 
 /* ---------- Plain-text view ---------- */
 .ai { min-height: 100svh; padding: calc(var(--bar) + 1.5rem) var(--gutter) 5rem; background: #02060a; color: #dfe8ec; font: 400 0.9375rem/1.65 var(--font-mono); }
