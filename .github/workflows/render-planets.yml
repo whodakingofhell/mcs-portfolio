@@ -9,8 +9,8 @@ permissions:
   contents: read
 env:
   N: '120'
-  VER: 'v1'
-  SHOTS: 'ceiling galaxy saturn mars earth sun'
+  VER: 'v2'
+  SHOTS: 'galaxy'
 jobs:
   plan:
     runs-on: ubuntu-latest

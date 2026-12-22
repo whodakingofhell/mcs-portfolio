@@ -16,11 +16,13 @@ const starts = stops.map((_, i) => stops.slice(0, i).reduce((n, s) => n + s.scre
 /** Where the camera is for a scroll position inside one stop. It waits above the map, and at the end of a project. */
 function clipAt(kind: Stop["kind"], p: number) {
   if (kind === "map") return p < 0.45 ? (p / 0.45) * 0.605 : p < 0.74 ? 0.605 : 0.605 + ((p - 0.74) / 0.26) * 0.395;
+  if (kind === "back") return 1 - p;
   return kind === "project" ? clamp(p / 0.72) : p;
 }
 /** How visible the words are at that position. */
 function wordsAt(kind: Stop["kind"], p: number) {
   if (kind === "map") return ss(0.36, 0.45, p) * (1 - ss(0.74, 0.8, p));
+  if (kind === "back") return ss(0.4, 0.5, p) * (1 - ss(0.88, 0.95, p));
   if (kind === "project") return ss(0.64, 0.72, p) * (1 - ss(0.93, 0.97, p));
   return ss(0.12, 0.2, p) * (1 - ss(0.7, 0.8, p));
 }
@@ -39,6 +41,7 @@ function Words({ stop }: { stop: Stop }) {
         <p>{project ? project.outcome : stop.text}</p>
       </div>
       {project ? <Link href={`/work/${project.slug}`} className="voyage-link">Read how it works<span className="sr-only">: {stop.title}</span></Link> : null}
+      {stop.kind === "back" ? <Link href="/#contact" className="voyage-link">Contact me</Link> : null}
     </div>
   );
 }

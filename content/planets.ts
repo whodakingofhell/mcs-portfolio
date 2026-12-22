@@ -8,7 +8,7 @@ export type Stop = {
   still: string;
   /** Scroll length in screens: more is slower. */
   screens: number;
-  kind: "map" | "sky" | "planet" | "project";
+  kind: "map" | "sky" | "planet" | "project" | "back";
   title: string;
   text?: string;
   /** What ancient Egyptians called it, or what the carved sign means. */
@@ -33,7 +33,7 @@ export const stops: readonly Stop[] = [
     title: "Four planets, four projects",
     text: "Egyptian astronomers painted the night sky on tomb ceilings and told the hours by 36 groups of stars. Choose a gold sign, or keep scrolling.",
   },
-  { id: "milky-way", kind: "sky", clip: "/planets/galaxy", version: "v1", still: "0024", screens: 3, title: "The Milky Way", text: "Home is about 26,000 light years from the bright centre." },
+  { id: "milky-way", kind: "sky", clip: "/planets/galaxy", version: "v2", still: "0024", screens: 3, title: "The Milky Way", text: "Home is about 26,000 light years from the bright centre." },
   {
     id: "saturn", kind: "planet", clip: "/planets/saturn", version: "v1", still: "0024", screens: 3, title: "Saturn",
     old: "Horus, Bull of the Sky",
@@ -58,6 +58,8 @@ export const stops: readonly Stop[] = [
     text: "The black dot is Mercury crossing the Sun. The Sun was the first clock, and this project keeps appointments on time.",
   },
   { id: "appointments", kind: "project", clip: "/opening/booking", version: "v3", still: "0179", screens: 4.5, title: "AI Appointment Assistant", project: "ai-appointment-assistant" },
+  // The Milky Way flight backwards: out of our arm until the whole galaxy is in view, then black.
+  { id: "back", kind: "back", clip: "/planets/galaxy", version: "v2", still: "0024", screens: 3.5, title: "What should I automate for you?", text: "Tell me about one task you repeat every week." },
 ];
 
 /** Required by the licences of the maps and the font. */

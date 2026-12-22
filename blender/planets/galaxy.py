@@ -56,7 +56,10 @@ def march(W,H,o,r,u,f,foc,lod,gain):
                 z=o[2]+dz*t; st=max(.028,min(.55*abs(z)+.02*(1/max(.12,abs(dz)))*.6+.02,.5))
                 if T1<.01: break
                 x=o[0]+dx*t; y=o[1]+dy*t; ol,yg,cl,d=dens(x,y,z,lod); R=math.sqrt(x*x+y*y); w=math.exp(-R/4.2)
-                c0+=T0*st*(ol*(.62+.38*w)+yg*.42+cl*1.25); c1+=T1*st*(ol*(.56+.14*w)+yg*.70+cl*.34); c2+=T2*st*(ol*(.52-.17*w)+yg*1.22+cl*.52)
+                # light by place: gold in the old centre, rose where the arms begin, blue along them, violet at the rim, patches of teal and violet between
+                ro=math.exp(-((R-4.3)/1.5)**2)*.75; vi=1/(1+math.exp(-(R-9.6)/1.1)); g=vn(x*.42+31,y*.42+7,2.) if yg>1e-4 else .5; vi=min(1.,vi+.9*max(0.,g-.60)*2.5); te=max(0.,.36-g)*2.3*(1-vi); bl=max(0.,1-ro-vi*.8-te)
+                yg*=1.5; y0=1.05*ro+.72*vi+.10*te+.20*bl; y1=.40*ro+.36*vi+.88*te+.56*bl; y2=.74*ro+1.42*vi+1.05*te+1.50*bl
+                c0+=T0*st*(ol*(.44+.66*w)+yg*y0+cl*2.1); c1+=T1*st*(ol*(.34+.36*w)+yg*y1+cl*.34); c2+=T2*st*(ol*(.52-.30*w)+yg*y2+cl*.98)
                 T0*=math.exp(-d*st*2.6); T1*=math.exp(-d*st*3.7); T2*=math.exp(-d*st*5.1); t+=st
             im[j,i,0]=c0*gain; im[j,i,1]=c1*gain; im[j,i,2]=c2*gain
     return im
@@ -68,7 +71,7 @@ def keep(P,seed):
     return k
 def stars(n,seed=5):                                            # single stars, denser where the model is brighter
     g=np.random.default_rng(seed); R=g.random(n)**.62*14.5; t=g.random(n)*math.tau; P=np.stack([R*np.cos(t),R*np.sin(t),g.laplace(0,.11,n)],1).astype(np.float32); k=keep(P,0); s=g.random(n)*1.1<np.clip(k,.012,1); P=P[s]; m=len(P)
-    L=np.minimum(g.pareto(1.35,m)+.25,60).astype(np.float32); c=g.random(m)[:,None]; w=np.exp(-np.hypot(P[:,0],P[:,1])/3.5)[:,None]; blue=np.array([.66,.80,1.15]); gold=np.array([1.15,.86,.56]); m_=np.clip(w*1.2+c**2*.55,0,1); return P,L,(blue*(1-m_)+gold*m_).astype(np.float32)
+    L=np.minimum(g.pareto(1.35,m)+.25,60).astype(np.float32); c=g.random(m)[:,None]; w=np.exp(-np.hypot(P[:,0],P[:,1])/3.5)[:,None]; blue=np.array([.50,.74,1.30]); gold=np.array([1.25,.80,.42]); m_=np.clip(w*1.2+c**2*.55,0,1); return P,L,(blue*(1-m_)+gold*m_).astype(np.float32)
 @njit(fastmath=True,cache=True)
 def splat(im,X,Y,B,Cc,S):
     H,W=im.shape[:2]
@@ -83,7 +86,7 @@ def ss(a,b,x): x=min(1,max(0,(x-a)/(b-a))); return x*x*(3-2*x)
 def look(o,t,roll):
     f=np.array(t,float)-o; f/=np.linalg.norm(f); up=np.array([math.sin(roll),0,math.cos(roll)]) if abs(f[2])<.98 else np.array([math.sin(roll),math.cos(roll),0]); r=np.cross(f,up); r/=np.linalg.norm(r); return r,np.cross(r,f),f
 def tone(c):                                                    # filmic shoulder that keeps the colour of bright parts
-    c=np.maximum(c-.012,0)*1.12
+    g=c.mean(2,keepdims=True); c=np.maximum(g+(c-g)*1.32-.012,0)*1.12
     l=c.max(2,keepdims=True)+1e-6; m=1-np.exp(-l*1.15); c=c/l*m; w=np.clip((m-.80)/.2,0,1)**2*.55; c=c*(1-w)+m*w; return np.clip(c,0,1)**(1/2.2)
 N=int(os.environ.get('N','120')); SUN=np.array([-8.2,0.0,.02])
 def cam(t):                                                     # from above the whole disc, sweeping round it and down into the arm that holds the Sun
