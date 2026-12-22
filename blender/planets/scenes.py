@@ -69,7 +69,7 @@ def mars(W,H):                                                  # Valles Mariner
     sun=lamp('SUN','sun',6.4,(1.,.86,.70),.009); az,el=math.radians(222),math.radians(17); aim(sun,(math.cos(az)*math.cos(el),math.sin(az)*math.cos(el),math.sin(el)),(0,0,0)); sc.world.node_tree.nodes['Background'].inputs[0].default_value=(.55,.32,.22,1); sc.world.node_tree.nodes['Background'].inputs[1].default_value=.028
     c0=(R*math.cos(B0)*math.sin((CX-.5)*span),-(CY-.5)*span*R); c0=np.array([c0[0],c0[1],-.03]); tall=H>W; far=1.55 if tall else 1.
     def at(t):
-        p=path([(0,(3.3,-2.9,.52)),(.30,(2.1,-2.75,.85)),(.62,(c0[0]+.10,c0[1]-1.15*far,1.45*far)),(.80,(c0[0],c0[1]-.36,.86*far)),(1,(c0[0],c0[1]-.10,-.035))],t); g=path([(0,(-1.2,.2,.0)),(.30,(-.4,-.45,0)),(.62,c0),(.80,c0+[0,-.04,0]),(1,c0+[0,-.07,-.5])],t); r,u,f=look(p,g,0); return p,r,u,f,(27 if not tall else 34)
+        p=path([(0,(3.3,-2.9,.52)),(.30,(2.1,-2.75,.85)),(.62,(c0[0]+.10,c0[1]-1.15*far,1.45*far)),(.80,(c0[0],c0[1]-.36,.86*far)),(1,(c0[0]-.06,c0[1]+.035,.03))],t); g=path([(0,(-1.2,.2,.0)),(.30,(-.4,-.45,0)),(.62,c0),(.80,c0+[-.02,-.01,0]),(1,c0+[-.06,.045,-.5])],t); r,u,f=look(p,g,0); return p,r,u,f,(27 if not tall else 34)
     return sc,cam,at,dict(sky=.8,glow=.02)
 def run(kind,W,H,OUT,fr):
     os.makedirs(OUT,exist_ok=True); t0=time.time(); sc,cam,at,kw=globals()[kind](W,H); print('built',round(time.time()-t0,1),flush=True)

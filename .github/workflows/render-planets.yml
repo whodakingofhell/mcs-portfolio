@@ -10,7 +10,7 @@ permissions:
 env:
   N: '120'
   VER: 'v2'
-  SHOTS: 'galaxy'
+  SHOTS: 'mars'
 jobs:
   plan:
     runs-on: ubuntu-latest
