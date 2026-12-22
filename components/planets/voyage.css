@@ -8,6 +8,8 @@
 /* The map's words keep to the left, clear of the gold signs. */
 [data-kind="map"] .voyage-words { inset: 0 auto 0 0; width: min(36vw, 34rem); grid-template-columns: minmax(0, 1fr); align-content: end; padding: 0 3rem 3rem var(--gutter); background: linear-gradient(90deg, #000000e6 55%, #0000); }
 [data-kind="map"] .voyage-words h2 { font-size: clamp(2rem, 3.6vw, 4rem); }
+.voyage-words h2 i { display: inline-block; font-style: normal; }
+.voyage-word { display: inline-block; white-space: nowrap; }
 .voyage-words p { max-width: 44ch; }
 .voyage-old { margin-bottom: 0.25rem; font-weight: 600; }
 .voyage-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.125rem; background: #fff; color: #000; font-weight: 500; white-space: nowrap; }
@@ -24,7 +26,11 @@
   html[data-theme] .voyage-stop.on { visibility: visible; }
   html[data-theme] .voyage-stop video { display: block; }
   html[data-theme] .voyage-still { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; }
-  html[data-theme] .voyage-words { z-index: 2; opacity: 0; visibility: hidden; }
+  /* --w is how far the words are up. The title's letters have their own way in, so it leaves them alone. */
+  html[data-theme] .voyage-words { z-index: 2; visibility: hidden; background: none; }
+  html[data-theme] .voyage-words::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#0000, #000b 45%, #000000e6); opacity: var(--w, 0); }
+  html[data-theme] [data-kind="map"] .voyage-words::before { background: linear-gradient(90deg, #000000e6 55%, #0000); }
+  html[data-theme] .voyage-words > :not(h2) { opacity: var(--w, 0); }
 
   /* The gold signs on the carved map. The inner box covers the screen the way the clip does, so the targets sit on the stone. */
   html[data-theme] .voyage-plates { position: absolute; inset: 0; z-index: 3; display: block; overflow: hidden; visibility: hidden; pointer-events: none; }
@@ -54,4 +60,5 @@
 }
 @media (max-aspect-ratio: 4/5) {
   [data-kind="map"] .voyage-words { inset: auto 0 0; width: auto; padding: 5rem var(--gutter) calc(1.5rem + env(safe-area-inset-bottom, 0px)); background: linear-gradient(#0000, #000c 40%, #000000e6); }
+  html[data-theme] [data-kind="map"] .voyage-words::before { background: linear-gradient(#0000, #000c 40%, #000000e6); }
 }

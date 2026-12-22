@@ -13,6 +13,8 @@ export type Stop = {
   text?: string;
   /** What ancient Egyptians called it, or what the carved sign means. */
   old?: string;
+  /** How the title's letters arrive: see components/planets/letters.ts. */
+  letters: "lamps" | "arms" | "back" | "rings" | "ground" | "dot" | "depth";
   /** Slug of the project this stop shows. */
   project?: string;
 };
@@ -29,37 +31,37 @@ export const planets: readonly { id: PlanetId; name: string; project: string; si
 
 export const stops: readonly Stop[] = [
   {
-    id: "map", kind: "map", clip: "/planets/ceiling", version: "v1", still: "0066", screens: 4.5,
+    id: "map", kind: "map", letters: "lamps", clip: "/planets/ceiling", version: "v1", still: "0066", screens: 4.5,
     title: "Four planets, four projects",
     text: "Egyptian astronomers painted the night sky on tomb ceilings and told the hours by 36 groups of stars. Choose a gold sign, or keep scrolling.",
   },
-  { id: "milky-way", kind: "sky", clip: "/planets/galaxy", version: "v2", still: "0024", screens: 3, title: "The Milky Way", text: "Home is about 26,000 light years from the bright centre." },
+  { id: "milky-way", kind: "sky", letters: "arms", clip: "/planets/galaxy", version: "v2", still: "0024", screens: 3, title: "The Milky Way", text: "Home is about 26,000 light years from the bright centre." },
   {
-    id: "saturn", kind: "planet", clip: "/planets/saturn", version: "v1", still: "0024", screens: 3, title: "Saturn",
+    id: "saturn", kind: "planet", letters: "rings", clip: "/planets/saturn", version: "v1", still: "0024", screens: 3, title: "Saturn",
     old: "Horus, Bull of the Sky",
     text: "Countless pieces of ice, all kept in line. PAIOS does that for ten agent jobs.",
   },
-  { id: "paios", kind: "project", clip: "/opening/paios", version: "v1", still: "0119", screens: 4, title: "PAIOS", project: "paios-agent-ops" },
+  { id: "paios", kind: "project", letters: "depth", clip: "/opening/paios", version: "v1", still: "0119", screens: 4, title: "PAIOS", project: "paios-agent-ops" },
   {
-    id: "mars", kind: "planet", clip: "/planets/mars", version: "v1", still: "0066", screens: 3, title: "Mars",
+    id: "mars", kind: "planet", letters: "ground", clip: "/planets/mars", version: "v1", still: "0066", screens: 3, title: "Mars",
     old: "Horus the Red",
     text: "The sign cut into the plain is a senet board, a game played along the Nile 5,000 years ago. PlayVault sells the newer kind.",
   },
-  { id: "playvault", kind: "project", clip: "/opening/play", version: "v2", still: "0119", screens: 4, title: "PlayVault", project: "playvault-game-store" },
+  { id: "playvault", kind: "project", letters: "depth", clip: "/opening/play", version: "v2", still: "0119", screens: 4, title: "PlayVault", project: "playvault-game-store" },
   {
-    id: "earth", kind: "planet", clip: "/planets/earth", version: "v1", still: "0084", screens: 3, title: "Earth",
+    id: "earth", kind: "planet", letters: "lamps", clip: "/planets/earth", version: "v1", still: "0084", screens: 3, title: "Earth",
     old: "Its sign here is a house",
     text: "The Philippines at night. The lights sit where real towns are. Skyland helps people find a home there.",
   },
-  { id: "skyland", kind: "project", clip: "/opening/night", version: "v2", still: "0179", screens: 4.5, title: "Philippine Skyland", project: "skyland-real-estate" },
+  { id: "skyland", kind: "project", letters: "depth", clip: "/opening/night", version: "v2", still: "0179", screens: 4.5, title: "Philippine Skyland", project: "skyland-real-estate" },
   {
-    id: "mercury", kind: "planet", clip: "/planets/sun", version: "v1", still: "0066", screens: 3, title: "Mercury",
+    id: "mercury", kind: "planet", letters: "dot", clip: "/planets/sun", version: "v1", still: "0066", screens: 3, title: "Mercury",
     old: "A dot in a disc was the sign for the sun",
     text: "The black dot is Mercury crossing the Sun. The Sun was the first clock, and this project keeps appointments on time.",
   },
-  { id: "appointments", kind: "project", clip: "/opening/booking", version: "v3", still: "0179", screens: 4.5, title: "AI Appointment Assistant", project: "ai-appointment-assistant" },
+  { id: "appointments", kind: "project", letters: "depth", clip: "/opening/booking", version: "v3", still: "0179", screens: 4.5, title: "AI Appointment Assistant", project: "ai-appointment-assistant" },
   // The Milky Way flight backwards: out of our arm until the whole galaxy is in view, then black.
-  { id: "back", kind: "back", clip: "/planets/galaxy", version: "v2", still: "0024", screens: 3.5, title: "What should I automate for you?", text: "Tell me about one task you repeat every week." },
+  { id: "back", kind: "back", letters: "back", clip: "/planets/galaxy", version: "v2", still: "0024", screens: 3.5, title: "What do you repeat?", text: "Tell me one task that takes up your week." },
 ];
 
 /** Required by the licences of the maps and the font. */

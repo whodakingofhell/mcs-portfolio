@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { planets, stops, type Stop } from "@/content/planets";
 import { projects } from "@/content/projects";
+import { letterflight } from "./letters";
 import "./voyage.css";
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -35,7 +36,10 @@ function Words({ stop }: { stop: Stop }) {
   const project = projects.find((p) => p.slug === stop.project);
   return (
     <div className="voyage-words">
-      <h2>{stop.title}</h2>
+      <h2>
+        <span className="sr-only">{stop.title}</span>
+        <span aria-hidden="true">{stop.title.split(" ").map((w, i) => <Fragment key={i}>{i ? " " : null}<span className="voyage-word">{Array.from(w).map((c, k) => <i key={k}>{c}</i>)}</span></Fragment>)}</span>
+      </h2>
       <div>
         {stop.old ? <p className="voyage-old">{stop.old}</p> : null}
         <p>{project ? project.outcome : stop.text}</p>
@@ -58,6 +62,7 @@ export function Voyage() {
     const items = Array.from(root.querySelectorAll<HTMLElement>(".voyage-stop")), videos = items.map((e) => e.querySelector("video")!), words = items.map((e) => e.querySelector<HTMLElement>(".voyage-words")!), stills = items.map((e) => e.querySelector<HTMLElement>(".voyage-still")!);
     const picks = Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-go]")), plates = root.querySelector<HTMLElement>(".voyage-plates")!, nav = root.querySelector<HTMLElement>(".voyage-nav")!;
     const ready = stops.map(() => false);
+    const letters = items.map((e, k) => letterflight(e, stops[k], videos[k], stills[k].querySelector("img")!));
     let raf = 0, last = 0, at = -1, shown = -1, flight = 0;
 
     const drop = (i: number) => {
@@ -92,6 +97,7 @@ export function Voyage() {
         items.forEach((e, k) => e.classList.toggle("on", k === i));
         items.forEach((_, k) => { if (k < i - 1 || k > i + 1) drop(k); });
         words.forEach((e, k) => { if (k !== i) e.style.visibility = "hidden"; });
+        letters[i].measure();
         const planet = stop.kind === "project" ? stops[i - 1].id : stop.id;
         picks.forEach((a) => a.toggleAttribute("aria-current", a.dataset.go === planet));
       }
@@ -106,8 +112,9 @@ export function Voyage() {
       items[i].style.opacity = light.toFixed(3);
       stills[i].style.opacity = ready[i] ? "0" : ss(0.04, 0.14, p).toFixed(3);
       const w = wordsAt(stop.kind, p);
-      words[i].style.opacity = w.toFixed(3);
-      words[i].style.visibility = w < 0.01 ? "hidden" : "visible";
+      words[i].style.setProperty("--w", w.toFixed(3));
+      const seen = letters[i].draw(p, clipAt(stop.kind, p), ready[i]);
+      words[i].style.visibility = w < 0.01 && !seen ? "hidden" : "visible";
       const map = stop.kind === "map" ? w : 0;
       plates.style.opacity = map.toFixed(3);
       plates.style.visibility = map < 0.4 ? "hidden" : "visible";
@@ -147,8 +154,11 @@ export function Voyage() {
     }, { signal }));
     for (const e of ["wheel", "touchstart", "keydown"] as const) addEventListener(e, land, { signal, passive: true });
     addEventListener("scroll", kick, { signal, passive: true });
-    addEventListener("resize", kick, { signal });
+    addEventListener("resize", () => resize(), { signal });
+    const resize = () => { if (shown >= 0) letters[shown].measure(); kick(); };
+    document.fonts.ready.then(() => { if (!signal.aborted) resize(); });
     const reset = () => {
+      letters.forEach((l) => l.clear());
       videos.forEach((_, i) => drop(i));
       shown = -1;
       if (mq.matches) for (const e of [...items, ...words, ...stills, plates]) e.removeAttribute("style");
