@@ -87,6 +87,7 @@
     text-rendering: optimizeLegibility;
     scroll-padding-top: var(--bar);
   }
+  html { overflow-x: clip; } /* and on the body: with only one of the two, a letter canvas could still widen a phone page */
   body { min-height: 100dvh; font-size: var(--text-base); line-height: 1.55; overflow-x: clip; }
   h1, h2, h3 { font-weight: 500; font-stretch: 84%; letter-spacing: -0.03em; text-wrap: balance; }
   p { text-wrap: pretty; }

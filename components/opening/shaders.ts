@@ -265,7 +265,12 @@ void main(){
   float G = 1./uSize, gb = dot(ro + vec3(0., G, 0.), rd), gd = gb*gb - dot(ro + vec3(0., G, 0.), ro + vec3(0., G, 0.)) + G*G, tg = gd > 0. ? -gb - sqrt(gd) : 1e5;
   end = min(end, tg);
   bool hit = false;
-  for(int i = 0; i < 84; i++){
+  // Most of the box is empty: only trace rays that pass the dial's ball or the needle's line.
+  float up = 1. - uLock; vec3 mid = vec3(0., .14 + up*.5, 0.); vec3 w0 = ro - uLean*(up*1.3);
+  float s0 = clamp((dot(uLean, w0) - dot(rd, uLean)*dot(rd, w0))/max(1. - dot(rd, uLean)*dot(rd, uLean), 1e-3), 0., 1.4);
+  float line = length(cross(w0 - uLean*s0, rd));
+  bool may = length(cross(ro - mid, rd)) < .80*(1. + up*.7) || line < .24;
+  if(may) for(int i = 0; i < 72; i++){
     m = map(ro + rd*t); float r = m.x/(t*px);
     if(r < near){ near = r; nt = t; }
     if(m.x < .0006){ hit = true; break; }
@@ -274,7 +279,7 @@ void main(){
   vec3 col = vec3(0.); float al = 0.;
   if(tg < 1e4){                                                                 // its shadow and the lamp's light on the ground
     vec3 g = ro + rd*tg; float far = smoothstep(2.3, .9, length(g));
-    al = .62*(1. - shade(g + vec3(0., .012, 0.), l, 2.4))*far;
+    if(length(g.xz) < 1.75 + up*1.2) al = .62*(1. - shade(g + vec3(0., .012, 0.), l, 2.4))*far;
     vec3 v = lampAt - g; float n = max(v.y, 0.)/length(v)/(1. + 2.2*dot(v, v));
     col += vec3(1.,.80,.52)*n*.34*far;
   }
