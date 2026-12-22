@@ -21,16 +21,19 @@
 .book-page li a { display: grid; align-content: center; gap: 0.2rem; height: 100%; padding-block: 0.7rem; }
 .book-page strong { font-size: clamp(1.375rem, 1rem + 1.1vw, 2rem); font-weight: 500; font-stretch: 84%; line-height: 1.05; letter-spacing: -0.03em; transition: transform 0.6s var(--ease-out); }
 @media (hover: hover) { .book-page a:hover strong { transform: translateX(0.4em); } }
-@media (min-width: 60rem) { .book { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 48rem) { .book { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
+/* Too short a screen for a whole page of the book gets the flat version. */
+@media (min-height: 41rem) {
 @supports (animation-timeline: view()) {
   .motion .hello { height: 330svh; view-timeline: --hello block; }
   .motion .hello-stage { position: sticky; top: 0; display: grid; place-items: center; height: 100svh; padding: 0; overflow-x: clip; perspective: 2400px; }
   /* --w is one page. The spine is the left edge of the contents page. */
   .motion .book { --h: min(84svh, 58rem); --w: min(calc(var(--h) * 0.78), 44vw); --title: calc(var(--w) * 0.155); position: relative; display: block; width: calc(var(--w) * 2); max-width: none; height: var(--h); margin: 0; transform-style: preserve-3d; animation: book linear both; animation-timeline: --hello; }
   .motion :is(.book-page, .book-cover) { position: absolute; left: 50%; top: 0; width: var(--w); height: 100%; }
-  /* Set back a little: at the same depth its shadow cuts into the turning cover. */
-  .motion .book-page { transform: translateZ(-1.75rem); background: linear-gradient(90deg, #0002, #0000 7%), #fff; box-shadow: 0 0 0 1px #0001, 3px 3px 0 #f4f4f4, 4px 4px 0 #c9c9c9, 7px 7px 0 #f4f4f4, 8px 8px 0 #bdbdbd, 1rem 1.25rem 2.5rem #0005; }
+  .motion .book-page { background: linear-gradient(90deg, #0002, #0000 7%), #fff; }
+  /* The page block and its shadow, on a layer of their own: on the page they would cut into the turning cover. */
+  .motion .book::before { content: ""; position: absolute; left: 50%; top: 0; width: var(--w); height: 100%; transform: translateZ(-3px); background: #fff; box-shadow: 0 0 0 1px #0001, 3px 3px 0 #f4f4f4, 4px 4px 0 #c9c9c9, 7px 7px 0 #f4f4f4, 8px 8px 0 #bdbdbd, 1rem 1.25rem 2.5rem #0005; }
   .motion .book-cover { display: block; transform-origin: 0 50%; transform-style: preserve-3d; animation: cover-open ease-in-out both; animation-timeline: --hello; animation-range: contain 24% contain 62%; }
   .motion :is(.book-front, .book-inside) { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
   .motion .book-inside { transform: rotateY(180deg); background: linear-gradient(270deg, #0002, #0000 7%), #fff; }
@@ -55,10 +58,11 @@
   /* Phones: one page wide. The cover swings out of view and the contents page carries the promise. */
   @media (max-width: 59.99rem) and (max-aspect-ratio: 1) {
     .motion .book { --h: min(80svh, 46rem); --w: min(100vw - 2 * var(--gutter), 34rem); --title: calc(var(--w) * 0.165); width: var(--w); animation-name: book-phone; }
-    .motion :is(.book-page, .book-cover) { left: 0; }
+    .motion :is(.book-page, .book-cover), .motion .book::before { left: 0; }
     .motion .book-inside { display: none; }
     .motion .book-phone { display: block; margin-bottom: 1.25rem; font-size: clamp(1.75rem, 8.6vw, 2.75rem); }
     .motion .book-page li a { padding-block: 0.4rem; }
     .motion .book-page li span { font-size: 0.9375rem; line-height: 1.3; }
   }
+}
 }
