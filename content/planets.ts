@@ -6,8 +6,6 @@ export type Stop = {
   version: string;
   /** Frame used as the still, before the clip loads and for reduced motion. */
   still: string;
-  /** Where in the clip the flight stops, if before its end (0 to 1). */
-  until?: number;
   /** Scroll length in screens: more is slower. */
   screens: number;
   kind: "map" | "sky" | "planet" | "project" | "back";
@@ -45,7 +43,7 @@ export const stops: readonly Stop[] = [
   },
   { id: "paios", kind: "project", letters: "depth", clip: "/opening/paios", version: "v1", still: "0119", screens: 4, title: "PAIOS", project: "paios-agent-ops" },
   {
-    id: "mars", kind: "planet", letters: "ground", clip: "/planets/mars", version: "v1", still: "0066", until: 0.895, screens: 3, title: "Mars",
+    id: "mars", kind: "planet", letters: "ground", clip: "/planets/mars", version: "v2", still: "0066", screens: 3, title: "Mars",
     old: "Horus the Red",
     text: "The sign cut into the plain is a senet board, a game played along the Nile 5,000 years ago. PlayVault sells the newer kind.",
   },
