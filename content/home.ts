@@ -20,11 +20,13 @@ export const work = {
   } as Record<string, string>,
 } as const;
 
-/** The introduction. `promise` and `title` are cut in stone from public/hello/carved-v1.bin: run blender/type/carve.py after changing them. */
+/** The introduction. `lines` and `nameLines` are the same words as `promise` and `title`, broken into the lines the numbers build. */
 export const hello = {
   title: "Hi, I'm Chester.",
   role: "AI automation and full-stack developer in the Philippines, open to remote and local roles.",
   promise: "I automate the work you repeat.",
+  lines: ["I automate", "the work", "you repeat."],
+  nameLines: ["Hi, I'm", "Chester."],
   text: "Give me a task someone does by hand every week. I build the software that does it, and a person still approves anything that matters.",
   list: [
     { slug: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Checks each booking, handles the timezone, alerts the team." },
