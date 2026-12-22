@@ -139,7 +139,7 @@ export async function mountEnd(el: EndParts, signal: AbortSignal): Promise<(() =
     if (!near || lost) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(now - last, 100); last = now;
-    if (dt < 100) { slow += dt; if (++seen === 24) { if (slow / 24 > 23 && res > 0.45) { res *= 0.8; size(); } slow = seen = 0; } }
+    if (dt < 100) { slow += dt; if (++seen === 24) { if (slow / 24 > 23 && res > 0.65) { res *= 0.8; size(); } slow = seen = 0; } }
     const box = el.section.getBoundingClientRect(), want = clamp(-box.top / Math.max(1, box.height - innerHeight));
     pin = Math.abs(want - pin) > 0.25 ? want : pin + (want - pin) * 0.2;
     const p = pin; burst(p);
