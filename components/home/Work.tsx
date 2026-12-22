@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { work } from "@/content/home";
+import { shots } from "@/content/opening";
 import { getProject } from "@/content/projects";
 import { SectionHead } from "./Rise";
 import { WorkMedia } from "./WorkMedia";
+
+// A project with its own rendered shot above has just been shown full screen, so it gets no second card.
+const filmed = new Set<string>(shots.map((s) => s.project));
+const cards = work.order.filter((slug) => !filmed.has(slug));
 
 /** Stacked case cards. Each one pins, and the next slides over it. */
 export function Work() {
@@ -10,7 +15,7 @@ export function Work() {
     <section id="work" aria-labelledby="work-title" className="sec on-light" data-tone="white">
       <SectionHead id="work-title" name={work.name} headline={work.headline} right />
       <ol className="stack">
-        {work.order.map((slug) => {
+        {cards.map((slug) => {
           const p = getProject(slug)!;
           return (
             <li key={slug} className="case">
