@@ -137,7 +137,7 @@ def pad(loc,rot,m,s=1.):
 def console(x,y,z,rot,m,up=False):
     e=bpy.data.objects.new('con',None); C.objects.link(e); e.location=(x,y,z); e.rotation_euler=rot; small(bmesh_('b',(.30,.24,.030),M[m],.007),e,(0,0,.015)); small(bmesh_('b',(.296,.236,.012),M['plastic'],.001),e,(0,0,.034)); small(bmesh_('b',(.30,.24,.024),M[m],.007),e,(0,0,.050)); small(bmesh_('l',(.11,.002,.0022),M['led']),e,(-.06,-.1185,.034)); small(bmesh_('l',(.13,.002,.004),M['ink']),e,(.05,-.121,.052)); return e
 # ---------- the counter: oak, a glass front with consoles inside, a glass top
-CX=1.35; box(-CX,CX,CY-.33,CY+.33,Z0,Z0+.38,'oakx',.004); box(-CX,CX,CY+.29,CY+.33,Z0+.38,CT-.02,'oakx'); box(-CX,CX,CY-.325,CY+.29,Z0+.38,Z0+.392,'oakx'); box(-CX,CX,CY-.327,CY-.321,Z0+.392,CT-.020,'glass')
+CX=1.35; box(-CX,CX,CY-.33,CY+.33,Z0,Z0+.38,'oakx',.004); box(-CX,CX,CY+.29,CY+.33,Z0+.38,CT-.02,'oakx'); box(-CX,CX,CY-.325,CY+.29,Z0+.38,Z0+.392,'oakx'); gm=bpy.data.meshes.new('pane'); gm.from_pydata([(-CX,CY-.324,Z0+.392),(CX,CY-.324,Z0+.392),(CX,CY-.324,CT-.020),(-CX,CY-.324,CT-.020)],[],[(0,1,2,3)]); gm.materials.append(M['glass']); obj(gm)  # one sheet: a solid pane turns black at steep angles
 for x in(-CX,-CX/3,CX/3,CX): box(x-.009,x+.009,CY-.335,CY-.317,Z0+.38,CT-.02,'frame')
 for x in(-CX,CX): box(x-.012,x+.012,CY-.33,CY+.33,Z0+.38,CT-.02,'oak')
 box(-CX-.02,CX+.02,CY-.35,CY+.35,CT-.022,CT,'oakx',.004); box(-CX,CX,CY-.312,CY-.300,CT-.030,CT-.024,'lit')
