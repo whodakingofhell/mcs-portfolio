@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { pace, planets, played, scrollTo as spot } from "@/content/orrery";
+import { hole, pace, planets, played, scrollTo as spot } from "@/content/orrery";
 import { cue } from "@/lib/cue";
 import { playTour } from "./tour";
 import type { Frame } from "./scene";
@@ -35,6 +35,7 @@ function decoder(root: HTMLElement) {
   };
 }
 
+type Plate = [number, number, number, number] | null;
 /** Puts each planet's name where nothing bright or written is under it. A name only moves when its place has become clearly worse. */
 function labels(tags: HTMLElement[], text: HTMLElement[]) {
   type Box = [number, number, number, number];
@@ -48,7 +49,7 @@ function labels(tags: HTMLElement[], text: HTMLElement[]) {
   };
   return {
     measure,
-    place(discs: Frame["discs"], core: Frame["core"], W: number, H: number, now: number) {
+    place(discs: Frame["discs"], core: Frame["core"], W: number, H: number, now: number, well: Frame["hole"], plate: Plate) {
       if (now < next) return;
       if (!next) measure();
       next = now + 200;
@@ -61,6 +62,7 @@ function labels(tags: HTMLElement[], text: HTMLElement[]) {
           const b: Box = [d.x + x, d.y + y, d.x + x + w, d.y + y + h];
           let c = k * 1.5 - (k === side[i] ? 9 : 0);
           c += (Math.max(0, 8 - b[0]) + Math.max(0, b[2] - W + 8) + Math.max(0, 62 - b[1]) + Math.max(0, b[3] - H + 8)) * 20;
+          if (well) c += round(b, well.x, well.y, well.s * 4) * 1.5 + (plate && over(b, plate) ? 1500 : 0); // clear of the hole, and of its name
           c += round(b, core.x, core.y, core.r * 0.72) * 6 + round(b, core.x, core.y, core.r) * 0.9;
           discs.forEach((o, n) => { if (n !== i) c += round(b, o.x, o.y, o.r + 3) * 12; });
           for (const q of taken) c += over(b, q) ? 1500 + over(b, q) : 0; // two names on top of each other can't be read: anything is better
@@ -82,7 +84,7 @@ export function OrreryScene() {
     const $ = <T extends HTMLElement>(s: string) => Array.from(root.querySelectorAll<T>(s));
     const mq = matchMedia("(prefers-reduced-motion: reduce)"), tall = matchMedia("(max-aspect-ratio: 4/5)");
     const ac = new AbortController(), { signal } = ac;
-    let scene: { pulse(k: number): void; roam(on: boolean): void; nudge(x: number, y: number, z: number): void; stop(): void } | undefined, endTour: (() => void) | undefined, roaming = false;
+    let scene: { hole: { near(on: boolean): void; set(r: number): void } | null; pulse(k: number): void; roam(on: boolean): void; nudge(x: number, y: number, z: number): void; stop(): void } | undefined, endTour: (() => void) | undefined, roaming = false;
 
     // A private link greets the company by name.
     if (location.hash.startsWith("#hello=")) void import("../opening/greeting").then(async ({ invited }) => {
@@ -97,7 +99,8 @@ export function OrreryScene() {
     const saver = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
     const later = Array.from(document.querySelectorAll<HTMLElement>("[data-galaxy]"));
     const last0 = document.querySelector<HTMLElement>("#contact"), clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-    const names = labels(tags, [hero, hint]);
+    const names = labels(tags, [hero, hint, root.querySelector<HTMLElement>(".orr-free")!]), door = root.querySelector<HTMLElement>("[data-hole]")!, desk = root.querySelector<HTMLElement>(".orr-probe")!;
+    let plate: Plate = null, close = false, far = 0, own = 0, dist = 8;
     let done = false, shown = -2, playing = -1, mx = -1e4, my = -1e4, last = 0, flight = 0;
     const cues = [cue("core", 0.42), cue("earth", spot(2, 0.3)), cue("land", spot(2, 0.8)), cue("clouds", spot(3, 0.24)), cue("bell1", spot(4, 0.72)), cue("bell2", spot(4, 0.78)), cue("bell3", spot(4, 0.84))];
     stage.addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; }, { signal, passive: true });
@@ -134,7 +137,7 @@ export function OrreryScene() {
     // While a film fills the screen nothing behind it is drawn, except for this check that it still does.
     const covered = (at: number) => { const g = (at - pace.hero) / pace.stop, p = played(g - Math.floor(g)); return Math.floor(g) === shown && p > 0.74 && p < 0.86; };
 
-    const paint = ({ free, stop, p, discs, core, pin }: Frame) => {
+    const paint = ({ free, stop, p, discs, core, pin, hole: well }: Frame) => {
       const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000 || 0.016), at = Math.max(0, -root.getBoundingClientRect().top / innerHeight), W = stage.clientWidth, H = stage.clientHeight;
       last = now;
       done = false;
@@ -144,7 +147,16 @@ export function OrreryScene() {
       hero.style.visibility = h < 0.02 ? "hidden" : "";
       hint.style.opacity = h.toFixed(3);
       hero.style.transform = `translateY(${((1 - h) * -40).toFixed(1)}px)`;
-      const t = stop < 0 ? 1 - soft(0.1, 0.45, at) : 0;
+      const t = (stop < 0 ? 1 - soft(0.1, 0.45, at) : 0) * (1 - (well?.near ?? 0));
+      // the name of the black hole, above its disc on the right
+      const g = well && well.on > 0 ? t * soft(-0.05, 0.05, (well.x - 60) / W) : 0;
+      door.style.visibility = g > 0.02 ? "visible" : "hidden";
+      if (well && g > 0.02) {
+        const w = door.offsetWidth, h = door.offsetHeight, slim = tall.matches && H >= 700, x = Math.max(8, Math.min(W - w - 24, well.x + (slim ? -well.s * 4.6 - w : well.s * 5.6))), y = Math.max(72, Math.min(H - h - 8, well.y - well.s * (slim ? 7 : tall.matches ? 1.6 : 0.9)));
+        plate = [x - 4, y, x + w + 4, y + h];
+        door.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; door.style.opacity = g.toFixed(3);
+      }
+      if (close) tick(dt);
       tags.forEach((a, i) => {
         const d = discs[i], on = t > 0.02 && d.seen;
         a.style.visibility = on ? "visible" : "hidden";
@@ -154,7 +166,7 @@ export function OrreryScene() {
         a.style.width = a.style.height = `${(r * 2).toFixed(1)}px`;
         a.style.opacity = t.toFixed(3);
       });
-      if (t > 0.02) names.place(discs, core, W, H, now);
+      if (t > 0.02) names.place(discs, core, W, H, now, well, plate);
       if (stop !== shown) {
         shown = stop;
         stops.forEach((e, i) => { e.classList.toggle("on", i === stop); if (i !== stop) { e.classList.remove("full", "open"); words[i].style.visibility = portals[i].style.visibility = "hidden"; } if (Math.abs(i - stop) > 1) drop(i); });
@@ -195,6 +207,38 @@ export function OrreryScene() {
       else letters[stop].step(dt, w, mx, my, now);
     };
 
+    // The close view of the black hole: two clocks, a probe on a line, and one sentence about where it hangs.
+    const slide = desk.querySelector("input")!, say = (s: string) => desk.querySelector<HTMLElement>(s)!, fact = say("[data-fact]"), one = say("[data-far]"), two = say("[data-own]"), where0 = say("[data-at]");
+    const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`, speed = () => Math.sqrt(1 - 1 / dist);
+    let idea = -1, note = "";
+    const tell = (s: string) => { if (s !== note) fact.textContent = note = s; };
+    /** The slider is finer near the horizon. */
+    const probe = (r: number, moved = false) => {
+      dist = r; scene?.hole?.set(r); idea = -1;
+      if (moved) slide.value = String(Math.round(1000 * ((r - 1.001) / 8) ** (1 / 2.4)));
+      where0.textContent = `${r.toFixed(r < 1.1 ? 3 : 2)} ${hole.unit}`;
+      slide.setAttribute("aria-valuetext", `${r.toFixed(2)} ${hole.unit}. The probe's clock runs at ${(speed() * 100).toFixed(0)} percent.`);
+      say("[data-idea]").textContent = hole.more;
+      two.style.color = `rgb(255 ${Math.round(70 + 185 * speed() ** 1.6)} ${Math.round(40 + 215 * speed() ** 3)})`;
+      tell(hole.facts.find((f) => r >= f.from)!.line);
+    };
+    const tick = (dt: number) => { far += dt; own += dt * speed(); one.textContent = clock(far); two.textContent = clock(own); };
+    const visit = (on: boolean) => {
+      if (on === close || (on && !scene?.hole)) return;
+      if (on && roaming) roam(false);
+      close = on;
+      root.classList.toggle("near", on);
+      document.documentElement.classList.toggle("held", on);
+      if (on) { far = own = 0; probe(8, true); scrollTo({ top: root.getBoundingClientRect().top + scrollY, behavior: "instant" }); slide.focus({ preventScroll: true }); }
+      else { door.style.visibility = "visible"; door.focus({ preventScroll: true }); }
+      scene?.hole?.near(on);
+    };
+    slide.addEventListener("input", () => probe(1.001 + 8 * (Number(slide.value) / 1000) ** 2.4), { signal });
+    say("[data-idea]").addEventListener("click", (e) => { idea = (idea + 1) % hole.ideas.length; const q = hole.ideas[idea]; tell(`${q.sure ? hole.sure : hole.unsure} ${q.line}`); (e.currentTarget as HTMLElement).textContent = hole.next; }, { signal });
+    door.addEventListener("click", () => visit(true), { signal });
+    desk.querySelector("[data-away]")!.addEventListener("click", () => visit(false), { signal });
+    stage.addEventListener("wheel", (e) => { if (close && Math.abs(e.deltaY) > 4) visit(false); }, { signal, passive: true });
+
     // Free view. The page holds still, the galaxy doesn't.
     const roam = (on: boolean) => {
       if (on === roaming) return;
@@ -208,6 +252,7 @@ export function OrreryScene() {
     root.querySelector("[data-look]")!.addEventListener("click", () => roam(true), { signal });
     root.querySelector("[data-done]")!.addEventListener("click", () => roam(false), { signal });
     addEventListener("keydown", (e) => {
+      if (close && e.key === "Escape") return visit(false);
       if (!roaming) return;
       const k = ({ ArrowLeft: [-0.8, 0, 1], ArrowRight: [0.8, 0, 1], ArrowUp: [0, 0.6, 1], ArrowDown: [0, -0.6, 1], "+": [0, 0, 0.88], "=": [0, 0, 0.88], "-": [0, 0, 1.14] } as Record<string, [number, number, number]>)[e.key];
       if (e.key === "Escape") roam(false);
@@ -251,7 +296,7 @@ export function OrreryScene() {
       const a = (e.target as Element).closest<HTMLElement>("[data-go]");
       if (!a) return;
       e.preventDefault();
-      roam(false);
+      roam(false); visit(false);
       go(Number(a.dataset.go));
     }, { signal });
     for (const n of ["wheel", "touchstart", "keydown"] as const) addEventListener(n, land, { signal, passive: true });
@@ -261,10 +306,10 @@ export function OrreryScene() {
 
     void import("./scene").then(({ mountOrrery }) => {
       if (signal.aborted) return;
-      const un = mountOrrery(canvas, stage, where, paint, () => canvas.classList.add("on"));
+      const un = mountOrrery(canvas, stage, where, paint, () => canvas.classList.add("on"), (r) => probe(r, true));
       if (un) { scene = un; root.classList.add("live"); } else plain();
     }).catch(plain);
-    return () => { ac.abort(); land(); endTour?.(); roam(false); scene?.stop(); films.forEach((_, i) => drop(i)); };
+    return () => { ac.abort(); land(); endTour?.(); roam(false); visit(false); scene?.stop(); films.forEach((_, i) => drop(i)); };
   }, []);
   return null;
 }
