@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { hello } from "@/content/home";
-import { HelloScene } from "./HelloScene";
+import { HelloScene } from "./HelloScene.tsx";
 import { PickLink } from "./PickLink";
 import "./hello.css";
 

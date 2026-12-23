@@ -4,8 +4,8 @@
 type V = [number, number, number];
 type Program = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 
-/** Radius of the Sun against the glass sphere. */
-export const SR = 0.14;
+/** Radius in world units. */
+export const SR = 0.49;
 const SPIN = 0.034, LAG = 0.22, AR = 6, PR = 5; // the equator goes around in three minutes, the poles are slower
 const rad = Math.PI / 180, dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const mix3 = (...q: [V, number][]): V => [0, 1, 2].map((i) => q.reduce((s, [v, k]) => s + v[i] * k, 0)) as unknown as V;
@@ -90,6 +90,10 @@ vec4 sun(vec3 ro, vec3 rd, float foot, out float at){
   if (hit) {
     at = end; vec3 m = ro + rd * end; float mu = max(.02, -dot(m, rd)), f = foot / sqrt(mu); vec3 at0 = spot(m); vec4 a = skin(at0, f, 1.), b = skin(at0, f, 3.); float la = abs(at0.z);
     float close = smoothstep(.02, .004, foot), net = a.r * mix(1., .55 + .9 * b.r, close), v = (.12 + .95 * net) * (.24 + .95 * a.b) * mix(1., .62 + .76 * mix(a.g, b.g, .5), smoothstep(.03, .008, foot));
+    // Resolve the cellular network down to a pixel, fading filaments at a distance.
+    float detail = 1. - smoothstep(.008, .034, f);
+    v *= 1. + detail * (.62 * (a.g - .5) + .36 * (a.a - .5));
+    v = max(.015, (v - .32) * 1.24 + .32);
     v = mix(v, .10 + .30 * net + .25 * a.g * net, smoothstep(.80, .92, la + (a.b - .5) * .22)); // the poles are open: gas escapes and it is dark there
     float dark = 1., hot = 0.; vec3 fl = vec3(0.);
     for (int i = 0; i < ${AR}; i++) {

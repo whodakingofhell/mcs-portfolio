@@ -1,4 +1,4 @@
-/** Words and settings for the opening: a black glass galaxy with one planet for each project. The scene is in components/orrery. */
+/** Words and settings for the opening: an open sky with one planet for each project. The scene is in components/orrery. */
 export type Vec3 = readonly [number, number, number];
 
 /** How the camera stands at a planet: turn and height around it in degrees, distance in planet radii, and where the planet sits on screen (-1 to 1). */
@@ -23,7 +23,7 @@ export type Planet = {
   size: number;
   /** Place in the system: angle in degrees, distance from the middle, height. */
   orbit: Vec3;
-  /** Another angle for tall screens, where the glass hides more. */
+  /** Another angle for tall screens, where space is tighter. */
   orbitTall?: number;
   tilt: number;
   spin: number;
@@ -82,7 +82,7 @@ export const planets: readonly Planet[] = [
   {
     id: "jupiter", planet: "Jupiter", project: "citadel", name: "Citadel", line: "The guard that attacks itself.", proof: "Fourteen checks on its own defences. The code stays private.",
     film: { clip: "/opening/citadel", version: "v1", still: "0149", from: 0.1, rate: 1 },
-    size: 0.25, orbit: [398, 2.6, 0.55], tilt: 3, spin: 0.14, turn: 2.4, tint: [1, 0.78, 0.6], haze: 0.3, rock: 0, sun: [-0.8, 0.1, 0.4],
+    size: 0.25, orbit: [398, 2.6, 0.55], tilt: 3, spin: 0.012, turn: -0.84, tint: [1, 0.78, 0.6], haze: 0.3, rock: 0, sun: [-0.8, 0.1, 0.4],
     wide: { az: -34, el: 4, d: 3.6, at: [0.46, -0.02], roll: 8 }, tall: { az: -34, el: 4, d: 5.8, at: [0.05, 0.3], roll: 8 },
   },
 ];
