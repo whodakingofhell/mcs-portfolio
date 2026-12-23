@@ -106,6 +106,22 @@ test.describe("on the page", () => {
     await expect(said).toContainText("isn't the code");
     expect(faults).toEqual([]);
   });
+  test("the same code stays in the box when its time runs out", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-01-01T00:00:01Z") });
+    const { box, faults, said, press } = await go(page, "code"), code = box.getByLabel("Code");
+    await press("Sign in");
+    await expect(said).toContainText("You're in");
+    const used = await code.inputValue();
+    await page.clock.fastForward(35_000);
+    await expect(code).toHaveValue(used);
+    await press("Sign in");
+    await expect(said).toContainText("already used, and its time is up");
+    await page.clock.fastForward(31_000);
+    await expect(code).not.toHaveValue(used); // then a new one to try
+    await press("Sign in");
+    await expect(said).toContainText("You're in");
+    expect(faults).toEqual([]);
+  });
 });
 
 test.describe("with parts missing", () => {

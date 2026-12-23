@@ -123,32 +123,33 @@ const Price = ({ cue, show, say }: Desk<"price">) => {
 };
 
 const Code = ({ cue, show, say }: Desk<"code">) => {
-  const [now, setNow] = useState({ code: "", left: span }), [typed, setTyped] = useState(""), used = useRef(new Set<string>()), key = useRef<Uint8Array<ArrayBuffer>>(null);
+  const [now, setNow] = useState({ code: "", left: span }), [typed, setTyped] = useState(""), used = useRef(new Set<string>()), shown = useRef(""), hold = useRef(false), key = useRef<Uint8Array<ArrayBuffer>>(null);
   useEffect(() => {
     key.current ??= crypto.getRandomValues(new Uint8Array(20)); // made for this visit only
-    let old = "", off = false;
+    let off = false;
     const tick = async () => {
       const s = Date.now() / 1000, code = await codeAt(key.current!, s);
       if (off) return;
       setNow({ code, left: Math.ceil(span - (s % span)) });
-      if (code !== old) { old = code; setTyped(code); cue.current = { n: 0, code, ok: false }; show(); }
+      if (code !== shown.current && !hold.current) { shown.current = code; setTyped(code); cue.current = { n: 0, code, ok: false }; show(); }
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => { off = true; clearInterval(id); };
   }, [cue, show]);
   const enter = async () => {
-    const s = Date.now() / 1000, code = await codeAt(key.current!, s), left = Math.ceil(span - (s % span)), right = typed === code, seen = used.current.has(code), ok = right && !seen;
+    const s = Date.now() / 1000, code = await codeAt(key.current!, s), left = Math.ceil(span - (s % span)), right = typed === code, seen = used.current.has(typed), ok = right && !seen;
     if (ok) used.current.add(code);
+    hold.current = ok; shown.current = code; // the box keeps a used code until it was tried again, also when its time runs out
     cue.current = { n: cue.current.n + 1, code: typed, ok };
     show();
-    say(ok ? "You're in. Now try the same code again." : right ? `Refused. That code was already used, even though it has ${left} second${left === 1 ? "" : "s"} left.` : "Refused. That isn't the code.");
+    say(ok ? "You're in. Now try the same code again." : seen ? `Refused. That code was already used${right ? `, even though it has ${left} second${left === 1 ? "" : "s"} left` : ", and its time is up"}.` : "Refused. That isn't the code.");
   };
   return (
     <form className="pf-form" onSubmit={(e) => { e.preventDefault(); enter(); }}>
       <label className="pf-num">Code<input inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} required value={typed} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))} /></label>
       <button type="submit" className="btn-primary" disabled={!now.code}>Sign in</button>
-      <p className="pf-left" style={{ "--k": now.left / span } as React.CSSProperties}>New code in {now.left} seconds</p>
+      <p className="pf-left" style={{ "--k": now.left / span } as React.CSSProperties}>New code in {now.left} second{now.left === 1 ? "" : "s"}</p>
     </form>
   );
 };
