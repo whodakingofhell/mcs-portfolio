@@ -60,3 +60,5 @@ Before launch, search the repo for `[CONFIRM]` and `[ADD VERIFIED METRIC]` and r
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+The MIT License does not cover my resumes, photos of me or other personal content. Those are © Mark Chester Santos, all rights reserved.
