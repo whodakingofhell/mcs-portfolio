@@ -177,7 +177,7 @@ export function OrreryScene() {
       const full = Math.hypot(Math.max(d.x, W - d.x), Math.max(d.y, H - d.y)), near = d.r * 0.985;
       const lit = soft(0.47, 0.55, p) * (1 - soft(0.955, 0.995, p));
       gate.visibility = lit > 0 ? "visible" : "hidden";
-      gate.opacity = lit.toFixed(3);
+      gate.opacity = (open > 0.995 ? lit : Math.min(lit, 0.998)).toFixed(3); // Chrome takes a solid film for a full cover and leaves white outside the round edge
       const r = near + (full - near) * open * open * (1.6 - 0.6 * open);
       gate.clipPath = open > 0.995 ? "none" : `circle(${r.toFixed(1)}px at ${d.x.toFixed(1)}px ${d.y.toFixed(1)}px)`;
       gate.transform = "";
