@@ -79,4 +79,5 @@ The licence covers the code only. These keep their own terms and are not covered
 - Planet maps by Solar System Scope and town positions from GeoNames: CC BY 4.0. NASA images: see the credits in the site footer.
 - The font files, under their own licences.
 - `blender/planets/hiero-LICENSE.txt`, for the glyphs named there.
+- `public/orrery/dawn/baybayin-v1.woff2`, 17 letters of Noto Sans Tagalog: SIL Open Font License, see `baybayin-OFL.txt` beside it.
 - Photos of me, my name, my resumes and the product screenshots: all rights reserved.

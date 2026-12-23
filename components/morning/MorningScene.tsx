@@ -8,7 +8,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const HOLD = 0.84;
 export type Look = { cy: number; r: number; sx: number; sy: number; p: number };
 
-/** Ties the sunrise to the scroll and hands the letters the edge of the Earth and the place of the sun. */
+/** Ties the sunrise to the scroll and hands the sky the edge of the Earth and the place of the sun. */
 export function MorningScene() {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".mor")!, video = root.querySelector("video")!, foot = root.querySelector<HTMLElement>(".mor-foot")!, ships = root.querySelector<HTMLElement>(".mor-ships")!, time = root.querySelector<HTMLElement>(".mor-time")!;
@@ -20,7 +20,7 @@ export function MorningScene() {
     if (mq.matches || saver) return () => clearInterval(clock);
     root.classList.add("live");
     const rise = cue("earth", 0.42);
-    let raf = 0, last = 0, p = 0, near = false, seen = false, ready = false, letters: { draw(l: Look, dt: number, mx: number, my: number): boolean; stop(): void } | undefined, mx = -1e4, my = -1e4;
+    let raf = 0, last = 0, p = 0, near = false, seen = false, ready = false, later = 0, sky: { draw(l: Look, u: number, to: number, dt: number): number; stop(): void } | undefined;
 
     const load = () => {
       ready = false;
@@ -35,7 +35,7 @@ export function MorningScene() {
     };
     const frame = (now: number) => {
       raf = 0;
-      const dt = Math.min(now - last, 50) / 1000;
+      const dt = Math.min(now - last, 100) / 1000;
       last = now;
       const target = clamp(-root.getBoundingClientRect().top / (root.offsetHeight - innerHeight || 1));
       p += (target - p) * (1 - Math.exp(-dt * 10));
@@ -45,21 +45,22 @@ export function MorningScene() {
         const at = u * (video.duration - 0.04);
         if (Math.abs(video.currentTime - at) > 0.012) video.currentTime = at;
       }
-      // The letters follow the picture that is on screen, not the one being fetched.
+      // The sky follows the picture that is on screen, not the one being fetched.
       const shown = ready ? clamp(video.currentTime / (video.duration - 0.04)) : 1;
       const f = clamp((u - 0.7) / 0.16);
       foot.style.opacity = f.toFixed(3);
       foot.style.visibility = f < 0.01 ? "hidden" : "visible";
-      // the ships come out of the dark as the light reaches them, and go on with the scroll
-      ships.style.opacity = clamp((shown - 0.42) / 0.3).toFixed(3);
-      ships.style.transform = `translate3d(${((p - 1) * 14).toFixed(2)}vw, ${((1 - p) * 3).toFixed(2)}vh, 0)`;
+      if (!sky) ships.style.opacity = clamp((shown - 0.42) / 0.3).toFixed(3);
       rise(u);
-      const moving = letters?.draw(look(shown), dt, mx, my);
-      if (seen && (p !== target || moving || (ready && video.seeking))) kick();
+      const wait = sky?.draw(look(shown), u, clamp(target / HOLD), dt) ?? 1e9;
+      clearTimeout(later);
+      if (!seen) return;
+      if (p !== target || !wait || (ready && video.seeking)) kick();
+      else if (wait < 1e4) later = window.setTimeout(kick, wait);
     };
     const kick = () => {
       if (raf || !near) return;
-      if (!last || performance.now() - last > 100) last = performance.now() - 16;
+      if (!last || performance.now() - last > 200) last = performance.now() - 16;
       raf = requestAnimationFrame(frame);
     };
     video.addEventListener("loadeddata", () => { video.pause(); ready = true; video.style.opacity = "1"; kick(); }, { signal });
@@ -68,21 +69,19 @@ export function MorningScene() {
     addEventListener("scroll", kick, { signal, passive: true });
     addEventListener("resize", kick, { signal });
     tall.addEventListener("change", () => { if (video.src) load(); kick(); }, { signal });
-    root.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") { mx = e.clientX; my = e.clientY; kick(); } }, { signal, passive: true });
-    root.addEventListener("pointerleave", () => { mx = my = -1e4; kick(); }, { signal });
     // Fetched once the visitor is two screens away.
     const io = new IntersectionObserver(([e]) => {
       near = e.isIntersecting;
       if (near && !video.src) {
         load();
-        if (window.WebGL2RenderingContext && window.DecompressionStream) void import("./letters").then(({ mountLetters }) => mountLetters(root, signal, kick)).then((l) => { if (signal.aborted) l?.stop(); else { letters = l; kick(); } }).catch(() => {});
+        if (window.WebGL2RenderingContext && window.DecompressionStream) void import("./sky").then(({ mountSky }) => mountSky(root, video, signal, kick)).then((l) => { if (signal.aborted) l?.stop(); else { sky = l; kick(); } }).catch((e) => console.warn("sky:", e));
       }
       kick();
     }, { rootMargin: "200% 0px" });
     const on = new IntersectionObserver(([e]) => { seen = e.isIntersecting; kick(); });
     io.observe(root); on.observe(root);
     return () => {
-      ac.abort(); clearInterval(clock); io.disconnect(); on.disconnect(); cancelAnimationFrame(raf); letters?.stop();
+      ac.abort(); clearInterval(clock); io.disconnect(); on.disconnect(); cancelAnimationFrame(raf); clearTimeout(later); sky?.stop();
       video.removeAttribute("src"); video.load();
     };
   }, []);
