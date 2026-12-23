@@ -11,7 +11,8 @@ const screens = pace.hero + pace.stop * planets.length + pace.out + 1;
 export function Orrery() {
   return (
     <>
-      <noscript><style>{".orr{height:auto}.orr-stage{position:static;height:auto;overflow:visible}.orr-stop{position:relative;visibility:visible;opacity:1}.orr-canvas{position:absolute;height:100svh}"}</style></noscript>
+      {/* Without scripts this holds a real element, and orrery.css then shows the plain list. */}
+      <noscript><i hidden /></noscript>
       <div className="orr-poster" aria-hidden="true" />
       <canvas className="orr-canvas" aria-hidden="true" />
       <section id="top" className="op-dive orr" aria-labelledby="orr-title" style={{ "--screens": screens } as React.CSSProperties}>
