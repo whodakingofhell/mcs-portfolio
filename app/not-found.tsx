@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div className="container-page page">
-      <PageHead back={{ href: "/", label: "Home" }} title="That page isn't here." lede="The link might be old, or I moved the page when I rebuilt the site.">
+      <PageHead back={{ href: "/", label: "Home" }} sky="eclipse" title="That page isn't here." lede="The link might be old, or I moved the page when I rebuilt the site.">
         <Link href="/#work" className="btn-primary">See the work</Link>
         <Link href="/lab" className="text-link tap">Play something in the Lab</Link>
       </PageHead>

@@ -10,7 +10,7 @@ export const metadata = pageMeta("/design", "Design work: real screens", "Real s
 export default function DesignPage() {
   return (
     <div className="container-page page">
-      <PageHead back={{ href: "/", label: "Home" }} title="Screens that run" lede="These are captures of things I designed and then built. I start with what someone needs to see first, second and third, and colour comes last." />
+      <PageHead back={{ href: "/", label: "Home" }} sky="rings" title="Screens that run" lede="These are captures of things I designed and then built. I start with what someone needs to see first, second and third, and colour comes last." />
       <div className="mt-16 md:mt-28">
         {designGroups.map((g) => (
           <section key={g.title} className="design-group" aria-labelledby={g.title.replace(/\W+/g, "-")}>

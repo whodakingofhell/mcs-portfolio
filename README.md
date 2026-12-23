@@ -22,7 +22,8 @@ npm run build      # production build check
 | What each project page opens on, and its screens | `content/cases.ts` (the planet pictures are made by `blender/orrery/stills/`) |
 | Services and questions | `content/services.ts`, `content/faq.ts` |
 | Lab pieces and their write-ups | `content/concepts.ts`, `content/labs.ts` |
-| Field notes | `content/notes.ts` |
+| Field notes | `content/notes.ts`, their moving figures in `components/notes/` |
+| Skies on the Lab, Design, Notes and 404 pages | `components/sky/` (stills in `public/sky/` are frames of the same shaders at 40 seconds) |
 | Screens on the design page (images in `public/design/ui/`) | `content/gallery.ts` |
 | Photos of Mark | `public/me/` |
 | Work history (resume PDFs only, not shown on the site) | `content/experience.ts` |

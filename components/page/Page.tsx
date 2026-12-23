@@ -1,16 +1,21 @@
 import Link from "next/link";
 import { Rise } from "@/components/home/Rise";
+import { Sky } from "@/components/sky/Sky";
+import type { SkyKind } from "@/components/sky/shaders";
 
-/** Top of every inner page: a way back, a big title, a lede, and optional facts. */
-export function PageHead({ back, title, lede, facts, children, badge }: {
+/** Top of every inner page: a way back, a big title, a lede, and optional facts. With `sky`, a living scene fills the first screen behind it. */
+export function PageHead({ back, title, lede, facts, children, badge, sky }: {
   back: { href: string; label: string };
   title: string;
   lede: string;
   facts?: [string, string][];
   badge?: string;
+  sky?: SkyKind;
   children?: React.ReactNode;
 }) {
   return (
+    <>
+    {sky && <Sky kind={sky} />}
     <header className="page-head">
       <div>
         <Link href={back.href} className="text-link tap page-back">{back.label}</Link>
@@ -25,6 +30,7 @@ export function PageHead({ back, title, lede, facts, children, badge }: {
         {facts && <Facts facts={facts} />}
       </div>
     </header>
+    </>
   );
 }
 
