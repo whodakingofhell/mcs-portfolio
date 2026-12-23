@@ -4,13 +4,13 @@ import numpy as np, sys, gzip, math, os, random
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-P=np.pi; OUT=sys.argv[1]; R=np.random.default_rng(5)
+P=np.pi; OUT=sys.argv[1] if len(sys.argv)>1 else '.'; R=np.random.default_rng(5)
 HULL,LIGHT,SKIN,VEIL,FLAME=0,1,2,3,4                                                          # what a part is made of
 def ss(a,b,x): x=np.clip((x-a)/(b-a),0,1); return x*x*(3-2*x)
 class Mesh:
     def __init__(s): s.p=[];s.n=[];s.f=[];s.m=[];s.g=[];s.w=[];s.c=0
     def grid(s,f,nu,nv,mat,glow=0.,wrap=False,flip=False,bend=None):
-        u,v=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv+1)[:-1] if wrap else np.linspace(0,1,nv),indexing='ij'); q=np.stack(f(u,v),-1)*1.; nv2=q.shape[1]; i=np.arange(nu*nv2).reshape(nu,nv2); j=np.roll(i,-1,1) if wrap else i[:,1:]; a=i if wrap else i[:,:-1]
+        u,v=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv+1)[:-1] if wrap else np.linspace(0,1,nv),indexing='ij'); q=np.stack(np.broadcast_arrays(*f(u,v)),-1)*1.; nv2=q.shape[1]; i=np.arange(nu*nv2).reshape(nu,nv2); j=np.roll(i,-1,1) if wrap else i[:,1:]; a=i if wrap else i[:,:-1]
         F=np.concatenate([np.stack([a[:-1],a[1:],j[1:]],-1).reshape(-1,3),np.stack([a[:-1],j[1:],j[:-1]],-1).reshape(-1,3)]); q=q.reshape(-1,3)
         if wrap: c=q.mean(0); flip=np.einsum('ij,ij->i',q[F[:,0]]-c,np.cross(q[F[:,1]]-c,q[F[:,2]]-c)).sum()<0
         if flip: F=F[:,::-1]
@@ -158,5 +158,6 @@ def medusa():
         a=k/36*2*P; L=.9+.7*r.random(); h=r.random()*6; pr=.49
         M.tube(lambda t,a=a,L=L,h=h:(np.cos(a)*(pr+.05*np.sin(t*4+h)*t-.10*t),.19-L*t,np.sin(a)*(pr+.05*np.cos(t*3.4+h)*t-.10*t)),lambda t:.0036*(1-t)+.0008,22,3,SKIN,lambda u,v:.10+.9*(np.sin(u*40+h)>.92))
     M.save('medusa')
-for f in(ark,skiff,eel,manta,moth,shell,medusa):
-    if len(sys.argv)<3 or f.__name__ in sys.argv[2:]: f()
+if __name__=='__main__':
+    for f in(ark,skiff,eel,manta,moth,shell,medusa):
+        if len(sys.argv)<3 or f.__name__ in sys.argv[2:]: f()

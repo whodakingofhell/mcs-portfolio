@@ -1,11 +1,14 @@
 /** Ships and species that live around the planets: small meshes, lit by the same light as the planet they belong to. */
 import { base } from "./shaders";
+import { craftFrag, craftVert } from "./craft";
 
 type V = readonly [number, number, number];
-export type Kind = "ark" | "skiff" | "eel" | "manta" | "moth" | "shell" | "medusa";
+export type Kind = "ark" | "skiff" | "eel" | "manta" | "moth" | "shell" | "medusa" | "leviathan" | "heron";
 type Look = { move: number; dark: V; pale: V; glow: V; veil: V; sheen: number };
 /** How each kind moves and what it is made of. */
 const looks: Record<Kind, Look> = {
+  heron: { move: 7, dark: [0, 0, 0], pale: [0, 0, 0], glow: [1, 0.66, 0.34], veil: [0, 0, 0], sheen: 0 },
+  leviathan: { move: 6, dark: [0, 0, 0], pale: [0, 0, 0], glow: [1, 0.60, 0.26], veil: [0, 0, 0], sheen: 0 },
   ark: { move: 0, dark: [0.02, 0.022, 0.028], pale: [0.125, 0.118, 0.115], glow: [1, 0.62, 0.28], veil: [0, 0, 0], sheen: 0 },
   skiff: { move: 0, dark: [0.12, 0.1, 0.085], pale: [0.56, 0.47, 0.38], glow: [1, 0.66, 0.34], veil: [0, 0, 0], sheen: 0 },
   eel: { move: 1, dark: [0.045, 0.032, 0.026], pale: [0.34, 0.225, 0.13], glow: [1, 0.72, 0.36], veil: [1, 0.42, 0.12], sheen: 0.5 },
@@ -81,30 +84,49 @@ void main(){
   o = vec4(col, 1.) * seen * uFade;
 }`;
 
+/** Kinds that carry their own pictures of colour and form. */
+const painted = new Set<Kind>(["leviathan", "heron", "manta"]);
 type Program = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 export type One = { kind: Kind; pos: V; /** nose, up, side */ axes: readonly [V, V, V]; size: number; phase?: number; amp?: number; sun: V; /** the planet it belongs to: centre and radius */ near?: readonly [number, number, number, number]; gain: number; fade?: number };
 
 /** Loads meshes when asked and draws them on top of the finished picture. */
 export function crew(gl: WebGL2RenderingContext, link: (v: string, f: string, names?: readonly string[]) => Program, signal: AbortSignal, onLoad: () => void) {
-  const pr = link(vert, frag, ["a", "n", "x"]), { u } = pr;
-  const have: Partial<Record<Kind, { va: WebGLVertexArrayObject; count: number; solid: number; size: number; born: number }>> = {}, asked = new Set<Kind>();
+  const plain = link(vert, frag, ["a", "n", "x"]), rich = link(craftVert, craftFrag, ["a", "n", "x", "t"]);
+  const fine = Math.min(screen.width, screen.height) > 700 ? 2048 : 1024, sharp = gl.getExtension("EXT_texture_filter_anisotropic");
+  const picture = async (url: string) => {
+    const r = await fetch(url, { signal });
+    if (!r.ok) throw new Error(url);
+    const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" }), tx = gl.createTexture()!;
+    if (signal.aborted) throw new Error("gone");
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); im.close();
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    return tx;
+  };
+  const have: Partial<Record<Kind, { va: WebGLVertexArrayObject; count: number; solid: number; size: number; born: number; look?: WebGLTexture; form?: WebGLTexture }>> = {}, asked = new Set<Kind>();
   const want = async (kind: Kind) => {
     if (asked.has(kind)) return;
     asked.add(kind);
     try {
-      const r = await fetch(`/orrery/${kind}-v1.bin`, { signal });
+      const own = painted.has(kind), step = own ? 20 : 16, r = await fetch(`/orrery/${kind}-${own ? "v2" : "v1"}.bin`, { signal });
       if (!r.ok || !r.body) return;
       const raw = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      const [look, form] = own ? await Promise.all(["look", "form"].map((k) => picture(`/orrery/${kind}-v2-${k}-${kind === "heron" ? fine / 2 : fine}.webp`))) : [];
       if (signal.aborted) return;
       const [points, count, solid] = new Uint32Array(raw, 0, 3), size = new Float32Array(raw, 12, 1)[0], va = gl.createVertexArray()!;
       gl.bindVertexArray(va);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(raw, 16, points * 16), gl.STATIC_DRAW);
-      for (const [i, n, t, at] of [[0, 4, gl.SHORT, 0], [1, 3, gl.BYTE, 8], [2, 4, gl.UNSIGNED_BYTE, 12]] as const) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, true, 16, at); }
+      gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(raw, 16, points * step), gl.STATIC_DRAW);
+      for (const [i, n, t, at] of [[0, 4, gl.SHORT, 0], [1, 3, gl.BYTE, 8], [2, 4, gl.UNSIGNED_BYTE, 12]] as const) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, true, step, at); }
+      if (own) { gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.UNSIGNED_SHORT, true, step, 16); }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(raw, 16 + points * 16, count * 2), gl.STATIC_DRAW);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(raw, 16 + points * step, count * 2), gl.STATIC_DRAW);
       gl.bindVertexArray(null);
-      have[kind] = { va, count, solid, size, born: performance.now() };
+      have[kind] = { va, count, solid, size, born: performance.now(), look, form };
       onLoad();
     } catch { /* offline, or an old browser: the planets are there without company */ }
   };
@@ -112,20 +134,29 @@ export function crew(gl: WebGL2RenderingContext, link: (v: string, f: string, na
   const draw = (list: readonly One[], view: Float32Array, cam: V, balls: Float32Array, time: number) => {
     for (const o of list) if (!have[o.kind]) void want(o.kind);
     if (!list.some((o) => have[o.kind])) return;
-    gl.useProgram(pr.p);
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.uniformMatrix4fv(u.uView, false, view);
-    gl.uniform3f(u.uCam, ...cam);
-    gl.uniform3f(u.uHome, 0, 0, 0);
-    gl.uniform4fv(u["uBall[0]"], balls);
-    gl.uniform1f(u.uTime, time % 3600);
+    for (const { p, u } of [plain, rich]) {
+      gl.useProgram(p);
+      gl.uniformMatrix4fv(u.uView, false, view);
+      gl.uniform3f(u.uCam, ...cam);
+      gl.uniform3f(u.uHome, 0, 0, 0);
+      gl.uniform4fv(u["uBall[0]"], balls);
+      gl.uniform1f(u.uTime, time % 3600);
+    }
     for (const o of list) {
       const g = have[o.kind];
       if (!g) continue;
       const k = looks[o.kind], [f, up, s] = o.axes, z = o.size;
+      const { p, u } = g.look ? rich : plain;
+      gl.useProgram(p);
       gl.bindVertexArray(g.va);
+      if (g.look) {
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.look); gl.uniform1i(u.uLook, 0);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.form!); gl.uniform1i(u.uForm, 1);
+        gl.uniform1f(u.uScale, z); gl.uniform1f(u.uHigh, 0.03); gl.uniform1f(u.uCity, o.kind === "leviathan" ? 1 : 0); gl.uniform1f(u.uSkin, k.sheen > 0 ? 1 : 0); gl.uniform3f(u.uUp, ...up);
+      }
       gl.uniformMatrix3fv(u.uAxes, false, [f[0] * z, f[1] * z, f[2] * z, up[0] * z, up[1] * z, up[2] * z, s[0] * z, s[1] * z, s[2] * z]);
       gl.uniform3f(u.uPos, ...o.pos);
       gl.uniform4f(u.uMove, k.move, time % 3600, o.phase ?? 0, o.amp ?? 1);
