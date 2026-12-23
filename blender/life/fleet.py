@@ -41,6 +41,7 @@ class Ship(Craft):
     def bell(s,x,r,l,c,out,inn,nu=28,throat=.30):
         """An engine: the throat, the bell opening backwards, and the fire deep inside."""
         t=np.linspace(0,1,9); R=r*(throat+(1-throat)*t**.55); pr=[(x-l*a,b) for a,b in zip(t,R)]; s.lathe(pr,out,nu,c,smooth=True); s.lathe([(a,b*.95) for a,b in pr],inn,nu,c,inside=True,smooth=True,mat=LIGHT); s.lathe([(x-l*1.0,r*.95),(x-l*1.004,r)],(out[0],out[1],out[2],8),nu,c)
+        s.lathe([(x-l*.004,r*throat*.97),(x,r*throat*.45),(x+l*.01,.0002)],(inn[0],inn[1],inn[2],8),nu,c,inside=True,mat=LIGHT) # the fire itself closes the throat: seen from behind it is the brightest point, not a hole
         for a in(1.,.62): s.face(lambda u,v:(x-l*.55-r*(1+7*a*v),c[0]+a*r*(.62+1.5*v**.8)*np.cos(u*2*P),c[1]+a*r*(.62+1.5*v**.8)*np.sin(u*2*P)),17,8,inn,lambda p:p-np.array([p[0],c[0],c[1]]),mat=FLAME,glow=lambda u,v:1-v)
 
 def hull(w,h,s,seed,small,amp,rows=(),busy=.09,lit=.0):

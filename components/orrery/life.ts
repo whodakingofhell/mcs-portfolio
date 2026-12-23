@@ -16,7 +16,7 @@ const looks: Record<Kind, Look> = {
 };
 
 /** Which edition of its files each kind uses. */
-const edition: Partial<Record<Kind, string>> = { eel: "v4", manta: "v3", moth: "v3", shell: "v3", medusa: "v4" };
+const edition: Partial<Record<Kind, string>> = { carrier: "v3", tug: "v3", eel: "v4", manta: "v3", moth: "v3", shell: "v3", medusa: "v4" };
 
 type Program = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 export type One = { kind: Kind; pos: V; /** nose, up, side */ axes: readonly [V, V, V]; size: number; phase?: number; amp?: number; sun: V; /** the planet it belongs to: centre and radius */ near?: readonly [number, number, number, number]; gain: number; fade?: number; /** how hard the engine pushes, 0 to 1 */ burn?: number; /** it may be inside the glass sphere, which then does not hide it */ inside?: boolean; /** the colour its planet throws back */ tint?: V };

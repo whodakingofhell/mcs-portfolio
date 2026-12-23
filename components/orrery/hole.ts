@@ -89,14 +89,14 @@ void main(){
   for (int i = 0; i < n; i++) { vec2 j = n == 1 ? vec2(0.) : n == 2 ? vec2(i == 0 ? -.25 : .25) : vec2(i == 0 ? -.375 : i == 1 ? .125 : i == 2 ? -.125 : .375, i == 0 ? -.125 : i == 1 ? -.375 : i == 2 ? .375 : .125); vec3 v; c += trace(b + j * px, v); }
   c /= float(n); vec3 g = c.rgb / (1. + .20 * dot(c.rgb, vec3(.4))) * 4.4; o = vec4(pow(1. - exp(-g), vec3(1. / 2.2)), c.a);`} }`;
 
-/** Lays that picture into the sky and bends the sky around it. uLit: share of the texture in use, half a pixel; uWell: size on the sky, reach, brightness, is there a map of the paths? */
+/** Lays that picture into the sky and bends the sky around it. uLit: share of the texture in use, half a pixel, the same share in the picture before it; uMix: how far the new picture has come through; uWell: size on the sky, reach, brightness, is there a map of the paths? */
 const holeFrag = `${head}
-in vec2 p; out vec4 o; uniform vec3 uR, uU, uF, uX, uY, uZ; uniform vec2 uShift, uTan, uLit; uniform vec4 uWell; uniform sampler2D uGas, uGlow, uWay; uniform float uTime; ${base} ${heaven}
+in vec2 p; out vec4 o; uniform vec3 uR, uU, uF, uX, uY, uZ; uniform vec2 uShift, uTan; uniform vec3 uLit; uniform vec4 uWell; uniform sampler2D uGas, uGlow, uOld, uWay; uniform float uMix; uniform float uTime; ${base} ${heaven}
 void main(){
   vec3 d = normalize(uF + (p.x - uShift.x) * uTan.x * uR + (p.y - uShift.y) * uTan.y * uU); float z = dot(d, uZ); if (z < .2) discard;
   vec2 b = vec2(dot(d, uX), dot(d, uY)) / z / uWell.x; float r = length(b), wide = uWell.y; if (r > wide) discard;
   vec2 e = b / max(r, 1e-4), uv = b / ${(2 * EDGE).toFixed(1)} + .5; float pull = 2. / r + 2.945 / (r * r), in1 = smoothstep(${EDGE}, ${EDGE - 0.2}, r);
-  vec4 c = in1 > 0. ? mix(vec4(0., 0., 0., 1.), textureLod(uGlow, clamp(uv * uLit.x, uLit.y, uLit.x - uLit.y), 0.), in1) : vec4(0., 0., 0., 1.); vec3 bent = -(e.x * uX + e.y * uY) * min(pull, 2.5);
+  vec4 c = in1 > 0. ? mix(vec4(0., 0., 0., 1.), mix(textureLod(uOld, clamp(uv * uLit.z, uLit.y, uLit.z - uLit.y), 0.), textureLod(uGlow, clamp(uv * uLit.x, uLit.y, uLit.x - uLit.y), 0.), uMix), in1) : vec4(0., 0., 0., 1.); vec3 bent = -(e.x * uX + e.y * uY) * min(pull, 2.5);
   if (in1 > 0. && uWell.w > 0.) { vec3 v = textureLod(uWay, uv, 0.).xyz; float s = sqrt(max(0., 1. - r * r / ${(FAR * FAR).toFixed(1)}));
     // the map holds the way out in the frame of the disc; the last term is the bit of the bend outside the part that is followed
     bent = mix(bent, v.x * uX + (v.y * ${ci.toFixed(5)} + v.z * ${si.toFixed(5)}) * uY + (v.z * ${ci.toFixed(5)} - v.y * ${si.toFixed(5)} - 1.) * uZ - (e.x * uX + e.y * uY) * pull * (1. - s * (3. - s * s) * .5), in1); }
@@ -142,10 +142,10 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
   gl.viewport(0, 0, gw, gh); gl.disable(gl.BLEND);
   gl.useProgram(gasP.p); gl.bindVertexArray(quad); gl.uniform4f(gasP.u.uBox, -1, -1, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.generateMipmap(gl.TEXTURE_2D);
-  // the hole in its own frame: two pictures (a new one is finished before it replaces the old when the size changes), and a small map of where light goes
+  // the hole in its own frame: three pictures (one is drawn, a band in each frame, while the last one fades into the one after it, so no seam ever shows), and a small map of where light goes
   const sheet = (n: number, kind: number) => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, kind, n, n); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); return t; };
-  const most = weak ? 1024 : 1792, pages = [0, 1].map(() => ({ t: sheet(most, gl.RGBA8), n: 0 })), wn = weak ? 320 : 512, float = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float")), map = sheet(float ? wn : 1, float ? gl.RGBA16F : gl.RGBA8);
-  let page = 0, band = 0, mapped = -1;
+  const most = weak ? 1024 : 1792, pages = [0, 1, 2].map(() => ({ t: sheet(most, gl.RGBA8), n: 0 })), wn = weak ? 320 : 512, float = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float")), map = sheet(float ? wn : 1, float ? gl.RGBA16F : gl.RGBA8);
+  let page = 0, past = 0, band = 0, mapped = -1, turnC = 0, rest = weak ? 2 : 1, moved = 0;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   // trails: x y, across along, colour
   const room = 9000, mesh = new Float32Array(room * 7), va = gl.createVertexArray(), vb = gl.createBuffer();
@@ -235,6 +235,14 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
     /** The ripple that a burst sends through the sky: how far it has run and how strong it is. */
     swell(s: number): [number, number] { const g = (s - wave) / 3; return g < 1 ? [g * 1.5, 0.06 * (1 - g) ** 1.2 * Math.min(1, g * 10)] : [0, 0]; },
     dir: () => Z,
+    /** How often the disc is worked out again: 1 is in every frame. */
+    pace(n: number) { rest = n; },
+    /** The part of the screen that its picture is sure to fill, from -1 to 1. The sky under it needn't be drawn. */
+    cover(): [number, number, number, number] | null {
+      if (on <= 0 || !view) return null;
+      const e = wide * spot.s * 0.64, c = (v: number) => Math.min(1, Math.max(-1, v)), b: [number, number, number, number] = [c(((spot.x - e) / W) * 2 - 1), c(1 - ((spot.y + e) / H) * 2), c(((spot.x + e) / W) * 2 - 1), c(1 - ((spot.y - e) / H) * 2)];
+      return (b[2] - b[0]) * (b[3] - b[1]) > 0.5 ? b : null;
+    },
     /** Moves the camera for the close view, and works out where the hole is on this frame. */
     look(v: HoleView, dt: number, w: number, h: number, tall: boolean, gain: number): HoleView {
       W = w; H = h;
@@ -269,17 +277,19 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
       };
       if (float && Math.abs(spin - mapped) > (near % 1 ? 0.03 : 0)) { mapped = spin; follow(ways, map, wn, -1, 1); }
       const want0 = Math.max(256, Math.min(most, Math.ceil((2 * EDGE * spot.s * ratio * 1.06) / 128) * 128)), old = pages[page].n, fresh = !old || want0 > old || want0 < old * 0.7;
-      const to = pages[fresh && old ? 1 - page : page], n = fresh ? want0 : old; if (fresh && to.n !== n) { to.n = n; band = 0; }
+      const free = old ? [0, 1, 2].find((i) => i !== page && i !== past)! : 0, to = pages[free], n = fresh ? want0 : old; if (to.n !== n) { to.n = n; band = 0; }
       const parts = Math.min(weak ? 6 : 5, Math.max(1, Math.round((n * n) / (weak ? 80000 : 140000))));
-      for (let i = 0; i < (old ? 1 : parts); i++) { const k = band % parts, cut = (q: number) => Math.round((q / parts) * n) / n * 2 - 1; follow(light, to.t, n, cut(k), cut(k + 1)); band = k + 1; if (band === parts && fresh) page = pages.indexOf(to); }
+      const every = near > 0 ? 1 : rest; // a phone draws a band in every other frame, a slow one less often still
+      for (let i = 0; i < (!old ? parts : turnC++ % every ? 0 : 1); i++) { const k = band % parts, cut = (q: number) => Math.round((q / parts) * n) / n * 2 - 1; follow(light, to.t, n, cut(k), cut(k + 1)); band = k + 1; if (band === parts) { past = old ? page : free; page = free; band = 0; moved = 0; } }
+      moved = Math.min(1, moved + 1 / (parts * every));
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, ...back);
       gl.useProgram(main.p); sky(u);
       gl.uniform4f(u.uBox, Math.max(-1, (box[0] / W) * 2 - 1), Math.max(-1, 1 - (box[1] / H) * 2), Math.min(1, (box[2] / W) * 2 - 1), Math.min(1, 1 - (box[3] / H) * 2));
       gl.uniform3f(u.uR, ...v.R); gl.uniform3f(u.uU, ...v.U); gl.uniform3f(u.uF, ...v.F); gl.uniform3f(u.uX, ...X); gl.uniform3f(u.uY, ...Y); gl.uniform3f(u.uZ, ...Z);
       gl.uniform2f(u.uShift, ...v.at); gl.uniform2f(u.uTan, v.tx, v.tan); gl.uniform1f(u.uTime, s % 3600);
-      gl.uniform4f(u.uWell, ang, wide, gain, float ? 1 : 0); gl.uniform2f(u.uLit, pages[page].n / most, 0.5 / most);
-      gl.uniform1i(u.uGas, 2); gl.uniform1i(u.uGlow, 3); gl.uniform1i(u.uWay, 4);
-      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, pages[page].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, map); gl.activeTexture(gl.TEXTURE0);
+      gl.uniform4f(u.uWell, ang, wide, gain, float ? 1 : 0); gl.uniform3f(u.uLit, pages[page].n / most, 0.5 / most, pages[past].n / most); gl.uniform1f(u.uMix, moved);
+      gl.uniform1i(u.uGas, 2); gl.uniform1i(u.uGlow, 3); gl.uniform1i(u.uWay, 4); gl.uniform1i(u.uOld, 5);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, pages[page].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, map); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, pages[past].t); gl.activeTexture(gl.TEXTURE0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.BLEND);
     },

@@ -42,19 +42,22 @@ html.held { overflow: hidden; }
 @media (max-height: 30rem) { .orr-hole small { display: none; } }
 .orr.free .orr-hole small { color: #d5dadc; }
 .orr.near .orr-stage { cursor: crosshair; touch-action: none; }
-.orr.near :is(.orr-hint, .orr-tags) { visibility: hidden; }
+.orr.near :is(.orr-hint, .orr-tags, .orr-tags a) { visibility: hidden !important; }
 .orr-probe { position: absolute; z-index: 4; left: 50%; translate: -50% 0; bottom: max(calc(0.75rem + env(safe-area-inset-bottom, 0px)), 3svh); display: grid; gap: 0.25rem; width: min(38rem, calc(100vw - 2 * var(--gutter))); opacity: 0; visibility: hidden; transition: opacity 0.6s, visibility 0.6s; text-shadow: 0 0 10px #000, 0 0 3px #000; }
 .orr-probe::before { content: ""; position: absolute; z-index: -1; inset: -22% -30% -30%; background: radial-gradient(closest-side, #000d 45%, #0000); }
 .orr.near .orr-probe { opacity: 1; visibility: visible; transition: opacity 0.6s 0.7s; }
 .orr-clocks { display: flex; justify-content: space-between; color: #a7b0b4; font-size: var(--text-sm); }
 .orr-clocks p + p { text-align: end; }
 .orr-clocks b { display: block; color: #fff; font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.75rem); font-weight: 500; font-stretch: 84%; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.orr-probe label { display: grid; font-size: var(--text-sm); color: #a7b0b4; }
+.orr-probe label { display: grid; gap: 0.35rem; font-size: var(--text-sm); color: #a7b0b4; }
 .orr-probe output { color: #fff; font-variant-numeric: tabular-nums; }
 .orr-probe .range { min-height: 40px; accent-color: #ffd9a0; }
+.orr-probe .range:focus-visible { outline-offset: -5px; }
 .orr-fact { min-height: 2.6em; font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.3125rem); line-height: 1.3; text-wrap: balance; }
 .orr-ends { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .orr-ends .btn-line { background: #000c; }
+.orr-ends > * { white-space: nowrap; }
+@media (max-width: 22.5rem) { .orr-ends { gap: 0.5rem; } .orr-ends > * { font-size: var(--text-sm); padding-inline: 0.75rem; } .orr-ends .text-link { padding-inline: 0; } }
 .orr-note { color: #a7b0b4; font-size: var(--text-xs); }
 /* The tour's stop button, with the time that has passed around it. */
 .orr-tour { position: fixed; z-index: 40; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0 1.1rem; background: #000c; color: #fff; border: 1px solid #ffffff40; font-size: var(--text-sm); overflow: hidden; --k: 0; }

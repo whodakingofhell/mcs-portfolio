@@ -146,7 +146,7 @@ void main(){
 /** A black glass sphere with the galaxy turning inside it. The rings of an old star map are cut into the glass. */
 export const orbFrag = `${head}
 ${ray}
-uniform sampler2D uMap; uniform mat3 uDisc; uniform vec3 uSun; uniform float uTurn, uDeep;
+uniform sampler2D uMap; uniform mat3 uDisc; uniform vec3 uSun; uniform float uTurn, uDeep; uniform int uThin; // a phone looks through fewer slices
 mat2 spin; vec2 gx, gy;
 uniform float uNear; uniform vec2 uWave[4];
 ${sunGlsl}
@@ -181,8 +181,8 @@ void main(){
   vec2 mid = spin * (A + B * clamp(-A.y / B.y, 0., far)).xz / .93 * .5; gx = clamp(dFdx(mid), -.05, .05); gy = clamp(dFdy(mid), -.05, .05);
   float mid0 = -dot(A, B), miss = length(A + B * mid0), cut0 = far, keep = 1.; vec4 star = vec4(0.);
   if (miss < 2.8 * SR && mid0 > 0.) { float at; star = sun(n / SR, rf, uLens.z * max(.3, length(ro)) / SR, at); star.rgb *= smoothstep(2.8, 1.8, miss / SR); cut0 = min(far, at * SR); keep = 1. - star.a; }
-  for (int i = 0; i < 7; i++) {
-    float z = (float(i) - 3.) * .017, w = exp(-z * z * 900.) * (i == 3 ? 1. : .17), soft = 1.1 + abs(z) * 90.;
+  for (int i = uThin; i < 7 - uThin; i++) {
+    float z = (float(i) - 3.) * (uThin > 0 ? .030 : .017), w = exp(-z * z * 900.) * (i == 3 ? 1. : uThin > 0 ? .47 : .17), soft = 1.1 + abs(z) * 90.;
     float t = (z - A.y) / B.y; if (t >= 0. && t < cut0) g += disc((A + B * t).xz / .93, soft) * w;
   }
   g *= mix(1., .45, uDeep); g = mix(g, dot(g, vec3(.45, .4, .15)) * vec3(1., .66, .40), .55 * uNear * smoothstep(.02, .4, g.r - g.b)); g = mix(g, g * .2 / (1. + dot(g, vec3(.22))), uNear);

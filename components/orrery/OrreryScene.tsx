@@ -152,7 +152,7 @@ export function OrreryScene() {
       const g = well && well.on > 0 ? t * soft(-0.05, 0.05, (well.x - 60) / W) : 0;
       door.style.visibility = g > 0.02 ? "visible" : "hidden";
       if (well && g > 0.02) {
-        const w = door.offsetWidth, h = door.offsetHeight, slim = tall.matches && H >= 700, x = Math.max(8, Math.min(W - w - 24, well.x + (slim ? -well.s * 4.6 - w : well.s * 5.6))), y = Math.max(72, Math.min(H - h - 8, well.y - well.s * (slim ? 7 : tall.matches ? 1.6 : 0.9)));
+        const w = door.offsetWidth, h = door.offsetHeight, slim = tall.matches, x = Math.max(8, Math.min(W - w - 24, well.x + (slim ? -well.s * 4.6 - w : well.s * 5.6))), y = Math.max(72, Math.min(H - h - 8, well.y - well.s * (slim ? 7 : 0.9)));
         plate = [x - 4, y, x + w + 4, y + h];
         door.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; door.style.opacity = g.toFixed(3);
       }

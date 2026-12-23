@@ -151,7 +151,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     tall = W / H < 0.8;
     back = Math.max(1, Math.min(1.5, 1.62 / (W / H)));
     wide = tall ? 0.4 : 0.32;
-    dpr = Math.min(devicePixelRatio || 1, tall ? 2 : 1.75) * scale;
+    dpr = Math.min(devicePixelRatio || 1, 1.75) * scale;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     seat();
     kick();
@@ -399,7 +399,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     const b = stage.getBoundingClientRect();
     if (stop < 0 && !(e.target as Element).closest("a, button, input, label") && Math.hypot(e.clientX - b.left - core.x, e.clientY - b.top - core.y) < Math.max(34, core.r * 0.24) && (waves.push({ t: performance.now() / 1000, k: 0.9 }), waves.length > 4)) waves.shift();
   }, { signal });
-  let raf = 0, last = 0, now = -1, slow = 0, seen = 0, ready = false, odd = 0, held = 0, fixed = false;
+  let raf = 0, last = 0, now = -1, slow = 0, step = 1, seen = 0, ready = false, odd = 0, held = 0, fixed = false;
   // rings of light that run out from the middle when the visitor writes: when each began and how strong it is
   const waves: { t: number; k: number }[] = [];
   let glow = 0;
@@ -413,11 +413,11 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     if (w.rest && glow < 0.02 && ++odd % 2) return; // behind the words further down, half the frames are plenty
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016;
     if (!hq && last && !w.rest) {
-      slow = slow * 0.95 + (t - last) * 0.05;
+      slow = slow * 0.9 + Math.min(250, t - last) * 0.1;
       // Fewer pixels when frames come late. If that didn't help, the screen itself is slow (battery saver), so the sharpness comes back.
-      if (++seen > 50 && !fixed) {
-        if (held && slow > held * 0.93) { scale /= 0.82; fixed = true; size(); }
-        else if (slow > 21 && scale > 0.5) { held = slow; scale *= 0.82; seen = 0; size(); }
+      if (++seen > (slow > 40 ? 14 : 45) && !fixed) {
+        if (held && slow > held * 0.93 && slow < 38) { scale /= step; fixed = true; size(); }
+        else if (slow > 21 && dpr * (step = slow > 40 ? 0.72 : 0.84) >= Math.min(1.15, (devicePixelRatio || 1) * 0.58)) { held = slow; scale *= step; seen = 0; size(); hole?.pace(slow > 40 ? 4 : weak ? 3 : 2); }
         else held = 0;
       }
     }
@@ -544,7 +544,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     heavens(sky.u);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex.pair ?? blank);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.heaven ?? blank);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const lid = hole?.cover();
+    for (const b of lid ? [[-1, -1, 1, lid[1]], [-1, lid[3], 1, 1], [-1, lid[1], lid[0], lid[3]], [lid[2], lid[1], 1, lid[3]]] : [[-1, -1, 1, 1]]) if (b[2] > b[0] && b[3] > b[1]) { gl.uniform4f(sky.u.uBox, b[0], b[1], b[2], b[3]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     hole?.draw(s, dt, dpr, holeGain, heavens);
 
     if (ready && !w.rest) { const f = flat(add(cam, doomed)), r = (tall ? 0.034 : 0.05) / tan; if (f.z > 0.1) nova.draw(s, f.x, f.y, r / aspect, r, gain * mix(1, 0.4, focus)); }
@@ -629,7 +630,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
           gl.uniform1f(orb.u.uNear, 1 - ss(0.9, 2.6, len(cam)));
           gl.uniform1f(orb.u.uTime, s % 3600);
           helio.set(orb.u, s, cam, wave?.t ?? -1e3);
-          gl.uniform1f(orb.u.uDeep, stop < 0 ? 0 : focus);
+          gl.uniform1f(orb.u.uDeep, stop < 0 ? 0 : focus); gl.uniform1i(orb.u.uThin, weak || scale < 0.8 ? 2 : 0);
           gl.uniform1f(orb.u.uGain, gain * lit);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           gl.useProgram(suns.p);

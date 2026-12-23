@@ -115,7 +115,7 @@ void main(){
     } else col += uGlow * light * 3.4 * run;
     col = 1. - exp(-col * 1.5 * uGain); col = pow(col, vec3(1. / 2.2)); o = vec4(col, 1.) * seen * uFade; return;
   }
-  if (kind > .5 && kind < 1.5) { vec3 hot = mix(vec3(1., .34, .10), vec3(.62, .80, 1.), min(1., light * 1.3)); col = col * .5 + hot * light * light * 26. * uBurn; } // fire only while the engine pushes
+  if (kind > .5 && kind < 1.5) { float l2 = light * light; col = col * .55 + (vec3(1., .20, .04) * (.02 + .22 * l2) + vec3(1., .46, .16) * .9 * l2 * l2 + vec3(.70, .84, 1.) * 8. * l2 * l2 * l2) * uBurn; } // hot metal, and the fire itself only deep in the throat
   else if (kind > 1.5) col = vec3(1., .16, .10) * (.05 + 14. * smoothstep(.06, .0, fract(uTime * .55 + dot(q, vec3(1.7, 3.1, 5.3)))));
   else col += uGlow * light * 2.6;
   col = 1. - exp(-col * 1.5 * uGain); col = pow(col, vec3(1. / 2.2)) + (h1(vec3(gl_FragCoord.xy, 3.)) - .5) / 255.; o = vec4(col, 1.) * seen * uFade;
