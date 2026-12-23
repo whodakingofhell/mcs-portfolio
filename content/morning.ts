@@ -7,7 +7,7 @@ export const morning = {
   clip: "/opening/morning",
   version: "v1",
   still: "0095",
-  screens: 2.5,
+  screens: 3.2,
 } as const;
 
 /**
