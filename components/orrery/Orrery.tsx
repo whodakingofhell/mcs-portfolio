@@ -51,7 +51,7 @@ export function Orrery() {
                     <picture>
                       <source media="(max-aspect-ratio: 4/5)" srcSet={`${p.film.clip}-tall-${p.film.version}-${p.film.still}.webp`} />
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`${p.film.clip}-wide-${p.film.version}-${p.film.still}.webp`} alt="" loading="lazy" decoding="async" />
+                      <img src={`${p.film.clip}-wide-${p.film.version}-${p.film.still}.webp`} srcSet={["mid", "wide"].map((k) => `${p.film!.clip}-${k}-${p.film!.version}-${p.film!.still}.webp ${k === "mid" ? 1600 : 2560}w`).join(", ")} sizes="100vw" alt="" loading="lazy" decoding="async" />
                     </picture>
                     <video muted playsInline preload="none" disablePictureInPicture disableRemotePlayback tabIndex={-1} aria-hidden="true" />
                   </>
