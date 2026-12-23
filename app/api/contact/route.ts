@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   const errors: Record<string, string> = {};
   if (!name) errors.name = "Add your name.";
   if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(email)) errors.email = "Add an email I can reply to.";
-  if (!ROLES.has(role)) errors.role = "Pick a role.";
+  if (!ROLES.has(role)) errors.role = "Pick one.";
   if (message.length < 10) errors.message = "Tell me a bit about the role or project.";
   if (Object.keys(errors).length) return NextResponse.json({ errors }, { status: 422 });
 
@@ -55,9 +55,9 @@ export async function POST(req: Request) {
       from: process.env.CONTACT_FROM_EMAIL ?? "Portfolio <onboarding@resend.dev>",
       to: [to],
       reply_to: email,
-      subject: `Portfolio brief: ${role} from ${name}${company ? ` (${company})` : ""}`,
+      subject: `Portfolio: ${role}, from ${name}${company ? ` (${company})` : ""}`,
       html: `<p><strong>${escapeHtml(name)}</strong> &lt;${escapeHtml(email)}&gt;${company ? `, ${escapeHtml(company)}` : ""}</p>
-<p>Role: ${escapeHtml(role)}</p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
+<p>About: ${escapeHtml(role)}</p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
     }),
     signal: AbortSignal.timeout(8_000),
     });

@@ -41,9 +41,16 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Screens hold small text, which the default quality of 75 smears.
+  images: { qualities: [75, 90] },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Files here carry a version in their name, so browsers can keep them for good.
+      { source: "/opening/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/sound/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/sky/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/hello/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       {
         source: "/play/sari-sari-rush/:path*",
@@ -58,8 +65,31 @@ const nextConfig: NextConfig = {
       { source: "/play/kanto-lights/index.html", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        // Markdown twins: /work/x/index.md, or the page itself when a reader asks for text/markdown.
+        { source: "/index.md", destination: "/md" },
+        { source: "/:path*/index.md", destination: "/md/:path*" },
+        { source: "/", has: [{ type: "header", key: "accept", value: "(.*)text/markdown(.*)" }], destination: "/md" },
+        { source: "/:path((?:work|lab|notes|design)(?:/[a-z0-9-]+)?)", has: [{ type: "header", key: "accept", value: "(.*)text/markdown(.*)" }], destination: "/md/:path" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async redirects() {
     return [
+      // Addresses people guess.
+      { source: "/work", destination: "/#work", permanent: false },
+      { source: "/projects", destination: "/#work", permanent: false },
+      { source: "/services", destination: "/about#services", permanent: false },
+      { source: "/contact", destination: "/#contact", permanent: false },
+      // Pages from the earlier version of the site.
+      { source: "/motion", destination: "/lab", permanent: true },
+      { source: "/watch/design-:slug", destination: "/design", permanent: true },
+      { source: "/watch/:slug(paios-agent-ops|playvault-game-store|ai-appointment-assistant)-render", destination: "/work/:slug", permanent: true },
+      { source: "/watch/:path*", destination: "/lab", permanent: true },
       { source: "/play/sari-sari-rush", destination: "/play/sari-sari-rush/index.html", permanent: false },
       { source: "/play/sari-sari-rush/", destination: "/play/sari-sari-rush/index.html", permanent: false },
       { source: "/play/kanto-lights", destination: "/play/kanto-lights/index.html", permanent: false },

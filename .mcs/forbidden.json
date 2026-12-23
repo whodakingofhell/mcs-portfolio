@@ -49,7 +49,7 @@
       "why": "Skyland is a portfolio demo now."
     },
     {
-      "pattern": "job.?locator|job application system",
+      "pattern": "job.?(locator|finder|boards?)|job application system",
       "why": "Hidden project. Not on public sites, resumes or applications."
     },
     {

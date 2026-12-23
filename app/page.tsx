@@ -1,39 +1,24 @@
-import { Suspense } from "react";
-import { Hero } from "@/components/hero/Hero";
-import { Statement } from "@/components/flash/Statement";
-import { Backdrop } from "@/components/bground/Backdrop";
-import { WorkSection } from "@/components/work/WorkSection";
-import { FlyThrough } from "@/components/flash/FlyThrough";
-import { SkillPile } from "@/components/studio/SkillPile";
-import { AutomationBoost } from "@/components/ticker/AutomationBoost";
-import { AboutSection } from "@/components/about/AboutSection";
-import { DesignSection } from "@/components/design/DesignSection";
-import { ContactSection } from "@/components/contact/ContactSection";
-import { StageSection } from "@/components/stage/StageSection";
-import { ConceptsStrip } from "@/components/lab/ConceptsStrip";
-import { HowIWork } from "@/components/about/HowIWork";
+import { Orrery } from "@/components/orrery/Orrery";
+import { Hello } from "@/components/home/Hello";
+import { Finale } from "@/components/home/Finale";
+import { Morning } from "@/components/morning/Morning";
+import { HomeMotion } from "@/components/home/HomeMotion";
+import { Titles } from "@/components/home/Titles.tsx";
+import "@/components/home/home.css";
 
-/**
- * Each section below the hero sits in its own Suspense boundary so React can hydrate them in
- * separate, shorter tasks instead of one long one (lower Total Blocking Time on phones).
- */
+/** Four beats, two minutes: the galaxy with one planet for each project, who built it, the letter, the sunrise. Everything else is on /about. */
 export default function HomePage() {
   return (
     <>
-      <Backdrop>
-        <Hero />
-      </Backdrop>
-      <Suspense><Statement /></Suspense>
-      <Suspense><StageSection /></Suspense>
-      <Suspense><WorkSection /></Suspense>
-      <Suspense><ConceptsStrip /></Suspense>
-      <Suspense><FlyThrough /></Suspense>
-      <Suspense><SkillPile /></Suspense>
-      <Suspense><AutomationBoost /></Suspense>
-      <Suspense><AboutSection /></Suspense>
-      <Suspense><DesignSection /></Suspense>
-      <Suspense><HowIWork /></Suspense>
-      <Suspense><ContactSection /></Suspense>
+      <Orrery />
+      <Hello />
+      <div className="op-after home">
+        <div className="home-back" aria-hidden="true" />
+        <Finale />
+        <Morning />
+        <HomeMotion />
+        <Titles />
+      </div>
     </>
   );
 }

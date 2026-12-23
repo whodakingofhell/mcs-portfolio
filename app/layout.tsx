@@ -1,21 +1,23 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import { site } from "@/content/site";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { JsonLd, pageMeta, personLd } from "@/lib/seo";
+import { SiteBar } from "@/components/layout/SiteBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { LensProvider } from "@/components/lens/LensProvider";
-import { Intro, introBootScript } from "@/components/intro/Intro";
-import { themeBootScript } from "@/components/layout/ThemeToggle";
-import { Analytics } from "@vercel/analytics/next";
-import { StairWipe } from "@/components/studio/StairWipe";
-import { Shortcuts } from "@/components/studio/Shortcuts";
+import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
+import { Shortcuts } from "@/components/layout/Shortcuts";
+import { Reveals } from "@/components/layout/Reveals";
 import { ChromeGate, DemoBackGate } from "@/components/layout/ChromeGate";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
+import { SoundLayer } from "@/components/sound/SoundLayer";
 import "./globals.css";
+import "@/components/preview/wireframe.css";
+import "@/components/layout/chrome.css";
 
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
   variable: "--font-instrument-sans",
+  axes: ["wdth"],
   display: "swap",
 });
 
@@ -25,83 +27,62 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const home = `${site.shortName}: AI automation and full-stack developer`;
+
 export const metadata: Metadata = {
+  ...pageMeta("/", home, site.description),
   metadataBase: new URL(site.url),
-  title: {
-    default: `${site.name}: Automation, Full-Stack, and UI/UX`,
-    template: `%s | ${site.shortName}`,
-  },
-  description: site.description,
-  authors: [{ name: site.name }],
-  alternates: { canonical: "/" },
+  title: { default: home, template: `%s | ${site.shortName}` },
+  authors: [{ name: site.name, url: site.url }],
   // Search Console (URL-prefix property https://mcs-portfolio.vercel.app/). The token is public by design.
   verification: { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION ?? "YcaeUuoo-kEFDwEuasEwqpO5Ihl06qTV3i_UCVUo3NI" },
-  twitter: { card: "summary_large_image", title: site.name, description: site.description },
-  openGraph: {
-    type: "website",
-    title: site.name,
-    description: site.description,
-    url: "/",
-    siteName: site.name,
-  },
 };
+
+/** Runs in <head> before paint. data-theme tells the scenes that scripts work; .motion arms the reveals and is dropped if the page never starts. */
+const boot = `document.documentElement.dataset.theme="dark";if(new URLSearchParams(location.search).has("wireframe"))document.documentElement.dataset.wireframe="";if(!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("motion");setTimeout(function(){window.mcsLive||document.documentElement.classList.remove("motion")},6000)}`;
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF6F1" },
-    { media: "(prefers-color-scheme: dark)", color: "#120F0A" },
-  ],
-  colorScheme: "light dark",
+  themeColor: "#000000",
+  colorScheme: "dark",
 };
 
-const personJsonLd = {
+/** Same facts on every page: who this is, and that the site is theirs. */
+const siteLd = {
   "@context": "https://schema.org",
-  "@type": "Person",
-  name: site.name,
-  url: site.url,
-  image: `${site.url}/icon.png`,
-  email: `mailto:${site.email}`,
-  address: { "@type": "PostalAddress", addressCountry: "PH" },
-  jobTitle: "Automation, Full-Stack, and UI/UX Developer",
-  knowsAbout: ["Workflow automation", "n8n", "Make", "Zapier", "Next.js", "TypeScript", "PostgreSQL", "Prisma", "UI/UX design", "Figma"],
-  sameAs: [site.github, site.linkedin].filter(Boolean),
+  "@graph": [
+    personLd,
+    { "@type": "WebSite", "@id": `${site.url}/#website`, url: `${site.url}/`, name: site.shortName, description: site.description, inLanguage: "en", publisher: { "@id": personLd["@id"] } },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
-        <script dangerouslySetInnerHTML={{ __html: introBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: boot }} />
       </head>
       <body>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd).replace(/</g, "\\u003c") }}
-        />
+        <JsonLd data={siteLd} />
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-20 focus:bg-bg focus:px-3 focus:py-2 focus:text-sm"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-bg focus:px-3 focus:py-2 focus:text-sm"
         >
           Skip to content
         </a>
+        <a className="wireframe-exit" href="/">Exit wireframe</a>
         <ScrollToTop />
+        <Reveals />
         <ChromeGate>
-          <Intro />
-          <StairWipe />
           <Shortcuts />
+          <SoundLayer />
+          <SiteBar />
         </ChromeGate>
-        <LensProvider>
-          <ChromeGate>
-            <SiteHeader />
-          </ChromeGate>
-          <main id="main">{children}</main>
-          <DemoBackGate />
-          <ChromeGate>
-            <SiteFooter />
-          </ChromeGate>
-        </LensProvider>
-        <Analytics />
+        <main id="main">{children}</main>
+        <DemoBackGate />
+        <ChromeGate>
+          <SiteFooter />
+        </ChromeGate>
+        <SiteAnalytics />
       </body>
     </html>
   );

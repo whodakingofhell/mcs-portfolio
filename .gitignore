@@ -6,3 +6,5 @@ out
 next-env.d.ts
 *.tsbuildinfo
 .taste-skill
+.terrain/
+__pycache__

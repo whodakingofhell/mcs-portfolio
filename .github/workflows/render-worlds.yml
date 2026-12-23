@@ -1,0 +1,83 @@
+name: render-worlds
+# Renders the Citadel, Point of sale and BGround films on CPU runners, then commits the encoded clips to this branch.
+on:
+  push:
+    branches: [claude/worlds-render]
+    paths: ['blender/worlds/**', '.github/workflows/render-worlds.yml']
+permissions:
+  contents: read
+env:
+  N: '240'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      m: ${{ steps.m.outputs.m }}
+    steps:
+      - id: m
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          j=[dict(scene=s,kind='wide',w=2560,h=1440,k=k,of=18) for k in range(18) for s in ('citadel','till','studio')]+[dict(scene=s,kind='tall',w=1080,h=1920,k=k,of=8) for k in range(8) for s in ('citadel','till','studio')]
+          print('m='+json.dumps({'include':j}))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.plan.outputs.m) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+          pip install -q bpy==5.3.1 pillow numpy scipy
+      - run: |
+          set -o pipefail
+          mkdir raw out
+          python blender/worlds/${{ matrix.scene }}.py ${{ matrix.w }} ${{ matrix.h }} 32 raw $(seq -s' ' ${{ matrix.k }} ${{ matrix.of }} $((N-1))) | grep -E 'FRAME|Error'
+          python blender/worlds/post.py raw out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.scene }}-${{ matrix.kind }}-${{ matrix.k }}
+          path: out/
+          retention-days: 3
+  encode:
+    needs: render
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        scene: [citadel, till, studio]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.ref_name }}' }
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg webp
+      - uses: actions/download-artifact@v4
+        with: { path: wide, pattern: '${{ matrix.scene }}-wide-*', merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { path: tall, pattern: '${{ matrix.scene }}-tall-*', merge-multiple: true }
+      - run: |
+          mkdir -p public/opening
+          s=${{ matrix.scene }}
+          x() { ffmpeg -v error -y -framerate 30 -i $1/%04d.png -c:v libx264 -preset veryslow -crf $2 -tune film -g 3 -bf 0 -refs 4 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf $3out_color_matrix=bt709 -movflags +faststart $4; }
+          for k in wide tall; do
+            [ "$(ls $k | wc -l)" -eq "$N" ]
+            for f in 0060 0149; do cwebp -quiet -q 88 $k/$f.png -o public/opening/$s-$k-v2-$f.webp; done
+          done
+          x wide 24 scale= public/opening/$s-wide-v2.mp4
+          x tall 26 scale= public/opening/$s-tall-v2.mp4
+          x wide 24 scale=1600:900:flags=lanczos: public/opening/$s-mid-v2.mp4
+          ls -l public/opening
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add public/opening && git commit -qm "Render: ${{ matrix.scene }}" && git pull -q --rebase && git push

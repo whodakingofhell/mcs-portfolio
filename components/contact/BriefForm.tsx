@@ -1,25 +1,33 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { useLens } from "@/components/lens/LensProvider";
 import { gmailCompose, site } from "@/content/site";
-import { briefRoles, roleForLens } from "@/content/contact";
+import { briefRoles } from "@/content/contact";
 
 type Status = "idle" | "sending" | "sent" | "fallback" | "error";
 
 export function BriefForm() {
   const id = useId();
-  const { lens } = useLens();
-  const [role, setRole] = useState<string>(roleForLens[lens]);
+  const [role, setRole] = useState<string>(briefRoles[0]);
   const [status, setStatus] = useState<Status>("idle");
+  const [letter, setLetter] = useState(""); // the visitor's words as a ready Gmail link, kept for when our own sending fails
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => setRole(roleForLens[lens]), [lens]);
+  // The "Hire me" cards pick the matching option on their way here.
+  useEffect(() => {
+    const on = (e: Event) => setRole((e as CustomEvent<string>).detail);
+    const asked = new URLSearchParams(location.search).get("for");
+    if (asked && (briefRoles as readonly string[]).includes(asked)) setRole(asked);
+    window.addEventListener("mcs:pick", on);
+    return () => window.removeEventListener("mcs:pick", on);
+  }, []);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const bodyText = `${data.message}\n\n${data.name}${data.company ? `, ${data.company}` : ""}\n${data.email}`;
+    setLetter(gmailCompose(`Portfolio: ${role}`, bodyText));
     setStatus("sending");
     setErrors({});
     try {
@@ -30,18 +38,20 @@ export function BriefForm() {
       });
       if (res.ok) {
         setStatus("sent");
+        window.dispatchEvent(new CustomEvent("mcs:sound", { detail: "success" }));
         form.reset();
         return;
       }
       if (res.status === 422) {
-        setErrors((await res.json()).errors ?? {});
+        const found: Record<string, string> = (await res.json()).errors ?? {};
+        setErrors(found);
+        const first = ["name", "message", "email"].find((k) => found[k]);
+        if (first) (form.elements.namedItem(first) as HTMLElement | null)?.focus();
         setStatus("idle");
         return;
       }
       if (res.status === 503) {
-        // Email service unavailable: open Gmail compose with the brief filled in.
-        const bodyText = `${data.message}\n\n${data.name}${data.company ? `, ${data.company}` : ""}\n${data.email}`;
-        window.open(gmailCompose(`Brief: ${role} role`, bodyText), "_blank", "noopener,noreferrer");
+        // Email service unavailable. A link, because browsers block a tab that opens by itself after a wait.
         setStatus("fallback");
         return;
       }
@@ -51,64 +61,48 @@ export function BriefForm() {
     }
   }
 
-  const input = "w-full rounded-sm border border-border bg-bg px-3 py-3 text-base text-ink hover:border-ink-muted";
-  const label = "text-sm font-medium text-ink";
-  const err = (k: string) =>
-    errors[k] ? (
-      <p id={`${id}-${k}-err`} className="text-sm text-accent">
-        {errors[k]}
-      </p>
-    ) : null;
+  const bad = (k: string) => ({ "aria-invalid": !!errors[k], "aria-describedby": errors[k] ? `${id}-${k}-err` : undefined });
+  const wrong = Object.entries(errors);
 
   if (status === "sent") {
     return (
-      <div className="grid gap-2 border-t border-border pt-6" role="status">
-        <p className="text-xl font-semibold">Got it. Thanks for the brief.</p>
-        <p className="text-ink-muted">I&apos;ll reply to the email you gave me.</p>
+      <div className="letter" role="status">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/orrery/dawn/small-v2.webp" alt="" width={520} height={381} className="letter-ship" />
+        <p>Got it. Thank you.</p>
+        <p className="letter-quiet">I&apos;ll reply to the email you gave me.</p>
       </div>
     );
   }
 
+  // The form is a letter with gaps in it. Every gap is a normal labelled field.
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-5">
-      <fieldset className="grid gap-2">
-        <legend className={`${label} mb-2`}>Role you&apos;re hiring for</legend>
-        <div className="lens-options">
-          {briefRoles.map((r) => (
-            <label key={r} className="lens-option">
-              <input type="radio" name="role-choice" value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
-              {r}
-            </label>
-          ))}
-        </div>
+    <form onSubmit={onSubmit} noValidate className="letter">
+      <p>
+        Hi Chester, I&apos;m{" "}
+        <label className="sr-only" htmlFor={`${id}-name`}>Your name</label>
+        <input id={`${id}-name`} name="name" autoComplete="name" placeholder="your name" size={11} required {...bad("name")} />{" "}
+        from{" "}
+        <label className="sr-only" htmlFor={`${id}-company`}>Company (optional)</label>
+        <input id={`${id}-company`} name="company" autoComplete="organization" placeholder="company, if any" size={15} />.
+      </p>
+      <fieldset>
+        <legend>I&apos;m writing about</legend>
+        {briefRoles.map((r) => (
+          <label key={r} className="letter-pick">
+            <input type="radio" name="role-choice" value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
+            {r.toLowerCase()}
+          </label>
+        ))}
       </fieldset>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <label htmlFor={`${id}-name`} className={label}>Your name</label>
-          <input id={`${id}-name`} name="name" autoComplete="name" required className={input}
-            aria-invalid={!!errors.name} aria-describedby={errors.name ? `${id}-name-err` : undefined} />
-          {err("name")}
-        </div>
-        <div className="grid gap-1.5">
-          <label htmlFor={`${id}-email`} className={label}>Work email</label>
-          <input id={`${id}-email`} name="email" type="email" autoComplete="email" required className={input}
-            aria-invalid={!!errors.email} aria-describedby={errors.email ? `${id}-email-err` : undefined} />
-          {err("email")}
-        </div>
-      </div>
-
-      <div className="grid gap-1.5">
-        <label htmlFor={`${id}-company`} className={label}>Company (optional)</label>
-        <input id={`${id}-company`} name="company" autoComplete="organization" className={input} />
-      </div>
-
-      <div className="grid gap-1.5">
-        <label htmlFor={`${id}-msg`} className={label}>The role or problem, in a few lines</label>
-        <textarea id={`${id}-msg`} name="message" rows={4} required className={input}
-          aria-invalid={!!errors.message} aria-describedby={errors.message ? `${id}-message-err` : undefined} />
-        {err("message")}
-      </div>
+      <p>
+        <label htmlFor={`${id}-msg`}>Here&apos;s what I need:</label>
+        <textarea id={`${id}-msg`} name="message" rows={2} placeholder="the role or the problem, in a few lines" required {...bad("message")} />
+      </p>
+      <p>
+        <label htmlFor={`${id}-email`}>Write back to me at</label>{" "}
+        <input id={`${id}-email`} name="email" type="email" autoComplete="email" placeholder="your email" size={20} required {...bad("email")} />.
+      </p>
 
       {/* Honeypot, hidden from people and screen readers */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -116,22 +110,22 @@ export function BriefForm() {
         <input id={`${id}-web`} name="website" tabIndex={-1} autoComplete="off" />
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <button type="submit" className="btn-primary" disabled={status === "sending"}>
-          {status === "sending" ? "Sending…" : "Send the brief"}
-        </button>
-        <p className="text-sm text-ink-muted" aria-live="polite">
-          {status === "fallback" && "Gmail should open in a new tab with your brief filled in."}
-          {status === "error" && (
-            <>
-              That didn&apos;t send.{" "}
-              <a href={gmailCompose(`Brief: ${role} role`)} target="_blank" rel="noopener noreferrer" className="text-link">
-                Email me through Gmail
-              </a>{" "}
-              instead.
-            </>
+      <div className="letter-end">
+        <button type="submit" disabled={status === "sending"}>{status === "sending" ? "Sending" : "Send it"}</button>
+        <div aria-live="polite">
+          {wrong.map(([k, m]) => <p key={k} id={`${id}-${k}-err`} className="field-err">{m}</p>)}
+          {status === "fallback" && (
+            <p>
+              Your letter is ready. <a href={letter} target="_blank" rel="noopener noreferrer" className="text-link">Send it with Gmail</a>, or write to <a href={`mailto:${site.email}`} className="text-link">{site.email}</a>.
+            </p>
           )}
-        </p>
+          {status === "error" && (
+            <p>
+              That didn&apos;t send.{" "}
+              <a href={letter} target="_blank" rel="noopener noreferrer" className="text-link">Send the same letter with Gmail</a> instead.
+            </p>
+          )}
+        </div>
       </div>
     </form>
   );

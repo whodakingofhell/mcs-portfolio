@@ -1,0 +1,44 @@
+.nf { display: grid; gap: 1rem; min-width: 0; }
+.nf figcaption { max-width: var(--measure); font-size: var(--text-sm); color: var(--color-ink-muted); }
+
+.nf-runs { display: block; width: 100%; height: auto; overflow: hidden; }
+.nf-runs path { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.nf-runs .dim { stroke: #46525a; }
+.nf-runs .lit { stroke: #ffd58a; stroke-width: 2.6; filter: drop-shadow(0 0 5px #ffb347); }
+.nf-runs .scan { transform: translateX(-160px); }
+
+.nf-alert { display: grid; gap: 2.25rem; }
+.nf-lane { display: grid; gap: 0.9rem; }
+.nf-lane > p { color: var(--color-ink-muted); }
+.nf-lane ol { position: relative; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; padding-top: 1.75rem; }
+.nf-lane ol::before { content: ""; position: absolute; top: 0.5rem; left: 0; right: 0; height: 1px; background: #46525a; }
+.nf-lane:not(.ok) ol::before { background: linear-gradient(90deg, #46525a 50%, #0000 50%); }
+.nf-lane ol::after { content: ""; position: absolute; top: calc(0.5rem - 4px); left: 0; width: 9px; height: 9px; border-radius: 50%; background: #ffd58a; box-shadow: 0 0 14px 3px #ffb347aa; left: 50%; }
+.nf-lane.ok ol::after { left: calc(100% - 9px); }
+.nf-lane li:nth-child(2) { text-align: center; }
+.nf-lane li:last-child { text-align: right; }
+.nf-lane:not(.ok) li:last-child { color: var(--color-ink-muted); }
+
+.nf-hours { position: relative; display: grid; gap: 1.1rem; overflow: hidden; }
+.nf-hours::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: #fff; box-shadow: 0 0 12px 1px #fff8; }
+.nf-hours p { display: flex; justify-content: space-between; gap: 1rem; }
+.nf-hours > div { display: grid; gap: 0.4rem; }
+.nf-time { font-variant-numeric: tabular-nums; }
+.nf-strip { position: relative; height: clamp(2.5rem, 6vw, 4.25rem); overflow: hidden; }
+.nf-strip i { position: absolute; left: 50%; top: 0; height: 100%; width: max(180%, 90rem); display: flex; background: linear-gradient(90deg, #05070d 0 12%, #2b2350 21%, #d9785a 25%, #f3c98a 29%, #7fb4dc 36%, #9fd0ee 50%, #7fb4dc 64%, #f0b26a 71%, #c4544f 75%, #3a2558 79%, #05070d 88%) 0 0 / 33.3334% 100%; }
+.nf-strip b { flex: 1; padding: 0.35rem 0.5rem; border-left: 1px solid #ffffff59; font-weight: 400; font-size: var(--text-xs); line-height: 1; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nf-runs .lit { animation: nf-breathe 3.6s ease-in-out calc(var(--g) * -0.9s) infinite; }
+  .nf-runs .scan { animation: nf-scan 7s linear infinite; }
+  .nf-lane ol::after { animation: nf-lost 4s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  .nf-lane.ok ol::after { animation-name: nf-found; }
+  .nf-strip i { transition: transform 1s linear; }
+}
+@keyframes nf-breathe { 50% { stroke: #a9793a; filter: drop-shadow(0 0 1px #ffb34700); } }
+@keyframes nf-scan { to { transform: translateX(1090px); } }
+@keyframes nf-lost { 0% { left: 0; opacity: 0; } 12% { opacity: 1; } 42% { left: 50%; opacity: 1; transform: none; } 62%, 100% { left: 50%; opacity: 0; transform: translateY(2.2rem) scale(0.4); } }
+@keyframes nf-found { 0% { left: 0; opacity: 0; } 12% { opacity: 1; } 70% { left: calc(100% - 9px); transform: none; opacity: 1; } 80% { transform: scale(2.1); opacity: 1; } 100% { left: calc(100% - 9px); transform: scale(1); opacity: 0; } }
+
+/* Without scripts there is no "right now" to show. */
+@media (scripting: none) { .nf:has(.nf-hours) { display: none; } }
