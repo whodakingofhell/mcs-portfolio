@@ -127,7 +127,7 @@ export function OrreryScene() {
       let part = 0;
       for (const e of later) { const b = e.getBoundingClientRect(); part = Math.max(part, Math.min(b.bottom, innerHeight) - Math.max(b.top, 0)); }
       const seen = part / unit;
-      return { at, rest: true, hidden: seen <= 0.02, dim: 0.62 * soft(0.45, 0.95, seen) };
+      return { at, rest: true, hidden: seen <= 0.02, dim: 0.78 * soft(0.45, 0.95, seen) };
     };
     // While a film fills the screen nothing behind it is drawn, except for this check that it still does.
     const covered = (at: number) => { const g = (at - pace.hero) / pace.stop, p = played(g - Math.floor(g)); return Math.floor(g) === shown && p > 0.74 && p < 0.86; };

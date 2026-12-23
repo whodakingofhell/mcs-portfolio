@@ -235,10 +235,12 @@
 [data-live] .ring a:hover img { outline: 1px solid #fff; outline-offset: 5px; }
 
 /* ---------- Contact ---------- */
-@property --veil { syntax: "<number>"; inherits: false; initial-value: 0.7; }
+@property --veil { syntax: "<number>"; inherits: false; initial-value: 0.56; }
 .motion .sec-contact { padding-top: 16svh; background: linear-gradient(#0000 calc(100% - 40svh), #000), linear-gradient(#0000, rgb(0 0 0 / var(--veil)) 30svh) !important; transition: --veil 1.6s ease-out; }
 /* Each letter typed lets the galaxy shine through for a moment. */
-.motion .sec-contact[data-lit] { --veil: 0.42; transition-duration: 0.18s; }
+/* Side by side the words keep to the left, so the galaxy on the right can burn brighter. */
+@media (min-aspect-ratio: 1/1) and (min-width: 60rem) { .motion .sec-contact { --veil: 0.12; background: linear-gradient(#0000 calc(100% - 40svh), #000), linear-gradient(90deg, #000b 30%, #0000 70%), linear-gradient(#0000, rgb(0 0 0 / var(--veil)) 30svh) !important; } .motion .sec-contact.sec-contact[data-lit] { --veil: 0; } }
+.motion .sec-contact[data-lit] { --veil: 0.3; transition-duration: 0.18s; }
 .contact-mail { font-size: clamp(1.375rem, 1rem + 1.6vw, 2.25rem); font-weight: 500; font-stretch: 88%; letter-spacing: -0.025em; overflow-wrap: anywhere; }
 .contact-row { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
 /* The contact form: a letter in big type, with gaps to fill in. */
