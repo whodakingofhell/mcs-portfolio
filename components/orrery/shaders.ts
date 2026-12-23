@@ -234,7 +234,7 @@ void main(){ vec3 d = normalize(uF + (p.x - uShift.x) * uTan.x * uR + (p.y - uSh
   float el = asin(clamp(d.y, -1., 1.)) * 57.29578, v = (35. - el) / 85.;
   vec3 c = textureLod(uMap, vec2(atan(d.z, d.x) / 6.2831853 + .5, clamp(v, .002, .998)), 0.).rgb; c *= c; c *= uSeen.x * smoothstep(-.02, .10, v) * smoothstep(1.02, .90, v);
   float z = dot(d, PZ); if (z > .8) { vec2 q = vec2(dot(d, PX), dot(d, PY)) / z / vec2(.25, .125); if (max(abs(q.x), abs(q.y)) < 1.) { vec3 g = textureLod(uPair, q * vec2(.5, -.5) + .5, 0.).rgb; c = c * (1. - .7 * g.r * uSeen.y) + g * g * vec3(1.35, .92, .82) * uSeen.y; } }
-  c = pow(c * .55 * uGain, vec3(1. / 1.6)); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); o = vec4(max(vec3(0.), c + (n - .5) / 160.), 1.); }`;
+  c = pow(c * .55 * uGain, vec3(1. / 1.6)); c /= pow(1. + pow(max(c.r, max(c.g, c.b)) / .72, 4.), .25); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); o = vec4(max(vec3(0.), c + (n - .5) / 160.), 1.); }`;
 
 /** Rocks too far away to have a shape. They don't twinkle: there is no air. How bright one is depends on how much of its lit side we see. */
 export const rockVert = `${head}
