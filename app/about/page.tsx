@@ -4,7 +4,7 @@ import { Services } from "@/components/home/Services";
 import { Faq } from "@/components/home/Faq";
 import { Ring } from "@/components/home/Ring";
 import { HomeMotion } from "@/components/home/HomeMotion";
-import { Titles } from "@/components/home/Titles";
+import { Titles } from "@/components/home/Titles.tsx";
 import { Sky } from "@/components/sky/Sky";
 import { aboutPage } from "@/content/home";
 import { pageMeta } from "@/lib/seo";

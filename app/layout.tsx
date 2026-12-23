@@ -11,6 +11,7 @@ import { ChromeGate, DemoBackGate } from "@/components/layout/ChromeGate";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { SoundLayer } from "@/components/sound/SoundLayer";
 import "./globals.css";
+import "@/components/preview/wireframe.css";
 import "@/components/layout/chrome.css";
 
 const instrumentSans = Instrument_Sans({
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 /** Runs in <head> before paint. data-theme tells the scenes that scripts work; .motion arms the reveals and is dropped if the page never starts. */
-const boot = `document.documentElement.dataset.theme="dark";if(!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("motion");setTimeout(function(){window.mcsLive||document.documentElement.classList.remove("motion")},6000)}`;
+const boot = `document.documentElement.dataset.theme="dark";if(new URLSearchParams(location.search).has("wireframe"))document.documentElement.dataset.wireframe="";if(!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("motion");setTimeout(function(){window.mcsLive||document.documentElement.classList.remove("motion")},6000)}`;
 
 export const viewport: Viewport = {
   themeColor: "#000000",
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
+        <a className="wireframe-exit" href="/">Exit wireframe</a>
         <ScrollToTop />
         <Reveals />
         <ChromeGate>

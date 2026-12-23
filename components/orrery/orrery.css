@@ -1,4 +1,4 @@
-/* The opening: black glass, a galaxy, eight planets. */
+/* The opening: black glass, a galaxy, seven planets. */
 .orr-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #000; }
 .orr-canvas { opacity: 0; transition: opacity 0.9s; }
 .orr-canvas:is(.on, .still) { opacity: 1; }
@@ -67,11 +67,14 @@ html.held { overflow: hidden; }
 @media (min-width: 60rem) { .orr-hero { width: min(46rem, 50vw); } }
 
 .orr-tags a { position: absolute; left: 0; top: 0; z-index: 2; border-radius: 50%; visibility: hidden; color: #fff; }
-.orr-tags span { position: absolute; left: 50%; top: 50%; white-space: nowrap; font-size: var(--text-sm); line-height: 1.1; text-shadow: 0 0 10px #000, 0 0 3px #000; opacity: 0.86; transition: transform 0.5s var(--ease-out); }
+.orr-tags span, .orr-tags i { position: absolute; left: 50%; top: 50%; }
+.orr-tags span { white-space: nowrap; color: #d5dadc; font-size: 0.8125rem; line-height: 1.15; text-shadow: 0 1px 3px #000, 0 0 7px #000; }
+.orr-tags :is([data-id="saturn"], [data-id="earth"], [data-id="mercury"]) span { font-size: 0.9375rem; font-weight: 500; color: white; }
+.orr-tags i { width: 1px; height: 1px; transform-origin: left; pointer-events: none; background: rgb(var(--orbit) / 0.78); }
 .orr-tags a::after { content: ""; position: absolute; inset: 0; border: 1px solid #ffd9a0; border-radius: 50%; opacity: 0; transform: scale(1.35); transition: opacity 0.3s, transform 0.6s var(--ease-out); }
 .orr-tags a:is(:hover, :focus-visible)::after { opacity: 0.9; transform: scale(1.08); }
-.orr-tags a:is(:hover, :focus-visible) span { opacity: 1; }
-@media (max-width: 40rem) { .orr-hint { bottom: auto; top: 4.75rem; } .orr-hint span { display: none; } .orr-tags span { font-size: var(--text-xs); } }
+.orr-tags a:is(:hover, :focus-visible) span { color: rgb(var(--orbit)); }
+@media (max-width: 40rem) { .orr-hint { bottom: auto; top: 4.75rem; } .orr-hint span { display: none; } .orr-tags span { font-size: 0.75rem; } .orr-tags :is([data-id="saturn"], [data-id="earth"], [data-id="mercury"]) span { font-size: 0.875rem; } }
 
 .orr-stop { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
 .orr-portal { position: absolute; inset: 0; overflow: hidden; visibility: hidden; background: radial-gradient(120% 120% at 80% 40%, rgb(var(--tint) / 0.16), #000 62%), #000; }
@@ -79,8 +82,8 @@ html.held { overflow: hidden; }
 .orr-portal video { opacity: 0; }
 .orr-portal video.on { opacity: 1; }
 /* The real screen floats in front of its film and turns to face you. */
-.orr-screen { position: absolute; z-index: 1; right: calc(var(--gutter) + 2.5rem); top: 50%; width: min(44vw, calc(68svh * var(--ar))); margin: 0; opacity: var(--s, 0); transform: translateY(calc(-50% + (1 - var(--s, 0)) * 9svh)) perspective(1400px) rotateY(calc(-9deg - (1 - var(--s, 0)) * 24deg)) rotateX(calc((1 - var(--s, 0)) * 10deg)); }
-.orr-screen img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 1px #ffffff2e, 0 3rem 6rem #000c, 0 0 5rem rgb(var(--tint) / 0.18); }
+.orr-screen { position: absolute; z-index: 1; right: calc(var(--gutter) + 2.5rem); top: 50%; width: min(44vw, calc(68svh * var(--ar))); margin: 0; opacity: var(--s, 0); transform: translateY(calc(-50% + (1 - var(--s, 0)) * 9svh)) perspective(1400px) rotateY(calc(-3deg - (1 - var(--s, 0)) * 17deg)) rotateX(calc((1 - var(--s, 0)) * 10deg)); }
+.orr-screen img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 -1px 0 #ffffff52, 1px 1px 0 #ffffff21, 0 1.5rem 3rem #000a; }
 .orr-screen figcaption { margin-top: 0.75rem; font-size: var(--text-sm); color: #d5dadc; text-shadow: 0 0 8px #000, 0 0 3px #000; }
 .orr-screen.beside { right: var(--gutter); width: min(25vw, calc(68svh * var(--ar))); }
 .orr-stop.open .orr-portal { pointer-events: auto; }
@@ -164,4 +167,49 @@ html.held { overflow: hidden; }
   .orr:is(.still, noscript:has(i) ~ *) .orr-demo { inset: 0 0 19rem; }
   .orr:is(.still, noscript:has(i) ~ *) .orr-demo .m-siege li:nth-child(n + 6) { display: none; }
   .orr:is(.still, noscript:has(i) ~ *) .orr-words { bottom: 1.5rem; }
+}
+
+/* A direct route to each case study, independent of the flight controls. */
+@media (max-width: 72rem) { .orr-hint > span { display: none; } }
+.orr.still .orr-hint { display: flex; top: 5rem; bottom: auto; }
+.orr.still .orr-hint > :not([data-index]) { display: none; }
+.orr-name { display: flex; align-items: center; gap: 0.75rem; }
+.orr-name button {
+  pointer-events: auto; min-height: 44px; margin-block: -0.5rem;
+  color: #ffd9a0; font: 0.8125rem var(--font-mono); white-space: nowrap;
+}
+.orr-name button::after {
+  content: ""; display: inline-block; width: 0.5rem; height: 0.5rem;
+  margin: 0 0.25rem 0.2rem 0.65rem; border: solid currentColor;
+  border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+html:has(.orr-index[open]) { overflow: hidden; }
+.orr-index {
+  margin: auto; width: min(32rem, 94vw); max-height: 90dvh; overflow-y: auto;
+  overscroll-behavior: contain; background: #000; color: white;
+  border: 1px solid #313b40; padding-inline: clamp(1rem, 4vw, 2rem);
+  scroll-padding-top: 5rem;
+}
+.orr-index::backdrop { background: #000c; }
+.orr-index-head, .orr-index a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.orr-index-head { position: sticky; top: 0; z-index: 1; background: #000; padding-block: 0.5rem; }
+.orr-index h2 { font-size: 1.5rem; font-weight: 500; letter-spacing: -0.04em; }
+.orr-index button { min-height: 44px; min-width: 44px; }
+.orr-index a { border-top: 1px solid #313b40; padding: 0.875rem 0.25rem; }
+.orr-index a:focus-visible { outline-offset: -2px; }
+.orr-index a span:first-of-type { flex: 1; color: #a7b0b4; font-size: 0.875rem; line-height: 1.35; }
+.orr-index strong { display: block; color: #fff; font-size: 1.125rem; font-weight: 500; }
+.orr-index a:is(:hover, :focus-visible, [aria-current]) strong, .orr-index button:hover { color: #ffd9a0; }
+.orr-index i {
+  width: clamp(2.75rem, 12vw, 3.75rem); aspect-ratio: 1;
+  background: url(/orrery/index.webp) center top / 100% auto no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orr-index[open] { animation: index-enter 220ms var(--ease-out); }
+  .orr-index a > :last-child { transition: transform 200ms var(--ease-out); }
+  .orr-index a:is(:hover, :focus-visible) > :last-child { transform: translateX(3px); }
+}
+@keyframes index-enter {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }

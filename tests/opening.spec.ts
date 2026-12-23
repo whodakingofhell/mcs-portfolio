@@ -81,7 +81,7 @@ for (const [width, height] of [[320, 640], [390, 844], [844, 390], [1440, 900]])
     await page.waitForTimeout(2500); // names glide to their place
     const found = await page.evaluate(() => {
       const names = [...document.querySelectorAll<HTMLElement>(".orr-tags a, [data-hole], [data-look], .orr-hero a, .orr-hero button")].filter((e) => getComputedStyle(e).visibility !== "hidden").map((e) => {
-        const r = document.createRange(); r.selectNodeContents(e);
+        const r = document.createRange(); r.selectNodeContents(e.querySelector(":scope > i + span") ?? e); // the name, not the line that leads to its planet
         const b = r.getBoundingClientRect();
         return { e, name: e.textContent!.trim(), b };
       }).filter(({ b }) => b.width && b.bottom > 0 && b.top < innerHeight);

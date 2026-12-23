@@ -9,9 +9,9 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const soft = (a: number, b: number, x: number) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 
 const CODE = "0123456789<>[]{}/=+*:;#%&ᜀᜁᜂᜃᜄᜅᜆᜇᜈᜉᜊᜋᜌᜎᜏᜐᜑ";
-/** Headlines arrive as code: every place in the line runs through signs, old Philippine script among them, until its letter is found. Near the pointer they fall back into code. */
+/** Headlines arrive as code: every place in the line runs through signs, old Philippine script among them, until its letter is found. Then they stay put. */
 function decoder(root: HTMLElement) {
-  const el = Array.from(root.querySelectorAll<HTMLElement>("i")), at = el.map(() => [0, 0]), seed = el.map((_, i) => (Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1).map((x) => Math.abs(x)), heat = el.map(() => 0), was = el.map(() => "");
+  const el = Array.from(root.querySelectorAll<HTMLElement>("i")), seed = el.map((_, i) => (Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1).map((x) => Math.abs(x)), was = el.map(() => "");
   const put = (i: number, sign: string, dim: string) => {
     const key = sign + dim;
     if (was[i] === key) return;
@@ -20,15 +20,13 @@ function decoder(root: HTMLElement) {
     el[i].style.opacity = dim;
   };
   return {
-    measure() { const b = root.getBoundingClientRect(); el.forEach((e, i) => { const r = e.getBoundingClientRect(); at[i] = [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; }); },
     /** Puts every letter in its place at once, for when the drawing stops. */
-    settle() { el.forEach((_, i) => { heat[i] = 0; put(i, "", "1"); }); },
-    step(dt: number, held: number, mx: number, my: number, now: number) {
-      const b = root.getBoundingClientRect(), n = el.length;
+    settle() { el.forEach((_, i) => put(i, "", "1")); },
+    step(held: number, now: number) {
+      const n = el.length;
       el.forEach((_, i) => {
-        const d = Math.hypot(b.left + at[i][0] - mx, b.top + at[i][1] - my), from = 0.05 + 0.3 * (i / n) + 0.12 * seed[i], found = from + 0.14 + 0.28 * seed[(i * 7) % n];
-        heat[i] = Math.max(0, d < 64 ? Math.min(1, heat[i] + dt * 7) : heat[i] - dt * (1.6 + 2 * seed[i]));
-        const code = held < found || heat[i] > 0.35, tick = Math.floor(now / (70 + 90 * seed[i]) + seed[i] * 99);
+        const from = 0.05 + 0.3 * (i / n) + 0.12 * seed[i], found = from + 0.14 + 0.28 * seed[(i * 7) % n];
+        const code = held < found, tick = Math.floor(now / (70 + 90 * seed[i]) + seed[i] * 99);
         put(i, code ? CODE[Math.floor(Math.abs(Math.sin(tick * 78.233 + i * 3.7) * 43758.5453)) % CODE.length] : "", held < from ? "0" : held < from + 0.08 ? "0.45" : "1");
       });
     },
@@ -40,10 +38,12 @@ type Plate = [number, number, number, number] | null;
 function labels(tags: HTMLElement[], text: HTMLElement[]) {
   type Box = [number, number, number, number];
   const span = tags.map((a) => a.querySelector<HTMLElement>("span")!), side = tags.map(() => -1);
+  const leaders = tags.map((a) => a.querySelector("i")!), changed = tags.map(() => 0);
   let size: [number, number][] = [], blocks: Box[] = [], next = 0;
   const over = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
   const round = (b: Box, x: number, y: number, r: number) => Math.max(0, r - Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3])));
   const measure = () => {
+    next = 0;
     size = span.map((e) => [e.offsetWidth, e.offsetHeight]);
     blocks = text.flatMap((e) => Array.from(e.querySelectorAll<HTMLElement>("h1, p, a, button"))).map((e) => { const r = e.getBoundingClientRect(); return [r.left - 6, r.top - 4, r.right + 6, r.bottom + 4] as Box; });
   };
@@ -51,27 +51,47 @@ function labels(tags: HTMLElement[], text: HTMLElement[]) {
     measure,
     place(discs: Frame["discs"], core: Frame["core"], W: number, H: number, now: number, well: Frame["hole"], plate: Plate) {
       if (now < next) return;
-      if (!next) measure();
+      if (!size.length) measure();
+      const resized = !next;
       next = now + 200;
       const taken: Box[] = [];
       discs.forEach((d, i) => {
         if (!d.seen) return;
-        const [w, h] = size[i], rx = d.r * (planets[i].id === "saturn" ? 2.3 : 1) + 7, ry = d.r + 5;
-        const spots = [[rx, -h / 2], [-rx - w, -h / 2], ...[0.5, 0.2, 0.8, 0].flatMap((f) => { const x = Math.min(W - 10 - w, Math.max(10, d.x - w * f)) - d.x; return [[x, ry], [x, -ry - h]]; }), ...[0.2, 0.8].flatMap((f) => { const x = Math.min(W - 10 - w, Math.max(10, d.x - w * f)) - d.x; return [[x, ry + h + 3], [x, -ry - 2 * h - 3]]; })];
+        const [w, h] = size[i], rx = d.r * (planets[i].id === "saturn" ? 2.3 : 1) + 16, ry = d.r * (i === 0 ? 1.35 : 1) + 15;
+        const spots = [[rx, -h / 2], [-rx - w, -h / 2], ...[0.5, 0.2, 0.8, 0].flatMap((f) => { const x = -w * f; return [[x, ry], [x, -ry - h]]; }), ...[0.2, 0.8].flatMap((f) => { const x = -w * f; return [[x, ry + h + 3], [x, -ry - 2 * h - 3]]; })];
+        // Score the actual visible positions, including the two side placements.
+        for (const spot of spots) spot[0] = Math.min(W - 10 - w, Math.max(10, d.x + spot[0])) - d.x;
         const cost = spots.map(([x, y], k) => {
           const b: Box = [d.x + x, d.y + y, d.x + x + w, d.y + y + h];
-          let c = k * 1.5 - (k === side[i] ? 9 : 0);
-          c += (Math.max(0, 8 - b[0]) + Math.max(0, b[2] - W + 8) + Math.max(0, 62 - b[1]) + Math.max(0, b[3] - H + 8)) * 20;
-          if (well) c += round(b, well.x, well.y, well.s * 4) * 1.5 + (plate && over(b, plate) ? 1500 : 0); // clear of the hole, and of its name
+          // Keep the same side through small changes in the orbit. A collision
+          // always outweighs this preference, even immediately after a move.
+          let c = k * 2 - (k === side[i] && !resized ? (now - changed[i] < 1200 ? 120 : 40) : 0);
+          const radius = planets[i].id === "saturn" ? 2.3 : 1;
+          const dx = Math.max(0, x, -x - w) / radius;
+          const dy = Math.max(0, y, -y - h) / (radius > 1 ? 1.35 : 1);
+          if (Math.hypot(dx, dy) < d.r + 3) c += 5000;
+          c += (Math.max(0, 8 - b[0]) + Math.max(0, b[2] - W + 8) + Math.max(0, 62 - b[1]) + Math.max(0, b[3] - H + 8)) * 20 + (b[1] < 62 ? 1500 : 0); // the menu covers the top
+          if (well) c += round(b, well.x, well.y, well.s * 4) * 1.5 + (plate && over(b, plate) ? 12000 : 0); // clear of the hole, and of its name
           c += round(b, core.x, core.y, core.r * 0.72) * 6 + round(b, core.x, core.y, core.r) * 0.9;
-          discs.forEach((o, n) => { if (n !== i) c += round(b, o.x, o.y, o.r + 3) * 12; });
+          discs.forEach((o, n) => { if (n !== i && o.seen && round(b, o.x, o.y, Math.max(o.r + 3, 23))) c += 1800; }); // a planet can be pressed 22px around its middle, however small it looks
           for (const q of taken) c += over(b, q) ? 1500 + over(b, q) : 0; // two names on top of each other can't be read: anything is better
-          for (const q of blocks) c += over(b, q) ? 60 + over(b, q) : 0;
+          for (const q of blocks) c += over(b, q) ? 1200 + over(b, q) : 0;
           return c;
         });
         const k = cost.indexOf(Math.min(...cost)), [x, y] = spots[k];
         taken.push([d.x + x - 4, d.y + y - 2, d.x + x + w + 4, d.y + y + h + 2]);
-        side[i] = k;
+        // Draw from the label edge toward the limb, never through the text.
+        const ax = Math.max(x, Math.min(0, x + w)), ay = Math.max(y, Math.min(0, y + h));
+        const length = Math.max(0, Math.hypot(ax, ay) - d.r - 6);
+        const angle = Math.atan2(-ay, -ax);
+        leaders[i].style.transform = `translate(${ax}px,${ay}px) rotate(${angle}rad) translateX(3px) scaleX(${length})`;
+        if (side[i] !== k) {
+          if (!resized && side[i] !== -1) {
+            for (const el of [span[i], leaders[i]]) el.animate([{ opacity: 0 }, { opacity: 1 }], 180);
+          }
+          changed[i] = now;
+          side[i] = k;
+        }
         span[i].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
       });
     },
@@ -91,8 +111,31 @@ export function OrreryScene() {
       const name = await invited(location.hash), p = root.querySelector<HTMLElement>(".orr-greet")!;
       if (name && !signal.aborted) { p.textContent = `Hello, ${name}.`; p.hidden = false; root.classList.add("greets"); dispatchEvent(new CustomEvent("mcs:sound", { detail: "greet" })); }
     });
+    // The case studies stay reachable without WebGL or motion.
+    let flight = 0;
+    // The picker survives loss of the WebGL context.
+    const picker = new AbortController();
+    const index = root.querySelector<HTMLDialogElement>(".orr-index")!;
+    const cases = $(".orr-index a");
+    $("[data-index]").forEach((button) => {
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        endTour?.();
+        cancelAnimationFrame(flight);
+        cases.forEach((link, i) => {
+          if (button.dataset.index === String(i)) link.setAttribute("aria-current", "true");
+          else link.removeAttribute("aria-current");
+        });
+        index.showModal();
+        index.scrollTop = 0;
+      }, { signal: picker.signal });
+    });
+    index.addEventListener("click", (event) => {
+      if ((event.target as Element).closest("a")) index.close();
+    }, { signal: picker.signal });
+
     const plain = () => { root.classList.add("still"); canvas.classList.add("still"); };
-    if (mq.matches) { plain(); return () => ac.abort(); }
+    if (mq.matches) { plain(); return () => { picker.abort(); ac.abort(); }; }
 
     const hero = root.querySelector<HTMLElement>(".orr-hero")!, hint = root.querySelector<HTMLElement>(".orr-hint")!, tags = $<HTMLAnchorElement>(".orr-tags a"), stops = $(".orr-stop"), portals = $(".orr-portal"), words = $(".orr-words"), dots = $(".orr-dots button"), mark = root.querySelector<HTMLElement>(".orr-pin")!, dotBox = root.querySelector<HTMLElement>(".orr-dots")!;
     const films = portals.map((p) => p.querySelector("video")), letters = words.map((w) => decoder(w.querySelector("h2")!));
@@ -101,10 +144,8 @@ export function OrreryScene() {
     const last0 = document.querySelector<HTMLElement>("#contact"), clamp01 = (x: number) => Math.min(1, Math.max(0, x));
     const names = labels(tags, [hero, hint, root.querySelector<HTMLElement>(".orr-free")!]), door = root.querySelector<HTMLElement>("[data-hole]")!, desk = root.querySelector<HTMLElement>(".orr-probe")!;
     let plate: Plate = null, close = false, far = 0, own = 0, dist = 8;
-    let done = false, shown = -2, playing = -1, mx = -1e4, my = -1e4, last = 0, flight = 0;
+    let done = false, shown = -2, playing = -1, last = 0;
     const cues = [cue("core", 0.42), cue("earth", spot(2, 0.3)), cue("land", spot(2, 0.8)), cue("clouds", spot(3, 0.24)), cue("bell1", spot(4, 0.72)), cue("bell2", spot(4, 0.78)), cue("bell3", spot(4, 0.84))];
-    stage.addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; }, { signal, passive: true });
-    stage.addEventListener("pointerleave", () => { mx = my = -1e4; }, { signal, passive: true });
 
     const load = (i: number) => {
       const v = films[i], f = planets[i]?.film;
@@ -146,13 +187,15 @@ export function OrreryScene() {
       hero.style.opacity = h.toFixed(3);
       hero.style.visibility = h < 0.02 ? "hidden" : "";
       hint.style.opacity = h.toFixed(3);
+      const away = h < 0.02 && !hint.contains(document.activeElement); // never take the focus away from someone
+      if (hint.inert !== away) hint.inert = away;
       hero.style.transform = `translateY(${((1 - h) * -40).toFixed(1)}px)`;
       const t = (stop < 0 ? 1 - soft(0.1, 0.45, at) : 0) * (1 - (well?.near ?? 0));
       // the name of the black hole, above its disc on the right
       const g = well && well.on > 0 ? t * soft(-0.05, 0.05, (well.x - 60) / W) : 0;
       door.style.visibility = g > 0.02 ? "visible" : "hidden";
       if (well && g > 0.02) {
-        const w = door.offsetWidth, h = door.offsetHeight, slim = tall.matches, x = Math.max(8, Math.min(W - w - 24, well.x + (slim ? -well.s * 4.6 - w : well.s * 5.6))), y = Math.max(72, Math.min(H - h - 8, well.y - well.s * (slim ? 7 : 0.9)));
+        const w = door.offsetWidth, h = door.offsetHeight, slim = tall.matches, x = Math.max(8, Math.min(W - w - 24, well.x + (slim ? -well.s * 4.6 - w : well.s * 5.6))), y = Math.max(slim && x + w + 8 > hint.offsetLeft && hint.offsetTop < H / 2 ? hint.offsetTop + hint.offsetHeight + 6 : 72, Math.min(H - h - 8, well.y - well.s * (slim ? 7 : 0.9) - (slim ? 0 : h + 8)));
         plate = [x - 4, y, x + w + 4, y + h];
         door.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; door.style.opacity = g.toFixed(3);
       }
@@ -171,7 +214,7 @@ export function OrreryScene() {
         shown = stop;
         stops.forEach((e, i) => { e.classList.toggle("on", i === stop); if (i !== stop) { e.classList.remove("full", "open"); words[i].style.visibility = portals[i].style.visibility = "hidden"; } if (Math.abs(i - stop) > 1) drop(i); });
         dots.forEach((e, i) => e.classList.toggle("on", i === stop));
-        if (stop >= 0 && stop < planets.length) { letters[stop].measure(); load(stop); }
+        if (stop >= 0 && stop < planets.length) load(stop);
         if (playing !== -1 && playing !== stop) roll(playing, false);
       }
       mark.style.visibility = pin.on > 0.01 ? "visible" : "hidden";
@@ -203,8 +246,8 @@ export function OrreryScene() {
       const w = soft(0.12, 0.27, p) * (1 - soft(0.86, 0.95, p));
       words[stop].style.setProperty("--w", w.toFixed(3));
       words[stop].style.visibility = w < 0.01 ? "hidden" : "visible";
-      if (open > 0.995 && w > 0.99) { letters[stop].settle(); done = s === 1; } // everything has arrived, so the drawing behind it may rest
-      else letters[stop].step(dt, w, mx, my, now);
+      // The headline arrives as code, then stays readable under the pointer.
+      if (open > 0.995 && w > 0.99) { letters[stop].settle(); done = s === 1; } else letters[stop].step(w, now);
     };
 
     // The close view of the black hole: two clocks, a probe on a line, and one sentence about where it hangs.
@@ -247,7 +290,7 @@ export function OrreryScene() {
       document.documentElement.classList.toggle("held", on);
       scene?.roam(on);
       if (on) { scrollTo({ top: root.getBoundingClientRect().top + scrollY, behavior: "instant" }); root.querySelector<HTMLElement>("[data-done]")!.focus({ preventScroll: true }); }
-      else root.querySelector<HTMLElement>("[data-look]")!.focus({ preventScroll: true });
+      else { hint.inert = false; root.querySelector<HTMLElement>("[data-look]")!.focus({ preventScroll: true }); }
     };
     root.querySelector("[data-look]")!.addEventListener("click", () => roam(true), { signal });
     root.querySelector("[data-done]")!.addEventListener("click", () => roam(false), { signal });
@@ -300,7 +343,7 @@ export function OrreryScene() {
       go(Number(a.dataset.go));
     }, { signal });
     for (const n of ["wheel", "touchstart", "keydown"] as const) addEventListener(n, land, { signal, passive: true });
-    addEventListener("resize", () => { if (shown >= 0 && shown < planets.length) letters[shown].measure(); names.measure(); }, { signal });
+    addEventListener("resize", () => { names.measure(); }, { signal });
     void document.fonts?.ready.then(() => names.measure());
     films.forEach((v) => v?.addEventListener("playing", () => v.classList.add("on"), { signal }));
 
@@ -314,11 +357,13 @@ export function OrreryScene() {
         endTour?.(); land(); roam(false); visit(false);
         ac.abort(); scene?.stop(); scene = undefined;
         root.classList.remove("live"); plain();
-        [hero, ...portals, ...words].forEach((e) => e.removeAttribute("style"));
+        hint.inert = false;
+        letters.forEach((line) => line.settle());
+        [hero, hint, ...portals, ...words].forEach((e) => e.removeAttribute("style"));
         (stops[at] ?? root).scrollIntoView({ behavior: "instant" });
       }, { signal, once: true });
     }).catch(plain);
-    return () => { ac.abort(); land(); endTour?.(); roam(false); visit(false); scene?.stop(); films.forEach((_, i) => drop(i)); };
+    return () => { picker.abort(); ac.abort(); land(); endTour?.(); roam(false); visit(false); scene?.stop(); films.forEach((_, i) => drop(i)); };
   }, []);
   return null;
 }

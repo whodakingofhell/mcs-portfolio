@@ -1,4 +1,4 @@
-import { SR, sunGlsl } from "./sun";
+import { sunGlsl } from "./sun";
 
 /** Where the two galaxies stand in the sky: azimuth, height and lean, in degrees. */
 const PAIR = (() => {
@@ -82,6 +82,14 @@ void main(){
       float wind = (sin(m.y * 21.) + .6 * sin(m.y * 47. + 1.)) * .03, f1 = fract(uTime / 30.), f2 = fract(uTime / 30. + .5); vec2 curl = vec2(vn(vec3(m.xy * 9., uTime * .11)) - .5, vn(vec3(m.zy * 9., uTime * .11 + 7.)) - .5) * .007;
       vec3 b1 = textureGrad(uMap, uv + curl + vec2(wind * (f1 - .5), 0.), gx * .7, gy * .7).rgb, b2 = textureGrad(uMap, uv + curl + vec2(wind * (f2 - .5), 0.), gx * .7, gy * .7).rgb;
       base = pow(mix(b1, b2, abs(f1 * 2. - 1.)), vec3(2.2));
+      if (uKind == 3) {
+        // Track the oval in the existing Jupiter map as its cloud band drifts.
+        vec2 eye = (uv + curl - vec2(.371, .611)) / vec2(.030,.029);
+        float r = length(eye);
+        float streak = vn(vec3(eye * 5., uTime * .13));
+        float storm = 1. - smoothstep(.59, 1.04, r + .18 * (streak - .5));
+        base *= mix(vec3(1.), vec3(1.38,.41,.26) * (.84 + .32 * streak), storm);
+      }
       if (uKind == 4) {
         // high white clouds, drawn out by the wind and carried around faster than the planet turns
         float run = uTime * (.05 + .03 * sin(m.y * 5.)), cr = cos(run), sr = sin(run); vec3 h = vec3(cr * m.x + sr * m.z, m.y, cr * m.z - sr * m.x);
@@ -125,10 +133,42 @@ void main(){
     if (!bare) col += uTint * rim * uHaze * (smoothstep(-.35, .5, g) * 1.5 + .04);
     // gold light from the galaxy at the middle of the system
     vec3 home = normalize(-uC) * uBody; if (uKind != 2) col += (base + .04) * vec3(1., .66, .34) * pow(max(0., dot(n, home)), 1.6) * (bare ? .012 : .10);
+    // Magnetic ovals in the rotating planet frame, brightest on the night side.
+    if ((uKind == 1 || uKind == 2) && abs(m.y) > .73) {
+      float lon = atan(m.z, m.x), phase = lon * 5. + uTime * .38;
+      float lat = length(m.xz) + .028 * sin(phase) + .016 * sin(phase * 2. + m.y);
+      float fold = vn(vec3(m.xz * 47., uTime * .48));
+      float h = (lat - (uKind == 1 ? .38 : .46) + .026 * fold);
+      float width = max(.012, foot * .9);
+      float band = exp(-abs(h) / width) + .42 * exp(-abs(h + .026) / .041);
+      vec3 hue = uKind == 1 ? vec3(.17,.45,1.) : vec3(.045,1.,.55);
+      col += mix(hue, vec3(.52,.14,.86), 1.-smoothstep(-.09,.0,h)) * band
+           * (.24 + fold * fold * 1.5) * (1. - .63 * smoothstep(-.3,.6,g)) * smoothstep(.73,.82,abs(m.y));
+    }
     al = cover; col *= cover;
   } else if (-b > 0.) {
     vec3 n = normalize(ro + rd * -b); float h = near - 1.;
     col += uTint * uHaze * exp(-h / (.006 + .022 * uHaze)) * .2 * uHaze * smoothstep(-.1, .8, dot(n, sun));
+  }
+  // Sample the upper atmosphere along the ray so the curtains rise above the limb.
+  if ((uKind == 1 || uKind == 2) && -b > 0. && near < 1.075 && near > .4 && px < .025) {
+    vec3 light = vec3(0.);
+    for (int i = 0; i < 6; ++i) {
+      float height = (float(i) + .5) / 6.;
+      float radius = 1. + height * .075;
+      if (near >= radius) continue;
+      vec3 tip = (ro + rd * (-b - sqrt(max(0., D + radius * radius - 1.)))) / radius;
+      if (abs(tip.y) < .73) continue;
+      float lon = atan(tip.z,tip.x) - uSpin;
+      float phase = lon * 5. + uTime * .38;
+      float arc = length(tip.xz) + .028 * sin(phase) + .016 * sin(phase * 2. + tip.y);
+      float ray = vn(vec3(cos(lon)*41., sin(lon)*41., uTime*.55));
+      float h = arc - (uKind == 1 ? .38 : .46) + .018 * ray;
+      vec3 hue = uKind == 1 ? vec3(.08,.55,1.) : vec3(.05,1.,.50);
+      light += mix(hue,vec3(.54,.12,1.),height) * exp(-abs(h)/.034)
+             * (.28 + 2.*ray*ray) * (1.-height) * (1.-.55*smoothstep(-.2,.6,dot(tip,sun)));
+    }
+    col += light * .46;
   }
   if (uKind == 1) {
     float t = -ro.y / rd.y; bool front = t > 0. && (al < .5 || t < -b - sqrt(max(D, 0.)));
@@ -143,58 +183,32 @@ void main(){
   o = vec4(col * step(.0001, al + col.r + col.g + col.b), al) * uFade;
 }`;
 
-/** A black glass sphere with the galaxy turning inside it. The rings of an old star map are cut into the glass. */
+/** Direct rays through the corona. Only the photosphere occludes the sky. */
 export const orbFrag = `${head}
 ${ray}
-uniform sampler2D uMap; uniform mat3 uDisc; uniform vec3 uSun; uniform float uTurn, uDeep; uniform int uThin; // a phone looks through fewer slices
-mat2 spin; vec2 gx, gy;
-uniform float uNear; uniform vec2 uWave[4];
 ${sunGlsl}
-vec3 disc(vec2 q, float soft){ float r = length(q); if (r < .16 || r > 1.) return vec3(0.); q = spin * q; vec3 g = textureGrad(uMap, q * .5 + .5, gx * soft, gy * soft).rgb;
-  // up close the picture runs out of detail, so clouds and grains of light take over
-  if (uNear > 0.) { float f = vn(vec3(q * 60., soft)) * .5 + vn(vec3(q * 170., soft)) * .3 + (soft < 2. ? vn(vec3(q * 430., soft)) : .5) * .2; g *= mix(1., .35 + 1.5 * f * f * 1.6, uNear); }
-  float w = 0.; for (int i = 0; i < 4; i++) { float d = (r - uWave[i].x) / .06; w += uWave[i].y * exp(-d * d); }
-  // around the Sun the galaxy is swept clean, then its light catches the first clouds
-  return g * g * smoothstep(1., .9, r) * (1. + 3. * w) * (smoothstep(.16, .52, r) * .97) * mix(vec3(1., .66, .36), vec3(1.), smoothstep(.22, .50, r)) * (1. + vec3(.6, .24, .04) * (1. - .8 * uNear) * (1. + 1.5 * uFl.z * exp(-uFl.y * .5)) * exp(-(r - .2) * 7.)); }
-float line(float x, float w){ float f = fwidth(x) + 1e-5; return smoothstep(f * .9 + w, w, abs(x)); }
-/** Rings and fine marks, like the edge of an astrolabe. */
-float cut(vec3 n){
-  float la = asin(clamp(n.y, -1., 1.)), lo = atan(n.z, n.x), v = 0.;
-  v += line(la, .0009) + line(la - .085, .0008) + line(la + .62, .0012) * .7 + line(la - .74, .0012) * .7;
-  float k = lo * 180. / 6.2831853, big = step(abs(fract(k / 15. + .5) - .5) * 15., .5), m = abs(fract(k + .5) - .5), f = min(fwidth(k), 1.);
-  v += smoothstep(.09 + f, .05, m) * step(0., la) * step(la, .032 + .053 * big) * (1. - smoothstep(.35, .9, f));
-  vec3 t = normalize(vec3(.42, 1., .18)); v += line(dot(n, t) - .12, .0010) * .8;
-  return min(v, 1.);
-}
 void main(){
-  vec3 d = dir(), ro = (uCam - uC) / uSize; float px = uLens.z * length(ro), b = dot(ro, d), near = sqrt(max(0., dot(ro, ro) - b * b)), D = b * b - dot(ro, ro) + 1.;
-  float out1 = length(ro), shell = smoothstep(1.02, 1.5, out1); bool in1 = out1 < 1.;
-  float cover = in1 ? 1. : 1. - smoothstep(1. - px, 1. + px * .5, near);
-  if (cover <= 0.) { float h = near - 1.; o = vec4(vec3(.30, .26, .30) * exp(-h * 26.) * .012 * uGain, 0.); return; }
-  if (!in1 && b > 0.) { o = vec4(0.); return; }
-  // from outside the ray bends at the glass; once you have flown in, it starts at the eye
-  vec3 n = in1 ? ro : normalize(ro + d * (-b - sqrt(max(D, 0.)))), rf = in1 ? d : refract(d, n, 1. / mix(1., 1.16, shell));
-  float far = in1 ? -b + sqrt(max(D, 0.)) : -2. * dot(n, rf); vec3 n2 = n + rf * far;
-  // the galaxy: a few slices of one disc, so it has thickness when you move past it
-  vec3 A = n * uDisc, B = rf * uDisc, g = vec3(0.); 
-  spin = mat2(cos(uTurn), sin(uTurn), -sin(uTurn), cos(uTurn));
-  vec2 mid = spin * (A + B * clamp(-A.y / B.y, 0., far)).xz / .93 * .5; gx = clamp(dFdx(mid), -.05, .05); gy = clamp(dFdy(mid), -.05, .05);
-  float mid0 = -dot(A, B), miss = length(A + B * mid0), cut0 = far, keep = 1.; vec4 star = vec4(0.);
-  if (miss < 2.8 * SR && mid0 > 0.) { float at; star = sun(n / SR, rf, uLens.z * max(.3, length(ro)) / SR, at); star.rgb *= smoothstep(2.8, 1.8, miss / SR); cut0 = min(far, at * SR); keep = 1. - star.a; }
-  for (int i = uThin; i < 7 - uThin; i++) {
-    float z = (float(i) - 3.) * (uThin > 0 ? .030 : .017), w = exp(-z * z * 900.) * (i == 3 ? 1. : uThin > 0 ? .47 : .17), soft = 1.1 + abs(z) * 90.;
-    float t = (z - A.y) / B.y; if (t >= 0. && t < cut0) g += disc((A + B * t).xz / .93, soft) * w;
-  }
-  g *= mix(1., .45, uDeep); g = mix(g, dot(g, vec3(.45, .4, .15)) * vec3(1., .66, .40), .55 * uNear * smoothstep(.02, .4, g.r - g.b)); g = mix(g, g * .2 / (1. + dot(g, vec3(.22))), uNear);
-  g = g * (1. - star.a) + star.rgb * mix(1., .6, uDeep);
+  vec3 d = dir(), ro = (uCam - uC) / SR;
+  float miss = length(cross(ro, d));
+  if (dot(d, ro) >= 0. || miss >= 2.8) { o = vec4(0.); return; }
+  float at;
+  vec4 star = sun(ro, d, uLens.z * length(ro), at);
+  vec3 light = max(vec3(0.), star.rgb) * (1. - smoothstep(1.8, 2.8, miss));
+  o = vec4(pow(1. - exp(-light * 1.85 * uGain), vec3(1. / 2.2)), star.a);
+}`;
 
-  float fr = in1 ? 0. : pow(1. - max(0., -dot(n, d)), 4.) * shell;
-  vec3 r = reflect(d, n), env = mix(vec3(.010, .012, .022), vec3(.10, .11, .16), smoothstep(-.6, .8, r.y)) + vec3(1., .72, .42) * .5 * pow(max(0., dot(r, normalize(vec3(-.5, .1, -.7)))), 5.);
-  vec3 gold = vec3(1., .74, .40); float lit = .35 + .65 * pow(max(0., dot(n, uSun) * .5 + .5), 2.);
-  float c1 = cut(n) * shell * mix(1., smoothstep(.05, .20, miss), step(0., mid0)), c2 = cut(n2) * shell * keep;
-  vec3 col = g * 1.25 + gold * c2 * .022 + gold * c1 * lit * .17 + env * (fr * .85 + .004 * shell);
-  col = 1. - exp(-col * 1.5 * uGain); col = pow(col, vec3(1. / 2.2)) + (h1(vec3(gl_FragCoord.xy, 2.)) - .5) / 255.;
-  o = vec4(col * cover, cover * max(.42 * shell + .5 * fr, star.a)); // nothing behind the Sun gets through
+/** A tight quad around each meteor keeps the cost proportional to its trail. */
+export const meteorFrag = `${head}
+in vec2 p; out vec4 o;
+uniform vec4 uTrail;
+uniform float uGain;
+void main(){
+  vec2 d = (p - uTrail.xy) * uTrail.zw;
+  vec2 axis = normalize(vec2(.86, .51));
+  float t = dot(d, axis), r = abs(dot(d, vec2(-axis.y, axis.x)));
+  float tail = (1. - smoothstep(0., 145., t)) * smoothstep(-1.5, .5, t);
+  float glow = exp(-r * .62) * .27 + exp(-r*r*1.6);
+  o = vec4(uGain * (vec3(.58,.81,1.) * tail * glow + vec3(1.,.91,.72) * 1.5 * exp(-dot(d,d)*.28)), 0.);
 }`;
 
 /** Bends the light of the far stars around the black hole (hole.ts). The faint second image, on its other side, is left out. */
@@ -234,11 +248,21 @@ void main(){ if ((w > 0.) != (uSide > 0.)) discard; float near = exp(-3.2 * abs(
 /** A ripple of space itself: it runs outwards from the middle and shifts whatever light is behind it for a moment. */
 const swell = `uniform vec3 uHeart; uniform vec2 uSwell; vec3 swell(vec3 d){ float c = dot(d, uHeart), a = (acos(clamp(c, -1., 1.)) - uSwell.x) / .13; return normalize(d - (uHeart - d * c) * uSwell.y * a * exp(-a * a)); }`;
 /** The deep sky: a painted strip all the way round (35 degrees up, 50 down) and, in one place, two galaxies running into each other. */
-export const heaven = `uniform sampler2D uMap, uPair; uniform vec2 uSeen; uniform float uGain; ${swell}
+export const heaven = `uniform sampler2D uMap, uPair, uGalaxy; uniform vec2 uSeen; uniform float uGain; ${swell}
 const vec3 PZ = ${PAIR.z}, PX = ${PAIR.x}, PY = ${PAIR.y};
 vec3 sky(vec3 d){ if (uSwell.y > 0.) d = swell(d);
   float el = asin(clamp(d.y, -1., 1.)) * 57.29578, v = (35. - el) / 85.;
   vec3 c = textureLod(uMap, vec2(atan(d.z, d.x) / 6.2831853 + .5, clamp(v, .002, .998)), 0.).rgb; c *= c; c *= uSeen.x * smoothstep(-.02, .10, v) * smoothstep(1.02, .90, v);
+  // A fixed, inclined spiral at infinity, sampled by both the sky and the black hole.
+  vec3 pole = normalize(vec3(.435, -.285, 1.));
+  float depth = dot(d, pole);
+  if (depth > .55) {
+    vec3 right = normalize(cross(pole, vec3(0.,1.,0.)));
+    vec2 arm = vec2(dot(d,right), dot(d,cross(right,pole))) / depth;
+    arm = mat2(.94,-.342,.342,.94) * arm / vec2(.78,.33);
+    vec3 dust = textureLod(uGalaxy, clamp(.5 + .5 * arm, .001, .999), 0.).rgb;
+    c += dust * dust * .82 * uSeen.x * (1. - smoothstep(.79,1.,length(arm)));
+  }
   float z = dot(d, PZ); if (z > .8) { vec2 q = vec2(dot(d, PX), dot(d, PY)) / z / vec2(.25, .125); if (max(abs(q.x), abs(q.y)) < 1.) { vec3 g = textureLod(uPair, q * vec2(.5, -.5) + .5, 0.).rgb; c = c * (1. - .7 * g.r * uSeen.y) + g * g * vec3(1.35, .92, .82) * uSeen.y; } }
   c = pow(c * .55 * uGain, vec3(1. / 1.6)); return c / pow(1. + pow(max(c.r, max(c.g, c.b)) / .72, 4.), .25); }`;
 export const skyFrag = `${head}
@@ -254,12 +278,3 @@ void main(){ float t = a.x + uSet.x * .045 * pow(a.y / 3., -1.5), r = a.y * uSet
   float big = pow(a.w, 9.), px = (2.2 + 6. * big) / max(.4, gl_Position.w) * uSet.z; gl_PointSize = clamp(px, 1.3, 3.6);
   float ph = .5 + .5 * dot(normalize(uCam - q), uSun);
   k = mix(vec3(.50, .47, .43), vec3(.66, .54, .42), fract(a.w * 41.)) * (.10 + .5 * big) * (.1 + 1.1 * ph * ph) * min(1., px / 1.3) * smoothstep(.12, .5, gl_Position.w); }`;
-/** Suns inside the glass. They turn with the picture of the galaxy, the inner ones a little faster. */
-export const sunsVert = `${head}
-in vec4 a; uniform mat4 uView; uniform mat3 uDisc; uniform vec3 uSet; uniform vec2 uWave[4]; uniform vec3 uEye; out vec3 k;
-void main(){ float r0 = a.y, t = a.x - uSet.y * (1. + .25 * (1. - r0)), y = a.z, dim = smoothstep(${(SR * 1.35).toFixed(3)}, ${(SR * 2.9).toFixed(3)}, r0);
-  vec3 q = uDisc * vec3(cos(t) * r0, y, sin(t) * r0) * .93, z = q - uEye; float l = dot(-uEye, z) / dot(z, z); if (l > 0. && l < 1.) dim *= smoothstep(${SR}, ${(SR * 1.16).toFixed(3)}, length(uEye + z * l)); // not through the Sun
-  gl_Position = uView * vec4(q, 1.);
-  float s = fract(a.w * 57.3), big = pow(s, 14.), px = (2.6 + 9. * big) / max(.5, gl_Position.w) * uSet.z * 2.; float wv = 0.; for (int i = 0; i < 4; i++) { float d = (a.y - uWave[i].x) / .05; wv += uWave[i].y * exp(-d * d); } gl_PointSize = clamp(px * (1. + .8 * min(wv, 1.)), 1.1, 11.);
-  vec3 c = mix(vec3(1., .80, .55), vec3(.60, .76, 1.), smoothstep(.12, .62, a.y + (s - .5) * .3)); c = mix(c, vec3(1., .42, .62), step(.955, fract(a.w * 23.1)) * smoothstep(.15, .3, a.y));
-  k = dim * c * (1. + 7. * wv) * (.10 + .9 * big + .22 * pow(s, 3.)) * (1. + .5 * smoothstep(2., .6, gl_Position.w)) * (.72 + .28 * sin(uSet.x * (.8 + 2.6 * s) + a.w * 90.)); }`;

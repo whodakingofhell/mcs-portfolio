@@ -3,8 +3,8 @@ import { makeBelt } from "./belt";
 import { makeHole, type Hole, type HoleSpot, type HoleView } from "./hole";
 import { crew, type Kind, type One } from "./life";
 import { makeNova } from "./nova";
-import { base, boxVert, orbFrag, orbitFrag, orbitVert, planetFrag, farFrag, rockVert, skyFrag, starFrag, starVert, sunsVert } from "./shaders";
-import { makeSun } from "./sun";
+import { base, boxVert, orbFrag, orbitFrag, orbitVert, planetFrag, farFrag, rockVert, skyFrag, starFrag, starVert, meteorFrag } from "./shaders";
+import { makeSun, SR } from "./sun";
 
 type V = [number, number, number];
 const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -19,8 +19,6 @@ export const ss = (a: number, b: number, x: number) => { const k = clamp((x - a)
 const rad = Math.PI / 180, N = planets.length, EARTH = planets.findIndex((p) => p.id === "earth");
 /** Angle of the first view. */
 const VIEW = -1.72;
-/** The galaxy's axis: it leans towards the first view, so the arms show. */
-const TILT = unit([Math.cos(VIEW) * 0.62, 0.72, Math.sin(VIEW) * 0.62]);
 export const total = pace.hero + pace.stop * N + pace.out;
 
 /** Where the camera is, as an angle, a distance and a height around the galaxy, with the point it looks at. */
@@ -48,10 +46,10 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i)!.name; u[n] = gl.getUniformLocation(p, n)!; }
     return { p, u };
   };
-  let ball: ReturnType<typeof link>, orb: typeof ball, star: typeof ball, orbit: typeof ball, rock: typeof ball, suns: typeof ball, sky: typeof ball;
+  let ball: ReturnType<typeof link>, orb: typeof ball, star: typeof ball, orbit: typeof ball, rock: typeof ball, meteor: typeof ball, sky: typeof ball;
   try {
     ball = link(boxVert, planetFrag); orb = link(boxVert, orbFrag); star = link(starVert, farFrag); orbit = link(orbitVert, orbitFrag);
-    rock = link(rockVert, starFrag); suns = link(sunsVert, starFrag); sky = link(boxVert, skyFrag);
+    rock = link(rockVert, starFrag); meteor = link(boxVert, meteorFrag); sky = link(boxVert, skyFrag);
   } catch (e) {
     console.error(e);
     return null;
@@ -94,10 +92,6 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   for (let i = 0; i < (weak ? 900 : 2200); i++) { const g = (rnd() + rnd() + rnd()) / 3 - 0.5; K.push(rnd() * 6.2832, 3.15 + g * 0.75, (rnd() + rnd() - 1) * 0.09, rnd()); }
   const rocks = shape(new Float32Array(K), 4);
   const near = makeBelt(gl, link, weak ? 110 : 260);
-  // single suns inside the glass, so the galaxy has depth when you move around it
-  const G: number[] = [];
-  for (let i = 0; i < (weak ? 9000 : 16000); i++) { const r = Math.min(0.95, -Math.log(1 - rnd() * 0.97) * 0.27 + 0.02), thick = 0.03 + 0.12 * Math.exp(-r * 9); G.push(rnd() * 6.2832, r, (rnd() + rnd() + rnd() - 1.5) * thick, rnd()); }
-  const inside = shape(new Float32Array(G), 4);
 
   // ---- maps: small ones first, sharper ones for the planet that comes next
   const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
@@ -108,7 +102,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   const born: Record<string, number> = {};
   const saver = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
   const load = async (name: string, size: "1k" | "2k" | "" | `${number}`) => {
-    const url = `/orrery/${name}${size && `-${size}`}-v1.webp`;
+    const url = `/orrery/${name === "galaxy" ? "stellar" : name}${size && `-${size}`}-v1.webp`;
     if (asked.has(url)) return;
     asked.add(url);
     try {
@@ -158,7 +152,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   };
   const push: V[] = planets.map(() => [0, 0, 0]), speed: V[] = planets.map(() => [0, 0, 0]);
   const turn = planets.map((p) => p.turn), whirl = planets.map(() => 0);
-  let orbTurn = 0, sway = 0;
+  let sway = 0;
   /** Where a far star dies: a clear patch of the first view, low on the right, or at the top left of a phone. */
   let doomed: V = [0, 0, 1];
   // free view: how far the visitor has turned the galaxy by hand, and how far each planet has travelled meanwhile
@@ -184,7 +178,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     const h = home(0), f = unit([-Math.cos(h.th) * h.rho, -h.y, -Math.sin(h.th) * h.rho]), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), c = Math.cos(h.roll), q = Math.sin(h.roll), [x, y] = tall ? [-0.84, 0.66] : [0.66, -0.42];
     const a = (x - h.at[0]) * wide * (W / H), b = (y - h.at[1]) * wide; doomed = unit(add(add(f, r, a * c - b * q), u, a * q + b * c));
   };
-  /** Gives the black hole its place: behind the glass, above and to the right of it, at a fixed spot in the opening view. */
+  /** Gives the black hole its place: behind the Sun, above and to the right of it, at a fixed spot in the opening view. */
   const seat = () => {
     if (!hole) return;
     const e = home(0), th = e.th - sway * 0.2, cam: V = [Math.cos(th) * e.rho, e.y, Math.sin(th) * e.rho], F = unit(sub([0, 0, 0], cam)), r = unit(cross(F, [0, 1, 0])), u = cross(r, F), c = Math.cos(e.roll), n = Math.sin(e.roll);
@@ -397,7 +391,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   const core = { x: 0, y: 0, r: 0 };
   stage.addEventListener("click", (e) => {
     const b = stage.getBoundingClientRect();
-    if (stop < 0 && !(e.target as Element).closest("a, button, input, label") && Math.hypot(e.clientX - b.left - core.x, e.clientY - b.top - core.y) < Math.max(34, core.r * 0.24) && (waves.push({ t: performance.now() / 1000, k: 0.9 }), waves.length > 4)) waves.shift();
+    if (stop < 0 && !(e.target as Element).closest("a, button, input, label") && Math.hypot(e.clientX - b.left - core.x, e.clientY - b.top - core.y) < Math.max(34, core.r * SR) && (waves.push({ t: performance.now() / 1000, k: 0.9 }), waves.length > 4)) waves.shift();
   }, { signal });
   let raf = 0, last = 0, now = -1, slow = 0, step = 1, seen = 0, ready = false, odd = 0, held = 0, fixed = false;
   // rings of light that run out from the middle when the visitor writes: when each began and how strong it is
@@ -405,6 +399,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   let glow = 0;
   const discs: Disc[] = planets.map(() => ({ x: 0, y: 0, r: 0, seen: false }));
 
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const draw = (t: number) => {
     raf = 0;
     const w = where();
@@ -460,7 +455,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       if (!roam && !grab) { const back = Math.exp(-dt * (now > 0.04 ? 3 : 0.25)); yaw *= back; pitch *= back; }
       if (!roam) reach += (1 - reach) * (1 - Math.exp(-dt * 2.5));
       zoom += (reach - zoom) * (1 - Math.exp(-dt * 7));
-      const r0 = Math.hypot(pose.rho, pose.y); low = 0.6 / r0; // close enough to be among the stars
+      const r0 = Math.hypot(pose.rho, pose.y); low = (SR * 2.6) / r0; // keep the lens outside the corona
       const e0 = Math.atan2(pose.y, pose.rho), e1 = Math.max(-1.3, Math.min(1.35, e0 + pitch * keep)), far = r0 * mix(1, zoom, keep);
       pitch = keep > 0.01 ? (e1 - e0) / keep : 0;
       pose = { th: pose.th + yaw * keep, rho: Math.cos(e1) * far, y: Math.sin(e1) * far, to: pose.to, at: [pose.at[0] * (1 - open), pose.at[1] * (1 - open)], roll: pose.roll * (1 - open) };
@@ -474,11 +469,10 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     lean[0] += (((mx < -999 ? 0 : mx / W - 0.5) * 0.07) - lean[0]) * (1 - Math.exp(-dt * 3));
     lean[1] += (((my < -999 ? 0 : my / H - 0.5) * 0.05) - lean[1]) * (1 - Math.exp(-dt * 3));
     const eye: V = [Math.cos(pose.th + lean[0]) * pose.rho, pose.y + lean[1] * pose.rho * 0.5, Math.sin(pose.th + lean[0]) * pose.rho];
-    // flying in, the camera sinks towards the disc and looks past the middle, so the arms stretch out like land
-    const deep = stop < 0 ? 1 - ss(0.6, 1.9, len(eye)) : 0, aloft = add(eye, TILT, -dot(eye, TILT) * 0.66 * deep), over = unit(add(aloft, TILT, -dot(aloft, TILT)));
-    let cam = aloft;
-    let F = unit(sub(add(pose.to, over, -0.22 * deep), cam));
-    const up = unit(add([0, 1, 0], TILT, deep * 3));
+    // Keep the Sun centred when zooming in free view.
+    let cam = eye;
+    let F = unit(sub(pose.to, cam));
+    const up: V = [0, 1, 0];
     let R = unit(cross(F, up)), U = cross(R, F);
     const cr = Math.cos(pose.roll), sr = Math.sin(pose.roll);
     [R, U] = [add([R[0] * cr, R[1] * cr, R[2] * cr], U, sr), add([U[0] * cr, U[1] * cr, U[2] * cr], R, -sr)];
@@ -506,13 +500,10 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       return c;
     });
     glow *= Math.exp(-dt * 1.3);
-    orbTurn += (0.05 + 0.5 * glow) * dt;
     if (w.rest) gain *= 1 + glow * 4.5;
     // Chrome cuts a flat canvas at the wrong end when a section covers part of it. A turn too small to see avoids that.
     canvas.style.rotate = w.rest ? "0.003deg" : "";
     while (waves.length && s - waves[0].t > 2.4) waves.shift();
-    const ripple = new Float32Array(8).fill(0);
-    waves.forEach((v, n) => { const k = (s - v.t) / 2.4; ripple[n * 2] = k * 1.15; ripple[n * 2 + 1] = 1.7 * v.k * (1 - k) ** 1.2 * Math.min(1, k * 12); });
 
     // ---- drawing, far to near
     company.shade(s);
@@ -537,10 +528,11 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     const wave = waves.length ? waves.reduce((a, b) => (b.t > a.t ? b : a)) : undefined, gone = wave ? (s - wave.t) / 2.4 : 1, l0 = -1 / Math.hypot(...cam), shake = hole?.swell(s) ?? [0, 0];
     const since = (n: string) => (born[n] ? clamp((t - born[n]) / 1200) : 0);
     const heavens = (u: typeof sky.u) => {
-      gl.uniform1f(u.uGain, gain * (0.7 + 1.1 * open)); gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uPair, 1); gl.uniform2f(u.uSeen, since("heaven"), since("pair"));
+      gl.uniform1f(u.uGain, gain * (0.7 + 1.1 * open)); gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uPair, 1); gl.uniform1i(u.uGalaxy, 6); gl.uniform2f(u.uSeen, since("heaven"), since("pair"));
       if (shake[1] > 0) { gl.uniform3f(u.uHeart, ...hole!.dir()); gl.uniform2f(u.uSwell, ...shake); }
       else { gl.uniform3f(u.uHeart, cam[0] * l0, cam[1] * l0, cam[2] * l0); gl.uniform2f(u.uSwell, gone * 1.9, wave && gone < 1 ? 0.075 * wave.k * (1 - gone) ** 1.2 * Math.min(1, gone * 8) : 0); }
     };
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tex.galaxy ?? blank);
     heavens(sky.u);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex.pair ?? blank);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.heaven ?? blank);
@@ -550,6 +542,22 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
 
     if (ready && !w.rest) { const f = flat(add(cam, doomed)), r = (tall ? 0.034 : 0.05) / tan; if (f.z > 0.1) nova.draw(s, f.x, f.y, r / aspect, r, gain * mix(1, 0.4, focus)); }
 
+    // Staggered bursts in the opening and over Earth, behind all planets.
+    if (!w.rest && !saver && (stop < 0 || stop === EARTH) && !reduce.matches) {
+      gl.useProgram(meteor.p);
+      gl.bindVertexArray(quad.va);
+      const scale = Math.min(H / 740, W / 530), dx = 2 * scale / W, dy = 2 * scale / H;
+      for (let j = 0; j < 6; j++) {
+        const age = (s + 12 - j * .41) % 12;
+        if (age > .93) continue;
+        const x = .88 - (j * .61 % 1.36) - age * dx * 320;
+        const y = .78 - (j * .37 % .86) - age * dy * 190;
+        gl.uniform4f(meteor.u.uBox, x - 6*dx, y - 6*dy, x + 134*dx, y + 84*dy);
+        gl.uniform4f(meteor.u.uTrail, x, y, 1/dx, 1/dy);
+        gl.uniform1f(meteor.u.uGain, gain * .85 * Math.sin(Math.PI * age / .93));
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
     gl.useProgram(star.p);
     hole?.bend(star.u);
     gl.bindVertexArray(stars.va);
@@ -558,7 +566,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     gl.uniform1f(star.u.uTime, s);
     gl.uniform1f(star.u.uGain, gain * (1.1 + 0.9 * open));
     gl.drawArrays(gl.POINTS, 0, stars.count);
-    if (hole) { const m = flat([0, 0, 0]); hole.falls(s, dt, dpr, holeGain, m.z > 1.5 && !w.rest ? { x: m.x, y: m.y, r: 1 / Math.sqrt(m.z * m.z - 1) / tan } : null); }
+    if (hole) { const m = flat([0, 0, 0]); hole.falls(s, dt, dpr, holeGain, m.z > 1.5 && !w.rest ? { x: m.x, y: m.y, r: SR / Math.sqrt(m.z * m.z - SR * SR) / tan } : null); }
 
     const orbits = (side: number) => {
       gl.useProgram(orbit.p);
@@ -603,8 +611,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       gl.uniform2f(u.uShift, ax, ay); gl.uniform3f(u.uLens, tx, tan, px); gl.uniform1f(u.uSize, r);
       return true;
     };
-    // is the glass sphere in front of this planet?
-    const hides = (c: V) => { if (len(cam) < 1.02) return false; const v = sub(c, cam), l = len(v), u = unit(v), b = -dot(cam, u); return b > 0 && b < l && dot(cam, cam) - b * b < 0.9; };
+    // is the Sun in front of this planet?
+    const hides = (c: V) => { if (len(cam) < SR) return false; const v = sub(c, cam), l = len(v), u = unit(v), b = -dot(cam, u); return b > 0 && b < l && dot(cam, cam) - b * b < SR * SR; };
     const suns3: V[] = [];
     const lamp = unit(add(add([R[0] * -0.62, R[1] * -0.62, R[2] * -0.62], U, 0.62), F, -0.48));
     const all = planets.map((_, n) => ({ n, d: len(sub(centre[n], cam)) })).concat({ n: -1, d: len(cam) }).sort((a, b) => b.d - a.d);
@@ -620,28 +628,11 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     for (const { n } of all) {
       if (n < 0) {
         const lit = clamp((t - (born.galaxy ?? t)) / 900);
-        if (body(orb, [0, 0, 0], 1, 1.25)) {
-          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.galaxy ?? blank);
-          const n = TILT, a = unit(cross(n, [0, 0, 1])), b = cross(a, n);
-          gl.uniformMatrix3fv(orb.u.uDisc, false, [...a, ...n, ...b]);
-          gl.uniform3f(orb.u.uSun, ...lamp);
-          gl.uniform1f(orb.u.uTurn, orbTurn);
-          gl.uniform2fv(orb.u["uWave[0]"], ripple);
-          gl.uniform1f(orb.u.uNear, 1 - ss(0.9, 2.6, len(cam)));
+        if (body(orb, [0, 0, 0], 1, SR * 2.8)) {
           gl.uniform1f(orb.u.uTime, s % 3600);
           helio.set(orb.u, s, cam, wave?.t ?? -1e3);
-          gl.uniform1f(orb.u.uDeep, stop < 0 ? 0 : focus); gl.uniform1i(orb.u.uThin, weak || scale < 0.8 ? 2 : 0);
-          gl.uniform1f(orb.u.uGain, gain * lit);
+          gl.uniform1f(orb.u.uGain, gain * lit * (stop < 0 ? 1 : mix(1, .6, focus)));
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-          gl.useProgram(suns.p);
-          gl.bindVertexArray(inside.va);
-          gl.uniformMatrix4fv(suns.u.uView, false, view);
-          gl.uniformMatrix3fv(suns.u.uDisc, false, [...a, ...n, ...b]);
-          gl.uniform2fv(suns.u["uWave[0]"], ripple);
-          gl.uniform3f(suns.u.uSet, s, orbTurn, dpr * H / 900);
-          gl.uniform3f(suns.u.uEye, ...cam);
-          gl.uniform1f(suns.u.uGain, gain * lit * (stop < 0 ? 1 : mix(1, 0.45, focus)));
-          gl.drawArrays(gl.POINTS, 0, inside.count);
         }
         orbits(-1); belt(-1);
         continue;
@@ -668,7 +659,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     if (ready && !saver && (t - born.galaxy > 900 || hq)) {
       const balls = new Float32Array(36);
       planets.forEach((pl, n) => balls.set([...centre[n], pl.size], n * 4));
-      if (len(cam) > 1.02) balls.set([0, 0, 0, 0.965], N * 4);
+      if (len(cam) > SR) balls.set([0, 0, 0, SR], N * 4);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       eyes = [cam, R, U, F];
       company.draw(visitors(s, dt, centre, (n) => suns3[n] ?? lamp, gain), view, cam, balls, s);
