@@ -48,7 +48,7 @@ def glaze(name,z0,z1,a,b):
     l.new(g.outputs['Object'],t.inputs[0]); l.new(g.outputs['Object'],s.inputs[0]); l.new(t.outputs[0],ad.inputs[0]); l.new(s.outputs[2],ad.inputs[2]); l.new(ad.outputs[0],q.inputs[0]); l.new(q.outputs[0],r.inputs[0]); l.new(r.outputs[0],bsdf(m).inputs['Base Color'])
     f=n.new('ShaderNodeTexNoise'); f.inputs['Scale'].default_value=420; l.new(g.outputs['Object'],f.inputs[0]); bp=n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.10; bp.inputs['Distance'].default_value=.0006; l.new(f.outputs[0],bp.inputs['Height']); l.new(bp.outputs[0],bsdf(m).inputs['Normal']); return m
 ORA=(.80,.17,.045); gz=glaze('gz',.02,.135,(.72,.68,.62),ORA); sau=mat('sau',(.70,.15,.045),.32,coat=.5,bump=300,depth=.0004); pl=mat('pl',(.018,.017,.017),.42,bump=26,depth=.0015,vary=.3)
-hero=empty((0,0,0)); put(cyl(.27,.27,pl,v=128,bev=.010),(0,0,-.135),parent=hero); put(lathe([(0,0),(.236,0),(.243,.004),(.243,.010),(.236,.014),(0,.014)],sau,128),(0,0,.0),parent=hero); put(lathe([(0,.014),(.192,.014),(.200,.020),(.200,.034),(.192,.040),(0,.040)],sau,128),parent=hero)
+base=empty((0,0,0)); put(cyl(.27,.27,pl,v=128,bev=.010),(0,0,-.135),parent=base); hero=empty((0,0,.215)); hero.scale=(.86,)*3; put(lathe([(0,0),(.236,0),(.243,.004),(.243,.010),(.236,.014),(0,.014)],sau,128),(0,0,.018),parent=hero); put(lathe([(0,.0),(.112,.0),(.112,.02),(.192,.028),(.200,.020),(.200,.034),(.192,.040),(0,.040)],sau,128),parent=hero)
 wall=[(.0,.040),(.080,.040),(.086,.046),(.090,.060),(.206,.300),(.210,.306),(.208,.312),(.200,.312),(.196,.306),(.082,.066),(.0,.060)]; b=lathe(wall,gz,160); body=put(b,parent=hero); 
 for k in range(18): a=k*math.tau/18; rb=cube((.0045,.005,.246),gz,.002); o=put(rb,(.1497*math.cos(a),.1497*math.sin(a),.180),parent=hero); o.rotation_euler=(Matrix.Rotation(a,4,'Z')@Matrix.Rotation(math.atan2(.116,.240),4,'Y')).to_euler()
 def bent(pts,w,h,m):
@@ -58,7 +58,26 @@ def bent(pts,w,h,m):
         d=(pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]).normalized(); u=Vector((0,1,0)); v=d.cross(u); rs.append([bm.verts.new(p+u*w*math.copysign(abs(math.cos(q))**.6,math.cos(q))+v*h*math.copysign(abs(math.sin(q))**.6,math.sin(q))) for q in [j*math.tau/16 for j in range(16)]])
     for a,b_ in zip(rs,rs[1:]): [bm.faces.new((a[j],a[(j+1)%16],b_[(j+1)%16],b_[j])) for j in range(16)]
     bm.faces.new(rs[-1]); bm.normal_update(); return finish(bm,m)
-hd=empty((0,0,0),(0,0,math.radians(12)),hero); put(bent([Vector((-.196,0,.290)),Vector((-.225,0,.292)),Vector((-.262,0,.288)),Vector((-.288,0,.268)),Vector((-.296,0,.236)),Vector((-.286,0,.206))],.017,.009,gz),parent=hd,smooth=True)
+hd=empty((0,0,0),(0,0,math.radians(12)),hero); put(bent([Vector((-.196,0,.290)),Vector((-.225,0,.292)),Vector((-.262,0,.288)),Vector((-.290,0,.266)),Vector((-.296,0,.226)),Vector((-.276,0,.184)),Vector((-.232,0,.158)),Vector((-.180,0,.150)),Vector((-.146,0,.150))],.017,.009,gz),parent=hd,smooth=True)
+# ---------- it is brewing: a paper filter with wet grounds, a glass server that fills drop by drop, steam
+fp=mat('fp',(.66,.56,.42),.85,bump=170,depth=.0009); fv=[]; FN=160
+for z_,r_ in((.075,.074),(.20,.140),(.318,.202),(.352,.219)): fv+=[((r_+(.0035*math.cos(q*math.tau*20/FN)*(z_-.05)/.3))*math.cos(q*math.tau/FN),(r_+(.0035*math.cos(q*math.tau*20/FN)*(z_-.05)/.3))*math.sin(q*math.tau/FN),z_+(.004*math.sin(q*math.tau*7/FN+1) if z_>.33 else 0)) for q in range(FN)]
+fme=bpy.data.meshes.new('fp'); fme.from_pydata(fv,[],[(a*FN+q,a*FN+(q+1)%FN,(a+1)*FN+(q+1)%FN,(a+1)*FN+q) for a in range(3) for q in range(FN)]); fme.materials.append(fp); put(fme,parent=hero,smooth=True)
+wet=mat('wet',(.020,.008,.004),.16,coat=.8,bump=95,depth=.007); bm=bmesh.new(); bmesh.ops.create_circle(bm,cap_ends=True,cap_tris=True,segments=96,radius=.178); put(finish(bm,wet),(0,0,.272),parent=hero); put(lathe([(.178,.272),(.186,.284),(.190,.296)],wet,96),parent=hero)
+gl=bpy.data.materials.new('gl'); gl.use_nodes=True; g=gl.node_tree; g.nodes.clear(); a=g.nodes.new('ShaderNodeBsdfTransparent'); a.inputs[0].default_value=(.94,.97,.96,1); b=g.nodes.new('ShaderNodeBsdfGlossy'); b.inputs['Roughness'].default_value=.02; f=g.nodes.new('ShaderNodeLayerWeight'); f.inputs[0].default_value=.30; x=g.nodes.new('ShaderNodeMixShader'); o=g.nodes.new('ShaderNodeOutputMaterial'); g.links.new(f.outputs[0],x.inputs[0]); g.links.new(a.outputs[0],x.inputs[1]); g.links.new(b.outputs[0],x.inputs[2]); g.links.new(x.outputs[0],o.inputs[0])
+GP=[(.118,.002),(.150,.006),(.164,.022),(.168,.050),(.160,.095),(.138,.145),(.114,.185),(.106,.205),(.110,.216)]; put(lathe([(0,.0)]+GP,gl,128),(0,0,.001)); put(lathe([(0,.008)]+[(r_-.005,z_+.004) for r_,z_ in GP[1:]],gl,128),(0,0,.001)); put(lathe([(.108,.186),(.120,.186),(.121,.204),(.109,.206)],mat('col',(.30,.31,.32),.22,metal=1),128))
+srv=mat('srv',(.045,.012,.003),.05,coat=1); bsdf(srv).inputs['Transmission Weight'].default_value=.35; cof=put(lathe([(0,0),(.140,0),(.155,.02),(.1595,.05),(.153,.092),(0,.092)],srv,128),(0,0,.009)); DP=[put(lathe([(0,-.011),(.0055,-.007),(.0062,-.002),(.0035,.006),(0,.014)],srv,24)) for _ in(0,1)]; ring_=put(lathe([(.9,0),(.95,.012),(1.0,0)],srv,64))
+beanm=mat('bean',(.060,.022,.009),.30,coat=.5,bump=70,depth=.0012,vary=.35); bean=[]
+for q in range(3):
+    bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=24,radius=1); 
+    for v in bm.verts: x_,y_,z_=v.co; k=1-.16*x_*x_; v.co=Vector((x_*.0155,y_*.0105*k,(max(z_,-.25)*.0085-(.0035*math.exp(-((y_-.10*math.sin(x_*2.4+q))/.13)**2)*(1-x_**4) if z_>0 else 0))))
+    bean.append(finish(bm,beanm))
+bq=random.Random(12)
+for q in range(170):
+    if q<26: a_=bq.uniform(3.4,5.6); r_=bq.uniform(.185,.255); p_=(r_*math.cos(a_),r_*math.sin(a_),.004)
+    else: a_=bq.uniform(math.pi*.9,math.pi*2.05); r_=.31+abs(bq.gauss(0,.24)); p_=(r_*math.cos(a_),r_*math.sin(a_),Z0+.005)
+    put(bq.choice(bean),p_,(bq.uniform(-.5,.5)+(math.pi if bq.random()<.35 else 0),bq.uniform(-.3,.3),bq.uniform(0,6.28)),smooth=True)
+steam(.52,.62,(0,.02,.45),.36,seed=2); steam(.40,.50,(.05,-.03,.44),.26,rz=.3,seed=5); motes(60,((-1.2,1.2),(-.6,.5),(-.1,1.0)),mat('dust',(1,.75,.5),emit=.05),3)
 # ---------- the studio: a paper sweep that was behind the mess all along
 sw=mat('sw',(.060,.026,.020),.75,bump=240,depth=.0004); n=sw.node_tree.nodes; pts=[(-3.0,Z0),(1.55,Z0)]+[(1.55+.9*math.sin(q*math.pi/2/20),Z0+.9-.9*math.cos(q*math.pi/2/20)) for q in range(1,21)]+[(2.45,5)]; me=bpy.data.meshes.new('sw'); me.from_pydata([(x,y,z) for y,z in pts for x in(-6,6)],[],[(i*2,i*2+1,i*2+3,i*2+2) for i in range(len(pts)-1)]); me.materials.append(sw); put(me,smooth=True)
 # ---------- the photo, cut into squares
@@ -70,12 +89,16 @@ for j in range(NY):
         x,z=(i+.5)*TW-PW/2,(j+.5)*TH+Z0; o=put(me,(x,PY,z)); dd=math.hypot(x/1.25,(z-.25)); TL.append((o,Vector((x,PY,z)),.13+.21*dd+R.uniform(0,.05),Vector((R.uniform(-1,1),R.uniform(-1,1),R.uniform(-1,1))).normalized(),R.uniform(3.5,8)*R.choice([-1,1]),Vector((x*.9+R.uniform(-.25,.25),R.uniform(-.55,.15),(z-.2)*.7+R.uniform(.25,.8)))))
 # ---------- light
 K1=light('AREA',(-1.9,-1.5,1.9),(0,0,.15),52,(1,.90,.78),.9,1.3); K2=light('AREA',(1.7,.35,1.0),(0,0,.2),46,(1,.52,.28),.25,1.3); K3=light('AREA',(-1.4,.7,.9),(0,0,.2),20,(.60,.75,1),.2,1.1); halo=light('AREA',(0,.55,.35),(0,2.4,.9),0,(1,.46,.20),.6,.6); world((.4,.45,.6),.03)
+light('AREA',(-1.1,-1.9,.35),(0,0,-.05),17,(1,.80,.62),1.0,.5); light('AREA',(.75,.55,.25),(0,0,.08),16,(1,.60,.34),.2,.5); light('AREA',(-.8,.5,.15),(0,0,.05),9,(.70,.82,1),.15,.5)
 def setf(i,t):
-    e=ss(-.1,1.05,t); a=lerp(.10,-.20,e); d=lerp(2.55,2.10,e)*(1.0 if not tall else 1.02); q=Vector((0,0,.13)); look((d*math.sin(a),-d*math.cos(a),lerp(.42,.52,e)),q,34 if not tall else 58,focus=d-.12,f=9,shift=(-.02,.02) if not tall else (0,-.04))
+    e=ss(-.1,1.05,t); a=lerp(.10,-.20,e); d=lerp(2.75,2.24,e)*(1.0 if not tall else 1.02); q=Vector((0,0,.17)); look((d*math.sin(a),-d*math.cos(a),lerp(.42,.52,e)),q,34 if not tall else 58,focus=d-.12,f=9,shift=(-.02,.02) if not tall else (0,-.04))
     for o,p,t0,ax,sp,fl in TL:
         x=(t-t0)/.24
         if x<=0: o.hide_render=False; o.location=p; o.rotation_euler=(0,0,0); o.scale=(1,1,1); continue
         if x>=1: o.hide_render=True; continue
         o.hide_render=False; g=x*x*(1.6-.6*x); o.location=p+fl*g; o.rotation_mode='QUATERNION'; from mathutils import Quaternion; o.rotation_quaternion=Quaternion(ax,sp*x*x*.6); s=1-ss(.45,1,x); o.scale=(s,s,s)
+    steamstep(i); motestep(i); lv=lerp(.35,.88,clamp(i/(N-1)) if i<STORY else (STORY-1)/(N-1)); cof.scale=(1,1,lv); top=.009+.092*lv
+    for w_,dp in enumerate(DP): x=((i-STORY)/LOOP*5+w_*.5)%1; fall=clamp((x-.35)/.30); dp.location=(0,0,.222-.004*ss(0,.35,x)-(.215-top)*fall*fall); s_=ss(0,.35,x)*(fall<1); dp.scale=(s_,s_,s_*(1+fall)); dp.hide_render=s_<.02
+    x=((i-STORY)/LOOP*10+.25)%1; ring_.location=(0,0,top); ring_.scale=(.01+.13*x,.01+.13*x,.20*(1-x)**2); ring_.hide_render=x>.95
     k=ss(.22,.72,t); halo.data.energy=64*k; K1.data.energy=lerp(26,52,k); K2.data.energy=lerp(12,46,k)
 run(setf,.25)
