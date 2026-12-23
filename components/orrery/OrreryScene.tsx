@@ -8,29 +8,28 @@ import type { Frame } from "./scene";
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const soft = (a: number, b: number, x: number) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 
-/** Letters without weight: they drift in, settle, and move aside for the pointer. */
-function floaters(root: HTMLElement) {
-  const el = Array.from(root.querySelectorAll<HTMLElement>("i"));
-  const s = el.map((_, i) => ({ x: Math.sin(i * 12.9) * 46, y: Math.cos(i * 7.3) * 34 + 22, z: Math.sin(i * 3.1) * 0.35, vx: 0, vy: 0, vz: 0, hx: 0, hy: 0 }));
-  const measure = () => {
-    const b = root.getBoundingClientRect();
-    el.forEach((e, i) => { const r = e.getBoundingClientRect(); s[i].hx = r.left - b.left + r.width / 2 - s[i].x; s[i].hy = r.top - b.top + r.height / 2 - s[i].y; });
+const CODE = "0123456789<>[]{}/=+*:;#%&ᜀᜁᜂᜃᜄᜅᜆᜇᜈᜉᜊᜋᜌᜎᜏᜐᜑ";
+/** Headlines arrive as code: every place in the line runs through signs, old Philippine script among them, until its letter is found. Near the pointer they fall back into code. */
+function decoder(root: HTMLElement) {
+  const el = Array.from(root.querySelectorAll<HTMLElement>("i")), at = el.map(() => [0, 0]), seed = el.map((_, i) => (Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1).map((x) => Math.abs(x)), heat = el.map(() => 0), was = el.map(() => "");
+  const put = (i: number, sign: string, dim: string) => {
+    const key = sign + dim;
+    if (was[i] === key) return;
+    was[i] = key;
+    if (sign) el[i].dataset.sign = sign; else delete el[i].dataset.sign;
+    el[i].style.opacity = dim;
   };
   return {
-    measure,
+    measure() { const b = root.getBoundingClientRect(); el.forEach((e, i) => { const r = e.getBoundingClientRect(); at[i] = [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; }); },
     /** Puts every letter in its place at once, for when the drawing stops. */
-    settle() { s.forEach((q, i) => { q.x = q.y = q.z = q.vx = q.vy = q.vz = 0; el[i].style.transform = ""; el[i].style.opacity = "1"; }); },
-    step(dt: number, held: number, mx: number, my: number) {
-      const b = root.getBoundingClientRect();
-      el.forEach((e, i) => {
-        const q = s[i], out = 1 - held, tx = Math.sin(i * 12.9) * 46 * out, ty = (Math.cos(i * 7.3) * 34 + 22) * out, tz = Math.sin(i * 3.1) * 0.35 * out;
-        const dx = b.left + q.hx + q.x - mx, dy = b.top + q.hy + q.y - my, d = Math.hypot(dx, dy) + 1, f = d < 110 ? (1 - d / 110) ** 2 * 9000 : 0;
-        q.vx += ((tx - q.x) * 150 + (dx / d) * f) * dt; q.vy += ((ty - q.y) * 150 + (dy / d) * f) * dt; q.vz += (tz - q.z) * 130 * dt;
-        const k = Math.exp(-dt * 17);
-        q.vx *= k; q.vy *= k; q.vz *= k;
-        q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
-        e.style.transform = `translate(${q.x.toFixed(2)}px,${q.y.toFixed(2)}px) rotate(${(q.z * 40 + q.vx * 0.02).toFixed(2)}deg)`;
-        e.style.opacity = soft(i * 0.012, 0.4 + i * 0.012, held * 1.2).toFixed(3);
+    settle() { el.forEach((_, i) => { heat[i] = 0; put(i, "", "1"); }); },
+    step(dt: number, held: number, mx: number, my: number, now: number) {
+      const b = root.getBoundingClientRect(), n = el.length;
+      el.forEach((_, i) => {
+        const d = Math.hypot(b.left + at[i][0] - mx, b.top + at[i][1] - my), from = 0.05 + 0.3 * (i / n) + 0.12 * seed[i], found = from + 0.14 + 0.28 * seed[(i * 7) % n];
+        heat[i] = Math.max(0, d < 64 ? Math.min(1, heat[i] + dt * 7) : heat[i] - dt * (1.6 + 2 * seed[i]));
+        const code = held < found || heat[i] > 0.35, tick = Math.floor(now / (70 + 90 * seed[i]) + seed[i] * 99);
+        put(i, code ? CODE[Math.floor(Math.abs(Math.sin(tick * 78.233 + i * 3.7) * 43758.5453)) % CODE.length] : "", held < from ? "0" : held < from + 0.08 ? "0.45" : "1");
       });
     },
   };
@@ -94,9 +93,10 @@ export function OrreryScene() {
     if (mq.matches) { plain(); return () => ac.abort(); }
 
     const hero = root.querySelector<HTMLElement>(".orr-hero")!, hint = root.querySelector<HTMLElement>(".orr-hint")!, tags = $<HTMLAnchorElement>(".orr-tags a"), stops = $(".orr-stop"), portals = $(".orr-portal"), words = $(".orr-words"), dots = $(".orr-dots button"), mark = root.querySelector<HTMLElement>(".orr-pin")!, dotBox = root.querySelector<HTMLElement>(".orr-dots")!;
-    const films = portals.map((p) => p.querySelector("video")), letters = words.map((w) => floaters(w.querySelector("h2")!));
+    const films = portals.map((p) => p.querySelector("video")), letters = words.map((w) => decoder(w.querySelector("h2")!));
     const saver = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
     const later = Array.from(document.querySelectorAll<HTMLElement>("[data-galaxy]"));
+    const last0 = document.querySelector<HTMLElement>("#contact"), clamp01 = (x: number) => Math.min(1, Math.max(0, x));
     const names = labels(tags, [hero, hint]);
     let done = false, shown = -2, playing = -1, mx = -1e4, my = -1e4, last = 0, flight = 0;
     const cues = [cue("core", 0.42), cue("earth", spot(2, 0.3)), cue("land", spot(2, 0.8)), cue("clouds", spot(3, 0.24)), cue("bell1", spot(4, 0.72)), cue("bell2", spot(4, 0.78)), cue("bell3", spot(4, 0.84))];
@@ -128,8 +128,8 @@ export function OrreryScene() {
       // it dims as a section leaves, so its edge never cuts through the sphere
       let part = 0;
       for (const e of later) { const b = e.getBoundingClientRect(); part = Math.max(part, Math.min(b.bottom, innerHeight) - Math.max(b.top, 0)); }
-      const seen = part / unit;
-      return { at, rest: true, hidden: seen <= 0.02, dim: 0.78 * soft(0.45, 0.95, seen) };
+      const seen = part / unit, foot = last0 ? last0.getBoundingClientRect().bottom / unit : 9;
+      return { at, rest: true, hidden: seen <= 0.02, dim: 0.78 * soft(0.45, 0.95, seen), leave: clamp01((1.38 - foot) / 0.6) };
     };
     // While a film fills the screen nothing behind it is drawn, except for this check that it still does.
     const covered = (at: number) => { const g = (at - pace.hero) / pace.stop, p = played(g - Math.floor(g)); return Math.floor(g) === shown && p > 0.74 && p < 0.86; };
@@ -192,7 +192,7 @@ export function OrreryScene() {
       words[stop].style.setProperty("--w", w.toFixed(3));
       words[stop].style.visibility = w < 0.01 ? "hidden" : "visible";
       if (open > 0.995 && w > 0.99) { letters[stop].settle(); done = s === 1; } // everything has arrived, so the drawing behind it may rest
-      else letters[stop].step(dt, w, mx, my);
+      else letters[stop].step(dt, w, mx, my, now);
     };
 
     // Free view. The page holds still, the galaxy doesn't.
