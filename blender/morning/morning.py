@@ -2,7 +2,7 @@
 import sys, os, math, json, time, numpy as np
 from PIL import Image
 from dawn import Dawn, ll
-from film import finish
+from hole import finish
 N=96
 ss=lambda a,b,x:(lambda k:k*k*(3-2*k))(min(1,max(0,(x-a)/(b-a))))
 def cam(i,tall):

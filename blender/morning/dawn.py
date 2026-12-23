@@ -3,8 +3,8 @@
 import numpy as np, math, os, json
 from numba import njit, prange
 from PIL import Image
-from film import vn, h3
-HERE=os.path.dirname(os.path.abspath(__file__)); PUB=os.environ.get('PUB',HERE+'/data')
+from hole import vn, h3, look
+HERE=os.path.dirname(os.path.abspath(__file__)); PUB=os.environ.get('PUB',HERE+'/../../public/opening')
 TOP=1+100/6371.; HR,HM=8/6371.,1.2/6371.; BR=np.array([5.8e-6,13.5e-6,33.1e-6])*6.371e6; BM=4.0e-6*6.371e6; BO=np.array([.65e-6,1.88e-6,.085e-6])*6.371e6
 @njit(cache=True, fastmath=True)
 def dens(h):
@@ -101,3 +101,9 @@ class Dawn:
         s.T=lut(BR,BM,BO); s.E=np.asarray(Image.open(PUB+'/earth-4k-v1.webp').convert('RGB')).astype(np.float32)/255; s.P=np.asarray(Image.open(PUB+'/philippines-large-v2.webp').convert('RGB')).astype(np.float32)/255; s.L,s.lb=towns()
     def __call__(s,W,H,ss,eye,aim,f,sun,t,city=.9,up=None):
         z=eye-aim; z/=np.linalg.norm(z); u=eye/np.linalg.norm(eye); x=np.cross(u,z); x/=np.linalg.norm(x); R=np.stack([x,np.cross(z,x),z],1); return render(W,H,ss,eye,R,f,sun/np.linalg.norm(sun),s.T,s.E,s.P,s.L,(103.,141.,-6.,32.),s.lb,BR,BM,BO,t,city)
+if __name__=='__main__':
+    import time; from hole import finish
+    d=Dawn(); o=[]; W,H=960,540
+    for (e,a,f,sl,w,h) in ((ll(111,8.5,1.20),ll(123.5,13.2),1.9,122+95,960,540),(ll(113,7.5,1.28),ll(123,13.2),1.9,122+93,960,540),(ll(113,7.5,1.28),ll(122.,12.4),2.5,122+92,540,960)):
+        T=time.time(); im=d(w,h,2,e,a,f,ll(sl,2.),3.); print(sl,time.time()-T); o.append(Image.fromarray((np.clip(finish(im,1.),0,1)*255).astype(np.uint8)))
+    A=Image.new('RGB',(1500,1080)); A.paste(o[0],(0,0)); A.paste(o[1],(0,540)); A.paste(o[2],(960,0)); A.save('d.png')
