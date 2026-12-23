@@ -48,7 +48,7 @@ export function Orrery() {
                   </>
                 ) : p.screen ? null : <div className="orr-demo"><WorkMedia slug={p.project} /></div>}
                 {p.screen ? (
-                  <figure className="orr-screen" style={{ "--ar": p.screen.width / p.screen.height } as React.CSSProperties}>
+                  <figure className={`orr-screen${p.screen.place ? ` ${p.screen.place}` : ""}`} style={{ "--ar": p.screen.width / p.screen.height } as React.CSSProperties}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={p.screen.src} width={p.screen.width} height={p.screen.height} alt={p.screen.alt} loading="lazy" decoding="async" />
                     <figcaption>{p.screen.note}</figcaption>

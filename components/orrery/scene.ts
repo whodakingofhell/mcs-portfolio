@@ -319,7 +319,9 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     });
     glow *= Math.exp(-dt * 1.3);
     orbTurn += (0.05 + 0.5 * glow) * dt;
-    if (w.rest) gain *= 1 + glow * 3;
+    if (w.rest) gain *= 1 + glow * 4.5;
+    // Chrome cuts a flat canvas at the wrong end when a section covers part of it. A turn too small to see avoids that.
+    canvas.style.rotate = w.rest ? "0.003deg" : "";
     while (waves.length && s - waves[0].t > 2.4) waves.shift();
     const ripple = new Float32Array(8).fill(0);
     waves.forEach((v, n) => { const k = (s - v.t) / 2.4; ripple[n * 2] = k * 1.15; ripple[n * 2 + 1] = 1.7 * v.k * (1 - k) ** 1.2 * Math.min(1, k * 12); });

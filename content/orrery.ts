@@ -19,7 +19,7 @@ export type Planet = {
   /** Opens inside the planet: a rendered film, or the project's own demo when there is none. `from` skips black frames, in seconds. */
   film?: { clip: string; version: string; still: string; from: number; rate: number };
   /** A real screen of the project, shown over its film. */
-  screen?: { src: string; width: number; height: number; alt: string; note: string };
+  screen?: { src: string; width: number; height: number; alt: string; note: string; /** `beside`: smaller, and left out on phones, so it never covers the film. `left` and `right`: the side it takes on phones. */ place?: "beside" | "left" | "right" };
   size: number;
   /** Place in the system: angle in degrees, distance from the middle, height. */
   orbit: Vec3;
@@ -48,7 +48,7 @@ export const planets: readonly Planet[] = [
   {
     id: "mars", planet: "Mars", project: "playvault-game-store", name: "PlayVault", line: "A shop that tells me when it sells.", proof: "Real stock, photos of the actual copy, an alert on every order.",
     film: { clip: "/opening/play", version: "v3", still: "0119", from: 0.5, rate: 1 },
-    screen: { src: "/orrery/screens/mars-v1.webp", width: 780, height: 1124, alt: "PlayVault filter sheet on a phone: platform, genre and price, each with the number of games in stock", note: "The shop on a phone" },
+    screen: { src: "/orrery/screens/mars-v1.webp", width: 780, height: 1124, alt: "PlayVault filter sheet on a phone: platform, genre and price, each with the number of games in stock", note: "The shop on a phone", place: "left" },
     size: 0.12, orbit: [134, 1.8, -0.22], orbitTall: 210, tilt: 25, spin: 0.05, turn: 1.4, tint: [1, 0.55, 0.36], haze: 0.45, rock: 1, sun: [0.8, 0.25, 0.42],
     wide: { az: 30, el: -6, d: 4.4, at: [0.42, -0.06], roll: 5 }, tall: { az: 30, el: -4, d: 6.2, at: [0.05, 0.3], roll: 5 },
   },
@@ -61,24 +61,27 @@ export const planets: readonly Planet[] = [
   },
   {
     id: "moon", planet: "The Moon", project: "bground", name: "BGround", line: "The background leaves. Your photo doesn't.", proof: "Cuts out product photos on your own device. Live and free to try.", live: "https://bground.vercel.app",
-    screen: { src: "/design/ui/bground-home.webp", width: 1920, height: 1200, alt: "BGround home page: a drop zone for a product photo beside a ceramic cup on a plinth", note: "The live site" },
+    film: { clip: "/opening/studio", version: "v1", still: "0149", from: 0.1, rate: 1 },
+    screen: { src: "/design/ui/bground-home.webp", width: 1920, height: 1200, alt: "BGround home page: a drop zone for a product photo beside a ceramic cup on a plinth", note: "The live site", place: "beside" },
     size: 0.066, orbit: [179, 2.0, 0.44], tilt: 6, spin: 0.01, turn: 3.96, tint: [0.8, 0.82, 0.9], haze: 0.05, rock: 1.3, sun: [0.92, 0.2, 0.1],
     wide: { az: 48, el: 10, d: 4.6, at: [0.4, 0.06], roll: -4 }, tall: { az: 40, el: 10, d: 6.4, at: [0, 0.3] },
   },
   {
     id: "mercury", planet: "Mercury", project: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Bookings that check themselves.", proof: "Refuses a clashing time, then alerts the team.",
     film: { clip: "/opening/booking", version: "v3", still: "0179", from: 0.7, rate: 1.25 },
-    screen: { src: "/orrery/screens/mercury-v1.webp", width: 860, height: 1364, alt: "The booking form on its last step, with a sample name, date and time to confirm", note: "The booking form, with a sample booking" },
+    screen: { src: "/orrery/screens/mercury-v1.webp", width: 860, height: 1364, alt: "The booking form on its last step, with a sample name, date and time to confirm", note: "The booking form, with a sample booking", place: "right" },
     size: 0.08, orbit: [226, 1.6, 0.3], orbitTall: 299, tilt: 2, spin: 0.04, turn: 0.4, tint: [1, 0.82, 0.62], haze: 0.06, rock: 1.3, sun: [-0.55, 0.62, 0.5],
     wide: { az: -20, el: -8, d: 4.6, at: [0.4, 0], roll: 6 }, tall: { az: -20, el: -6, d: 6.4, at: [0, 0.3] },
   },
   {
     id: "neptune", planet: "Neptune", project: "point-of-sale", name: "Point of sale", line: "Two cashiers. One last item. No mistake.", proof: "Raced 200 times. The count was right 200 times.",
+    film: { clip: "/opening/till", version: "v1", still: "0149", from: 0.1, rate: 1 },
     size: 0.15, orbit: [272, 2.55, -0.36], tilt: 28, spin: 0.08, turn: 0, tint: [0.35, 0.55, 1], haze: 0.6, rock: 0, sun: [0.7, 0.55, 0.35],
     wide: { az: 32, el: 12, d: 4.3, at: [0.42, 0.04], roll: -6 }, tall: { az: 32, el: 12, d: 6.2, at: [0, 0.3] },
   },
   {
     id: "jupiter", planet: "Jupiter", project: "citadel", name: "Citadel", line: "The guard that attacks itself.", proof: "Fourteen checks on its own defences. The code stays private.",
+    film: { clip: "/opening/citadel", version: "v1", still: "0149", from: 0.1, rate: 1 },
     size: 0.25, orbit: [398, 2.6, 0.55], tilt: 3, spin: 0.14, turn: 2.4, tint: [1, 0.78, 0.6], haze: 0.3, rock: 0, sun: [-0.8, 0.1, 0.4],
     wide: { az: -34, el: 4, d: 3.6, at: [0.46, -0.02], roll: 8 }, tall: { az: -34, el: 4, d: 5.8, at: [0.05, 0.3], roll: 8 },
   },

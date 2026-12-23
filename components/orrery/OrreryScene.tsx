@@ -213,8 +213,17 @@ export function OrreryScene() {
     }, { signal });
 
     // The galaxy behind the letter listens: a ripple for every few letters, a big one when it is sent.
-    document.querySelector("#contact")?.addEventListener("input", () => scene?.pulse(0.45), { signal });
-    addEventListener("mcs:sound", (e) => { if ((e as CustomEvent).detail === "success") scene?.pulse(1); }, { signal });
+    const letter = document.querySelector<HTMLElement>("#contact");
+    let fade = 0;
+    const shine = (k: number, ms: number) => {
+      scene?.pulse(k);
+      if (!letter) return;
+      letter.dataset.lit = "";
+      clearTimeout(fade);
+      fade = window.setTimeout(() => { delete letter.dataset.lit; }, ms);
+    };
+    letter?.addEventListener("input", () => shine(0.9, 420), { signal });
+    addEventListener("mcs:sound", (e) => { if ((e as CustomEvent).detail === "success") shine(1, 1400); }, { signal });
 
     const bar = document.querySelector<HTMLButtonElement>(".orr-tour")!;
     root.querySelector("[data-tour]")!.addEventListener("click", () => {

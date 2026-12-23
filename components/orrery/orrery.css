@@ -58,6 +58,7 @@ html.held { overflow: hidden; }
 .orr-screen { position: absolute; z-index: 1; right: calc(var(--gutter) + 2.5rem); top: 50%; width: min(44vw, calc(68svh * var(--ar))); margin: 0; opacity: var(--s, 0); transform: translateY(calc(-50% + (1 - var(--s, 0)) * 9svh)) perspective(1400px) rotateY(calc(-9deg - (1 - var(--s, 0)) * 24deg)) rotateX(calc((1 - var(--s, 0)) * 10deg)); }
 .orr-screen img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 1px #ffffff2e, 0 3rem 6rem #000c, 0 0 5rem rgb(var(--tint) / 0.18); }
 .orr-screen figcaption { margin-top: 0.75rem; font-size: var(--text-sm); color: #d5dadc; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+.orr-screen.beside { right: var(--gutter); width: min(25vw, calc(68svh * var(--ar))); }
 .orr-stop.open .orr-portal { pointer-events: auto; }
 .orr-stop[data-film] .orr-portal::after { content: ""; position: absolute; inset: 0; background: linear-gradient(75deg, #000d, #0007 32%, #0000 56%); }
 .orr-demo { position: absolute; inset: 9svh 0 9svh 48%; }
@@ -91,6 +92,12 @@ html.held { overflow: hidden; }
   .orr-demo { inset: 5.5rem 0 44svh; }
   .orr-screen { right: auto; left: 50%; top: 5.25rem; width: min(calc(100vw - 2 * var(--gutter)), calc(40svh * var(--ar))); transform: translateX(-50%) translateY(calc((1 - var(--s, 0)) * 9svh)) perspective(1400px) rotateX(calc((1 - var(--s, 0)) * 22deg)); }
   .orr-screen figcaption { margin-top: 0.4rem; text-align: center; }
+  .orr-screen.beside { display: none; }
+  /* Tall screens stand at one side, so the shop sign and the clock stay in view. */
+  .orr-screen:is(.left, .right) { left: var(--gutter); top: 19svh; width: min(44vw, calc(33svh * var(--ar))); transform: translateY(calc((1 - var(--s, 0)) * 9svh)) perspective(1400px) rotateY(calc(6deg + (1 - var(--s, 0)) * 20deg)); }
+  .orr-screen.right { left: auto; right: var(--gutter); top: 24svh; transform: translateY(calc((1 - var(--s, 0)) * 9svh)) perspective(1400px) rotateY(calc(-6deg - (1 - var(--s, 0)) * 20deg)); }
+  .orr-screen:is(.left, .right) figcaption { text-align: start; }
+  #mercury .orr-portal > :is(video, picture) { transform: scale(1.45); transform-origin: 100% 42%; }
   .orr-demo .m-bg { inset: 0; mask-image: linear-gradient(#000 70%, #0000); }
   .orr-dots { display: none; }
 }
