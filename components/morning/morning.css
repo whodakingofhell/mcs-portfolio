@@ -1,3 +1,6 @@
+/* Baybayin, the old script of the Philippines: 17 letters of Noto Sans Tagalog (OFL, see baybayin-OFL.txt). */
+@font-face { font-family: Baybayin; src: url(/orrery/dawn/baybayin-v1.woff2) format("woff2"); font-display: swap; unicode-range: U+1700-171F; }
+:root { --font-signs: Baybayin; }
 /* Default: one picture with the words on it, for reduced motion and no script. */
 .mor { position: relative; background: #000; color: #fff; }
 .mor-stage { position: relative; height: 100svh; min-height: 34rem; overflow: hidden; }

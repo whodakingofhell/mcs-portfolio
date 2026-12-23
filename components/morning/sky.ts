@@ -24,8 +24,8 @@ const FLEET: Record<"wide" | "tall", Ship[]> = {
 export async function mountSky(root: HTMLElement, video: HTMLVideoElement, signal: AbortSignal, again: () => void) {
   const title = root.querySelector<HTMLElement>("h2")!, canvas = root.querySelector<HTMLCanvasElement>(".mor-sky")!, stage = canvas.parentElement!;
   const picture = async (src: string) => { const i = new Image(); i.src = src; await i.decode(); return i; };
-  const old = new FontFace("Baybayin", "url(/orrery/dawn/baybayin-v1.woff2)"), mono = getComputedStyle(document.documentElement).getPropertyValue("--font-jetbrains-mono") || "monospace";
-  const [{ head, verts, index }, giant, small] = await Promise.all([loadLetters(), picture("/orrery/dawn/giant-v2.webp"), picture("/orrery/dawn/small-v2.webp"), old.load().then((f) => document.fonts.add(f)), document.fonts.load(`500 20px ${mono}`).catch(() => {})]);
+  const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-jetbrains-mono") || "monospace";
+  const [{ head, verts, index }, giant, small] = await Promise.all([loadLetters(), picture("/orrery/dawn/giant-v2.webp"), picture("/orrery/dawn/small-v2.webp"), document.fonts.load("20px Baybayin", OLD), document.fonts.load(`500 20px ${mono}`).catch(() => {})]);
   await document.fonts.ready;
   if (signal.aborted || [...title.textContent!].some((c) => c !== " " && !head.g[c])) return;
   const g = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
