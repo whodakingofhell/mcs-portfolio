@@ -68,7 +68,7 @@ jobs:
       - run: |
           mkdir -p public/opening
           s=${{ matrix.scene }}
-          x() { ffmpeg -v error -y -framerate 30 -i $1/%04d.png -c:v libx264 -preset veryslow -crf $2 -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf $3out_color_matrix=bt709 -movflags +faststart $4; }
+          x() { ffmpeg -v error -y -framerate 30 -i $1/%04d.png -c:v libx264 -preset veryslow -crf $2 -tune film -g 3 -bf 0 -refs 4 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf $3out_color_matrix=bt709 -movflags +faststart $4; }
           for k in wide tall; do
             [ "$(ls $k | wc -l)" -eq "$N" ]
             for f in 0060 0149; do cwebp -quiet -q 88 $k/$f.png -o public/opening/$s-$k-v1-$f.webp; done

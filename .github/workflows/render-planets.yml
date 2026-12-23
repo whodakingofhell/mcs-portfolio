@@ -70,7 +70,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: dl }
       - run: |
-          mkdir -p public/planets; X="-c:v libx264 -preset veryslow -tune film -g 3 -bf 0 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart"
+          mkdir -p public/planets; X="-c:v libx264 -preset veryslow -tune film -g 3 -bf 0 -refs 4 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart"
           for s in $SHOTS; do
             for k in wide tall; do mkdir -p f/$s-$k; mv dl/$s-$k-*/*.png f/$s-$k/; [ "$(ls f/$s-$k | wc -l)" -eq "$N" ]; done
             o=public/planets/$s
