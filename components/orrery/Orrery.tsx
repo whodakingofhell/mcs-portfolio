@@ -31,7 +31,7 @@ export function Orrery() {
             <p>{hero.how}</p>
             <button type="button" className="btn-line" data-done="">{hero.done}</button>
           </div>
-          <button type="button" className="orr-hole" data-hole="" aria-label={hole.open}><span>{hole.name}<small>{hole.prompt}</small></span></button>
+          <button type="button" className="orr-hole" data-hole="" aria-label={hole.open}><span>{hole.name}{" "}<small>{hole.prompt}</small></span></button>
           <div className="orr-probe" role="region" aria-label={hole.name}>
             <div className="orr-clocks" aria-hidden="true"><p>{hole.far}<b data-far="">0:00.0</b></p><p>{hole.near}<b data-own="">0:00.0</b></p></div>
             <label><span>{hole.distance} <output data-at="" /></span><input type="range" className="range" min={0} max={1000} step={1} defaultValue={948} /></label>

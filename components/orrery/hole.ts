@@ -145,7 +145,7 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
   // the hole in its own frame: three pictures (one is drawn, a band in each frame, while the last one fades into the one after it, so no seam ever shows), and a small map of where light goes
   const sheet = (n: number, kind: number) => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, kind, n, n); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); return t; };
   const most = weak ? 1024 : 1792, pages = [0, 1, 2].map(() => ({ t: sheet(most, gl.RGBA8), n: 0 })), wn = weak ? 320 : 512, float = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float")), map = sheet(float ? wn : 1, float ? gl.RGBA16F : gl.RGBA8);
-  let page = 0, past = 0, band = 0, mapped = -1, turnC = 0, rest = weak ? 2 : 1, moved = 0;
+  let pass = { s: 0, spin: 0, hit: new Float32Array(16) }, page = 0, past = 0, band = 0, mapped = -1, turnC = 0, rest = weak ? 2 : 1, moved = 0;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   // trails: x y, across along, colour
   const room = 9000, mesh = new Float32Array(room * 7), va = gl.createVertexArray(), vb = gl.createBuffer();
@@ -268,19 +268,21 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
       while (hits.length && hits[0].k < 0.02) hits.shift();
       gl.disable(gl.BLEND); gl.bindVertexArray(quad); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, gas);
-      const follow = (o: Program, t: WebGLTexture, n: number, y0: number, y1: number) => {
+      const now = () => ({ s, spin, hit: new Float32Array(16).map((_, i) => { const h = hits[i >> 2]; return h ? [h.x, h.a, h.k, 1 + (1 - h.k) * 2][i & 3] : 0; }) });
+      const follow = (o: Program, t: WebGLTexture, n: number, y0: number, y1: number, pass: ReturnType<typeof now>) => {
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.viewport(0, 0, n, n);
-        gl.useProgram(o.p); gl.uniform1i(o.u.uGas, 2); gl.uniform4f(o.u.uBox, -1, y0, 1, y1); gl.uniform1i(o.u.uRays, weak ? 2 : 4); gl.uniform1i(o.u.uSteps, weak ? 46 : 64); gl.uniform1f(o.u.uTime, s % 3600);
-        gl.uniform3f(o.u.uHole, spin, isco(spin) / 2, 0); gl.uniform3f(o.u.uDim, (2 * EDGE) / n, Math.max(0, Math.log2((gh / 7.9) * ((2 * EDGE) / n)) - 0.6), weak ? 0.17 : 0.14);
-        gl.uniform4fv(o.u["uHit[0]"], new Float32Array(16).map((_, i) => { const h = hits[i >> 2]; return h ? [h.x, h.a, h.k, 1 + (1 - h.k) * 2][i & 3] : 0; }));
+        gl.useProgram(o.p); gl.uniform1i(o.u.uGas, 2); gl.uniform4f(o.u.uBox, -1, y0, 1, y1); gl.uniform1i(o.u.uRays, weak ? 2 : 4); gl.uniform1i(o.u.uSteps, weak ? 46 : 64); gl.uniform1f(o.u.uTime, pass.s % 3600);
+        gl.uniform3f(o.u.uHole, pass.spin, isco(pass.spin) / 2, 0); gl.uniform3f(o.u.uDim, (2 * EDGE) / n, Math.max(0, Math.log2((gh / 7.9) * ((2 * EDGE) / n)) - 0.6), weak ? 0.17 : 0.14);
+        gl.uniform4fv(o.u["uHit[0]"], pass.hit);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       };
-      if (float && Math.abs(spin - mapped) > (near % 1 ? 0.03 : 0)) { mapped = spin; follow(ways, map, wn, -1, 1); }
+      if (float && Math.abs(spin - mapped) > (near % 1 ? 0.03 : 0)) { mapped = spin; follow(ways, map, wn, -1, 1, now()); }
       const want0 = Math.max(256, Math.min(most, Math.ceil((2 * EDGE * spot.s * ratio * 1.06) / 128) * 128)), old = pages[page].n, fresh = !old || want0 > old || want0 < old * 0.7;
       const free = old ? [0, 1, 2].find((i) => i !== page && i !== past)! : 0, to = pages[free], n = fresh ? want0 : old; if (to.n !== n) { to.n = n; band = 0; }
       const parts = Math.min(weak ? 6 : 5, Math.max(1, Math.round((n * n) / (weak ? 80000 : 140000))));
       const every = near > 0 ? 1 : rest; // a phone draws a band in every other frame, a slow one less often still
-      for (let i = 0; i < (!old ? parts : turnC++ % every ? 0 : 1); i++) { const k = band % parts, cut = (q: number) => Math.round((q / parts) * n) / n * 2 - 1; follow(light, to.t, n, cut(k), cut(k + 1)); band = k + 1; if (band === parts) { past = old ? page : free; page = free; band = 0; moved = 0; } }
+      for (let i = 0; i < (!old ? parts : turnC++ % every ? 0 : 1); i++) { const k = band % parts; if (!k) pass = now(); // every band of one picture shows the same moment
+        const cut = (q: number) => Math.round((q / parts) * n) / n * 2 - 1; follow(light, to.t, n, cut(k), cut(k + 1), pass); band = k + 1; if (band === parts) { past = old ? page : free; page = free; band = 0; moved = 0; } }
       moved = Math.min(1, moved + 1 / (parts * every));
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, ...back);
       gl.useProgram(main.p); sky(u);

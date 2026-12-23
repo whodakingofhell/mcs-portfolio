@@ -107,7 +107,7 @@ export const hero = {
 export const hole = {
   name: "Black hole",
   prompt: "Throw light at it",
-  open: "Black hole. Throw light at it. Opens the close view.",
+  open: "Black hole Throw light at it. Opens the close view.",
   far: "Clock far away",
   near: "Clock on the probe",
   distance: "Distance from the centre",
