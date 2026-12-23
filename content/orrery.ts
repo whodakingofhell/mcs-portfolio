@@ -81,7 +81,7 @@ export const planets: readonly Planet[] = [
   },
   {
     id: "jupiter", planet: "Jupiter", project: "citadel", name: "Citadel", line: "The guard that attacks itself.", proof: "Fourteen checks on its own defences. The code stays private.",
-    film: { clip: "/opening/citadel", version: "v1", still: "0149", from: 0.1, rate: 1 },
+    film: { clip: "/opening/citadel", version: "v3", still: "0149", from: 0.1, rate: 1, loop: 5 },
     size: 0.25, orbit: [398, 2.6, 0.55], tilt: 3, spin: 0.012, turn: -0.84, tint: [1, 0.78, 0.6], haze: 0.3, rock: 0, sun: [-0.8, 0.1, 0.4],
     wide: { az: -34, el: 4, d: 3.6, at: [0.46, -0.02], roll: 8 }, tall: { az: -34, el: 4, d: 5.8, at: [0.05, 0.3], roll: 8 },
   },
