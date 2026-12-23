@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { hero, pace, pin, planets } from "@/content/orrery";
+import { hero, pace, pin, planets, scrollTo } from "@/content/orrery";
 import { WorkMedia } from "@/components/home/WorkMedia";
 import { PickLink } from "@/components/home/PickLink";
 import { OrreryScene } from "./OrreryScene";
@@ -15,7 +15,7 @@ export function Orrery() {
       <div className="orr-poster" aria-hidden="true" />
       <canvas className="orr-canvas" aria-hidden="true" />
       <section id="top" className="op-dive orr" aria-labelledby="orr-title" style={{ "--screens": screens } as React.CSSProperties}>
-        <span id="work" className="orr-work" style={{ top: `${(pace.hero + pace.stop * 0.44) * 100}svh` }} />
+        <span id="work" className="orr-work" style={{ top: `${scrollTo(0, 0.78) * 100}svh` }} />
         <div className="orr-stage">
           <div className="orr-hero">
             <p className="orr-greet" role="status" hidden />

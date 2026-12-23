@@ -23,8 +23,8 @@ export type Planet = {
   size: number;
   /** Place in the system: angle in degrees, distance from the middle, height. */
   orbit: Vec3;
-  /** Side of the planet its name sits on in the first view. */
-  tag?: "left" | "under";
+  /** Another angle for tall screens, where the glass hides more. */
+  orbitTall?: number;
   tilt: number;
   spin: number;
   turn: number;
@@ -49,18 +49,18 @@ export const planets: readonly Planet[] = [
     id: "mars", planet: "Mars", project: "playvault-game-store", name: "PlayVault", line: "A shop that tells me when it sells.", proof: "Real stock, photos of the actual copy, an alert on every order.",
     film: { clip: "/opening/play", version: "v3", still: "0119", from: 0.5, rate: 1 },
     screen: { src: "/orrery/screens/mars-v1.webp", width: 780, height: 1124, alt: "PlayVault filter sheet on a phone: platform, genre and price, each with the number of games in stock", note: "The shop on a phone" },
-    size: 0.12, orbit: [78, 1.8, -0.22], tilt: 25, spin: 0.05, turn: 1.4, tint: [1, 0.55, 0.36], haze: 0.45, rock: 1, sun: [0.8, 0.25, 0.42],
+    size: 0.12, orbit: [134, 1.8, -0.22], orbitTall: 210, tilt: 25, spin: 0.05, turn: 1.4, tint: [1, 0.55, 0.36], haze: 0.45, rock: 1, sun: [0.8, 0.25, 0.42],
     wide: { az: 30, el: -6, d: 4.4, at: [0.42, -0.06], roll: 5 }, tall: { az: 30, el: -4, d: 6.2, at: [0.05, 0.3], roll: 5 },
   },
   {
-    id: "earth", tag: "under", planet: "Earth", project: "skyland-real-estate", name: "Philippine Skyland", line: "Walk through the house before the trip.", proof: "Live demo with 360 degree tours, on a phone too.",
+    id: "earth", planet: "Earth", project: "skyland-real-estate", name: "Philippine Skyland", line: "Walk through the house before the trip.", proof: "Live demo with 360 degree tours, on a phone too.",
     film: { clip: "/opening/night", version: "v2", still: "0179", from: 1, rate: 1.25 },
     screen: { src: "/orrery/screens/earth-v1.webp", width: 1300, height: 938, alt: "A living room from a Skyland tour, with glass walls onto a garden", note: "One room from a 360 degree tour" },
     size: 0.15, orbit: [160, 2.1, 0.08], tilt: 8, spin: 0, turn: 4.42, tint: [0.36, 0.62, 1], haze: 1, rock: 0.12, sun: [-0.8, 0.34, 0.42],
     wide: { az: -28, el: 8, d: 4.1, at: [0.4, 0.02], roll: 0 }, tall: { az: -28, el: 8, d: 6, at: [0, 0.3] },
   },
   {
-    id: "moon", tag: "left", planet: "The Moon", project: "bground", name: "BGround", line: "The background leaves. Your photo doesn't.", proof: "Cuts out product photos on your own device. Live and free to try.", live: "https://bground.vercel.app",
+    id: "moon", planet: "The Moon", project: "bground", name: "BGround", line: "The background leaves. Your photo doesn't.", proof: "Cuts out product photos on your own device. Live and free to try.", live: "https://bground.vercel.app",
     screen: { src: "/design/ui/bground-home.webp", width: 1920, height: 1200, alt: "BGround home page: a drop zone for a product photo beside a ceramic cup on a plinth", note: "The live site" },
     size: 0.066, orbit: [179, 2.0, 0.44], tilt: 6, spin: 0.01, turn: 3.96, tint: [0.8, 0.82, 0.9], haze: 0.05, rock: 1.3, sun: [0.92, 0.2, 0.1],
     wide: { az: 48, el: 10, d: 4.6, at: [0.4, 0.06], roll: -4 }, tall: { az: 40, el: 10, d: 6.4, at: [0, 0.3] },
@@ -69,7 +69,7 @@ export const planets: readonly Planet[] = [
     id: "mercury", planet: "Mercury", project: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Bookings that check themselves.", proof: "Refuses a clashing time, then alerts the team.",
     film: { clip: "/opening/booking", version: "v3", still: "0179", from: 0.7, rate: 1.25 },
     screen: { src: "/orrery/screens/mercury-v1.webp", width: 860, height: 1364, alt: "The booking form on its last step, with a sample name, date and time to confirm", note: "The booking form, with a sample booking" },
-    size: 0.08, orbit: [226, 1.6, 0.3], tilt: 2, spin: 0.04, turn: 0.4, tint: [1, 0.82, 0.62], haze: 0.06, rock: 1.3, sun: [-0.55, 0.62, 0.5],
+    size: 0.08, orbit: [226, 1.6, 0.3], orbitTall: 299, tilt: 2, spin: 0.04, turn: 0.4, tint: [1, 0.82, 0.62], haze: 0.06, rock: 1.3, sun: [-0.55, 0.62, 0.5],
     wide: { az: -20, el: -8, d: 4.6, at: [0.4, 0], roll: 6 }, tall: { az: -20, el: -6, d: 6.4, at: [0, 0.3] },
   },
   {
@@ -101,7 +101,18 @@ export const hero = {
 } as const;
 
 /** Scroll length in screens. */
-export const pace = { hero: 0.8, stop: 0.8, out: 0.5 } as const;
+export const pace = { hero: 0.8, stop: 1, out: 0.5 } as const;
+
+/** At each planet the scroll [first] plays the trip up to [second]: quick there, a long hold while the real screen is open, quick away. */
+const beat: readonly [number, number][] = [[0, 0], [0.57, 0.74], [0.93, 0.88], [1, 1]];
+const bend = (x: number, a: 0 | 1, b: 0 | 1) => {
+  const i = Math.max(1, beat.findIndex((q) => x <= q[a])), p = beat[i - 1], q = beat[i];
+  return p[b] + ((x - p[a]) / (q[a] - p[a])) * (q[b] - p[b]);
+};
+/** Share of a stop scrolled, to share of its trip played. */
+export const played = (scrolled: number) => bend(scrolled, 0, 1);
+/** Scroll position, in screens, at which planet `i` has played `p` of its trip. */
+export const scrollTo = (i: number, p: number) => pace.hero + pace.stop * (i + bend(p, 1, 0));
 
 /** Required by the licences of the maps. */
 export const credits = "Mars, Mercury, Jupiter, Saturn and Neptune maps: Solar System Scope, CC BY 4.0, changed. Earth: NASA Blue Marble. Moon: NASA Scientific Visualization Studio. The Milky Way is a 3D model made for this site.";

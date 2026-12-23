@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { pace, planets } from "@/content/orrery";
+import { pace, planets, played, scrollTo as spot } from "@/content/orrery";
 import { cue } from "@/lib/cue";
 import { playTour } from "./tour";
 import type { Frame } from "./scene";
@@ -11,7 +11,7 @@ const soft = (a: number, b: number, x: number) => { const k = clamp((x - a) / (b
 /** Letters without weight: they drift in, settle, and move aside for the pointer. */
 function floaters(root: HTMLElement) {
   const el = Array.from(root.querySelectorAll<HTMLElement>("i"));
-  const s = el.map((_, i) => ({ x: Math.sin(i * 12.9) * 90, y: Math.cos(i * 7.3) * 70 + 30, z: Math.sin(i * 3.1) * 0.5, vx: 0, vy: 0, vz: 0, hx: 0, hy: 0 }));
+  const s = el.map((_, i) => ({ x: Math.sin(i * 12.9) * 46, y: Math.cos(i * 7.3) * 34 + 22, z: Math.sin(i * 3.1) * 0.35, vx: 0, vy: 0, vz: 0, hx: 0, hy: 0 }));
   const measure = () => {
     const b = root.getBoundingClientRect();
     el.forEach((e, i) => { const r = e.getBoundingClientRect(); s[i].hx = r.left - b.left + r.width / 2 - s[i].x; s[i].hy = r.top - b.top + r.height / 2 - s[i].y; });
@@ -23,14 +23,55 @@ function floaters(root: HTMLElement) {
     step(dt: number, held: number, mx: number, my: number) {
       const b = root.getBoundingClientRect();
       el.forEach((e, i) => {
-        const q = s[i], out = 1 - held, tx = Math.sin(i * 12.9) * 90 * out, ty = (Math.cos(i * 7.3) * 70 + 30) * out, tz = Math.sin(i * 3.1) * 0.5 * out;
-        const dx = b.left + q.hx + q.x - mx, dy = b.top + q.hy + q.y - my, d = Math.hypot(dx, dy) + 1, f = d < 110 ? (1 - d / 110) ** 2 * 5200 : 0;
-        q.vx += ((tx - q.x) * 46 + (dx / d) * f) * dt; q.vy += ((ty - q.y) * 46 + (dy / d) * f) * dt; q.vz += (tz - q.z) * 40 * dt;
-        const k = Math.exp(-dt * 8.5);
+        const q = s[i], out = 1 - held, tx = Math.sin(i * 12.9) * 46 * out, ty = (Math.cos(i * 7.3) * 34 + 22) * out, tz = Math.sin(i * 3.1) * 0.35 * out;
+        const dx = b.left + q.hx + q.x - mx, dy = b.top + q.hy + q.y - my, d = Math.hypot(dx, dy) + 1, f = d < 110 ? (1 - d / 110) ** 2 * 9000 : 0;
+        q.vx += ((tx - q.x) * 150 + (dx / d) * f) * dt; q.vy += ((ty - q.y) * 150 + (dy / d) * f) * dt; q.vz += (tz - q.z) * 130 * dt;
+        const k = Math.exp(-dt * 17);
         q.vx *= k; q.vy *= k; q.vz *= k;
         q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
         e.style.transform = `translate(${q.x.toFixed(2)}px,${q.y.toFixed(2)}px) rotate(${(q.z * 40 + q.vx * 0.02).toFixed(2)}deg)`;
         e.style.opacity = soft(i * 0.012, 0.4 + i * 0.012, held * 1.2).toFixed(3);
+      });
+    },
+  };
+}
+
+/** Puts each planet's name where nothing bright or written is under it. A name only moves when its place has become clearly worse. */
+function labels(tags: HTMLElement[], text: HTMLElement[]) {
+  type Box = [number, number, number, number];
+  const span = tags.map((a) => a.querySelector<HTMLElement>("span")!), side = tags.map(() => -1);
+  let size: [number, number][] = [], blocks: Box[] = [], next = 0;
+  const over = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const round = (b: Box, x: number, y: number, r: number) => Math.max(0, r - Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3])));
+  const measure = () => {
+    size = span.map((e) => [e.offsetWidth, e.offsetHeight]);
+    blocks = text.flatMap((e) => Array.from(e.querySelectorAll<HTMLElement>("h1, p, a, button"))).map((e) => { const r = e.getBoundingClientRect(); return [r.left - 6, r.top - 4, r.right + 6, r.bottom + 4] as Box; });
+  };
+  return {
+    measure,
+    place(discs: Frame["discs"], core: Frame["core"], W: number, H: number, now: number) {
+      if (now < next) return;
+      if (!next) measure();
+      next = now + 200;
+      const taken: Box[] = [];
+      discs.forEach((d, i) => {
+        if (!d.seen) return;
+        const [w, h] = size[i], rx = d.r * (planets[i].id === "saturn" ? 2.3 : 1) + 7, ry = d.r + 5;
+        const spots = [[rx, -h / 2], [-rx - w, -h / 2], ...[0.5, 0.2, 0.8, 0].flatMap((f) => { const x = Math.min(W - 10 - w, Math.max(10, d.x - w * f)) - d.x; return [[x, ry], [x, -ry - h]]; })];
+        const cost = spots.map(([x, y], k) => {
+          const b: Box = [d.x + x, d.y + y, d.x + x + w, d.y + y + h];
+          let c = k * 1.5 - (k === side[i] ? 9 : 0);
+          c += (Math.max(0, 8 - b[0]) + Math.max(0, b[2] - W + 8) + Math.max(0, 62 - b[1]) + Math.max(0, b[3] - H + 8)) * 20;
+          c += round(b, core.x, core.y, core.r * 0.72) * 6 + round(b, core.x, core.y, core.r) * 0.9;
+          discs.forEach((o, n) => { if (n !== i) c += round(b, o.x, o.y, o.r + 3) * 12; });
+          for (const q of taken) c += over(b, q) ? 200 + over(b, q) : 0;
+          for (const q of blocks) c += over(b, q) ? 60 + over(b, q) : 0;
+          return c;
+        });
+        const k = cost.indexOf(Math.min(...cost)), [x, y] = spots[k];
+        taken.push([d.x + x - 4, d.y + y - 2, d.x + x + w + 4, d.y + y + h + 2]);
+        side[i] = k;
+        span[i].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
       });
     },
   };
@@ -42,7 +83,7 @@ export function OrreryScene() {
     const $ = <T extends HTMLElement>(s: string) => Array.from(root.querySelectorAll<T>(s));
     const mq = matchMedia("(prefers-reduced-motion: reduce)"), tall = matchMedia("(max-aspect-ratio: 4/5)");
     const ac = new AbortController(), { signal } = ac;
-    let scene: { roam(on: boolean): void; nudge(x: number, y: number, z: number): void; stop(): void } | undefined, endTour: (() => void) | undefined, roaming = false;
+    let scene: { pulse(k: number): void; roam(on: boolean): void; nudge(x: number, y: number, z: number): void; stop(): void } | undefined, endTour: (() => void) | undefined, roaming = false;
 
     // A private link greets the company by name.
     if (location.hash.startsWith("#hello=")) void import("../opening/greeting").then(async ({ invited }) => {
@@ -55,10 +96,10 @@ export function OrreryScene() {
     const hero = root.querySelector<HTMLElement>(".orr-hero")!, hint = root.querySelector<HTMLElement>(".orr-hint")!, tags = $<HTMLAnchorElement>(".orr-tags a"), stops = $(".orr-stop"), portals = $(".orr-portal"), words = $(".orr-words"), dots = $(".orr-dots button"), mark = root.querySelector<HTMLElement>(".orr-pin")!, dotBox = root.querySelector<HTMLElement>(".orr-dots")!;
     const films = portals.map((p) => p.querySelector("video")), letters = words.map((w) => floaters(w.querySelector("h2")!));
     const saver = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
-    const back = document.querySelector<HTMLElement>(".home-back"), later = Array.from(document.querySelectorAll<HTMLElement>("[data-galaxy]"));
-    const tagSize = tags.map((a) => a.offsetWidth);
-    let shown = -2, playing = -1, mx = -1e4, my = -1e4, last = 0, flight = 0;
-    const cues = [cue("core", 0.42), cue("earth", pace.hero + pace.stop * 2.3), cue("land", pace.hero + pace.stop * 2.8), cue("bell1", pace.hero + pace.stop * 4.72), cue("bell2", pace.hero + pace.stop * 4.78), cue("bell3", pace.hero + pace.stop * 4.84)];
+    const later = Array.from(document.querySelectorAll<HTMLElement>("[data-galaxy]"));
+    const names = labels(tags, [hero, hint]);
+    let done = false, shown = -2, playing = -1, mx = -1e4, my = -1e4, last = 0, flight = 0;
+    const cues = [cue("core", 0.42), cue("earth", spot(2, 0.3)), cue("land", spot(2, 0.8)), cue("bell1", spot(4, 0.72)), cue("bell2", spot(4, 0.78)), cue("bell3", spot(4, 0.84))];
     stage.addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; }, { signal, passive: true });
     stage.addEventListener("pointerleave", () => { mx = my = -1e4; }, { signal, passive: true });
 
@@ -81,19 +122,20 @@ export function OrreryScene() {
     const where = () => {
       const r = root.getBoundingClientRect(), unit = innerHeight || 1, at = Math.max(0, -r.top / unit);
       const gone = r.bottom <= 0;
-      if (!gone) return { at, rest: false, hidden: !!stops[shown]?.classList.contains("full") && covered(at) };
+      if (!gone) return { at, rest: false, hidden: done && covered(at) };
       // it dims as a section leaves, so its edge never cuts through the sphere
       let part = 0;
-      if (back && Number(back.style.opacity || 1) < 0.99) for (const e of later) { const b = e.getBoundingClientRect(); part = Math.max(part, Math.min(b.bottom, innerHeight) - Math.max(b.top, 0)); }
+      for (const e of later) { const b = e.getBoundingClientRect(); part = Math.max(part, Math.min(b.bottom, innerHeight) - Math.max(b.top, 0)); }
       const seen = part / unit;
-      return { at, rest: true, hidden: seen <= 0.02, dim: 0.42 * soft(0.45, 0.95, seen) };
+      return { at, rest: true, hidden: seen <= 0.02, dim: 0.62 * soft(0.45, 0.95, seen) };
     };
     // While a film fills the screen nothing behind it is drawn, except for this check that it still does.
-    const covered = (at: number) => { const g = (at - pace.hero) / pace.stop, p = g - Math.floor(g); return Math.floor(g) === shown && p > 0.74 && p < 0.86; };
+    const covered = (at: number) => { const g = (at - pace.hero) / pace.stop, p = played(g - Math.floor(g)); return Math.floor(g) === shown && p > 0.74 && p < 0.86; };
 
-    const paint = ({ free, stop, p, discs, pin }: Frame) => {
+    const paint = ({ free, stop, p, discs, core, pin }: Frame) => {
       const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000 || 0.016), at = Math.max(0, -root.getBoundingClientRect().top / innerHeight), W = stage.clientWidth, H = stage.clientHeight;
       last = now;
+      done = false;
       cues.forEach((c) => c(at));
       const h = stop < 0 ? (1 - soft(0.18, 0.6, at)) * (1 - soft(0, 0.5, free)) : 0;
       hero.style.opacity = h.toFixed(3);
@@ -105,12 +147,12 @@ export function OrreryScene() {
         const d = discs[i], on = t > 0.02 && d.seen;
         a.style.visibility = on ? "visible" : "hidden";
         if (!on) return;
-        const r = Math.max(22, d.r * 1.15), left = planets[i].tag === "left" || d.x + d.r + 14 + tagSize[i] > W - 8;
+        const r = Math.max(22, d.r * 1.15);
         a.style.transform = `translate(${(d.x - r).toFixed(1)}px,${(d.y - r).toFixed(1)}px)`;
         a.style.width = a.style.height = `${(r * 2).toFixed(1)}px`;
-        a.classList.toggle("left", left && planets[i].tag !== "under");
         a.style.opacity = t.toFixed(3);
       });
+      if (t > 0.02) names.place(discs, core, W, H, now);
       if (stop !== shown) {
         shown = stop;
         stops.forEach((e, i) => { e.classList.toggle("on", i === stop); if (i !== stop) { e.classList.remove("full", "open"); words[i].style.visibility = portals[i].style.visibility = "hidden"; } if (Math.abs(i - stop) > 1) drop(i); });
@@ -142,11 +184,12 @@ export function OrreryScene() {
       stops[stop].classList.toggle("full", open > 0.995);
       stops[stop].classList.toggle("open", open > 0.6);
       roll(stop, p > 0.47 && p < 0.995);
-      portals[stop].style.setProperty("--s", soft(0.6, 0.74, p).toFixed(3));
-      const w = soft(0.2, 0.36, p) * (1 - soft(0.86, 0.95, p));
+      const s = soft(0.6, 0.73, p);
+      portals[stop].style.setProperty("--s", s.toFixed(3));
+      const w = soft(0.12, 0.27, p) * (1 - soft(0.86, 0.95, p));
       words[stop].style.setProperty("--w", w.toFixed(3));
       words[stop].style.visibility = w < 0.01 ? "hidden" : "visible";
-      if (open > 0.995 && w > 0.99) letters[stop].settle();
+      if (open > 0.995 && w > 0.99) { letters[stop].settle(); done = s === 1; } // everything has arrived, so the drawing behind it may rest
       else letters[stop].step(dt, w, mx, my);
     };
 
@@ -169,6 +212,10 @@ export function OrreryScene() {
       else if (k) { e.preventDefault(); scene?.nudge(...k); }
     }, { signal });
 
+    // The galaxy behind the letter listens: a ripple for every few letters, a big one when it is sent.
+    document.querySelector("#contact")?.addEventListener("input", () => scene?.pulse(0.45), { signal });
+    addEventListener("mcs:sound", (e) => { if ((e as CustomEvent).detail === "success") scene?.pulse(1); }, { signal });
+
     const bar = document.querySelector<HTMLButtonElement>(".orr-tour")!;
     root.querySelector("[data-tour]")!.addEventListener("click", () => {
       endTour?.();
@@ -179,7 +226,7 @@ export function OrreryScene() {
 
     const land = () => { cancelAnimationFrame(flight); flight = 0; };
     const go = (i: number) => {
-      const top = root.getBoundingClientRect().top + scrollY, to = top + (pace.hero + pace.stop * (i + 0.45)) * innerHeight, from = scrollY, t0 = performance.now(), ms = 1500 + 260 * Math.min(6, Math.abs(to - from) / innerHeight / pace.stop);
+      const top = root.getBoundingClientRect().top + scrollY, to = top + spot(i, 0.78) * innerHeight, from = scrollY, t0 = performance.now(), ms = 1500 + 260 * Math.min(6, Math.abs(to - from) / innerHeight / pace.stop);
       land();
       load(i);
       const step = (now: number) => {
@@ -197,7 +244,8 @@ export function OrreryScene() {
       go(Number(a.dataset.go));
     }, { signal });
     for (const n of ["wheel", "touchstart", "keydown"] as const) addEventListener(n, land, { signal, passive: true });
-    addEventListener("resize", () => { if (shown >= 0 && shown < planets.length) letters[shown].measure(); }, { signal });
+    addEventListener("resize", () => { if (shown >= 0 && shown < planets.length) letters[shown].measure(); names.measure(); }, { signal });
+    void document.fonts?.ready.then(() => names.measure());
     films.forEach((v) => v?.addEventListener("playing", () => v.classList.add("on"), { signal }));
 
     void import("./scene").then(({ mountOrrery }) => {

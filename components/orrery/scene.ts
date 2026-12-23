@@ -1,4 +1,4 @@
-import { pace, pin, planets, type View } from "@/content/orrery";
+import { pace, pin, planets, played, type View } from "@/content/orrery";
 import { boxVert, orbFrag, orbitFrag, orbitVert, planetFrag, rockVert, skyBake, skyFrag, starFrag, starVert, sunsVert } from "./shaders";
 
 type V = [number, number, number];
@@ -21,7 +21,7 @@ export const total = pace.hero + pace.stop * N + pace.out;
 /** Where the camera is, as an angle, a distance and a height around the galaxy, with the point it looks at. */
 type Pose = { th: number; rho: number; y: number; to: V; at: readonly [number, number]; roll: number };
 export type Disc = { x: number; y: number; r: number; seen: boolean };
-export type Frame = { free: number; stop: number; p: number; discs: readonly Disc[]; pin: { x: number; y: number; tx: number; ty: number; on: number } };
+export type Frame = { free: number; stop: number; p: number; discs: readonly Disc[]; core: { x: number; y: number; r: number }; pin: { x: number; y: number; tx: number; ty: number; on: number } };
 
 /** Draws the system. `where` gives the scroll position in screens, or null once the opening has left the screen. */
 export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where: () => { at: number; rest: boolean; hidden: boolean; dim?: number }, onFrame: (f: Frame) => void, onReady: () => void) {
@@ -150,10 +150,11 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
 
   // ---- the system
   const hq = /[?&]hq\b/.test(location.search);
-  let W = 1, H = 1, dpr = 1, scale = 1, tall = false, tan = 0.32;
+  let W = 1, H = 1, dpr = 1, scale = 1, tall = false, tan = 0.32, back = 1; // back: narrow screens step back until every planet fits
   const size = () => {
     W = stage.clientWidth; H = stage.clientHeight || innerHeight;
     tall = W / H < 0.8;
+    back = Math.max(1, Math.min(1.5, 1.62 / (W / H)));
     tan = tall ? 0.4 : 0.32;
     dpr = Math.min(devicePixelRatio || 1, tall ? 2 : 1.75) * scale;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -166,7 +167,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   let roam = false, open = 0, yaw = 0, pitch = 0, vy = 0, vp = 0, zoom = 1, reach = 1, low = 0.08;
   const run = planets.map(() => 0), MOON = planets.findIndex((p) => p.id === "moon");
   const place = (i: number, t: number): V => {
-    const [a, r0, y] = planets[i].orbit, r = tall ? 1.22 + (r0 - 1.6) * 0.3 : r0, th = a * rad + sway;
+    const [a0, r0, y] = planets[i].orbit, a = (tall && planets[i].orbitTall) || a0, r = tall ? 1.22 + (r0 - 1.6) * 0.3 : r0, th = a * rad + sway;
     const spot = (n: number, ang: number, rr: number, h: number): V => [Math.cos(ang) * rr, h + Math.sin(t * 0.32 + n * 1.9) * 0.022, Math.sin(ang) * rr];
     if (i !== MOON) return spot(i, th + run[i], r, y);
     // the Moon goes around the Earth, not around the galaxy
@@ -180,7 +181,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   };
   const home = (k: number): Pose => tall
     ? { th: VIEW + sway * 0.2, rho: 8.7 - k, y: 5.2 - k, to: [0, 0, 0], at: [0, H < 700 ? 0.36 : 0.24], roll: -0.16 }
-    : { th: VIEW + sway * 0.2, rho: 6.1 - k * 0.7, y: 2.35 - k * 0.5, to: [0, 0, 0], at: [0.26, 0.12], roll: -0.13 };
+    : { th: VIEW + sway * 0.2, rho: (6.1 - k * 0.7) * back, y: (2.35 - k * 0.5) * back, to: [0, 0, 0], at: [0.26, 0.12 - (back - 1) * 0.35], roll: -0.13 };
   const between = (a: Pose, b: Pose, x: number): Pose => {
     const k = ss(0, 1, x), look = ss(0, 0.86, x), far = Math.sin(k * Math.PI);
     let d = (b.th - a.th) % (2 * Math.PI);
@@ -221,7 +222,10 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   for (const n of ["pointerup", "pointercancel", "pointerleave"] as const) addEventListener(n, (e) => { grab = null; pinch = 0; fingers.delete((e as PointerEvent).pointerId); }, { signal, passive: true });
   stage.addEventListener("pointerleave", () => { mx = my = -1e4; }, { signal, passive: true });
 
-  let raf = 0, last = 0, now = -1, slow = 0, seen = 0, ready = false, odd = 0;
+  let raf = 0, last = 0, now = -1, slow = 0, seen = 0, ready = false, odd = 0, held = 0, fixed = false;
+  // rings of light that run out from the middle when the visitor writes: when each began and how strong it is
+  const waves: { t: number; k: number }[] = [];
+  let glow = 0;
   const discs: Disc[] = planets.map(() => ({ x: 0, y: 0, r: 0, seen: false }));
 
   const draw = (t: number) => {
@@ -229,11 +233,16 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     const w = where();
     if (w.hidden || document.hidden || gl.isContextLost()) { last = 0; return; }
     kick();
-    if (w.rest && ++odd % 2) return; // behind the words further down, half the frames are plenty
+    if (w.rest && glow < 0.02 && ++odd % 2) return; // behind the words further down, half the frames are plenty
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016;
     if (!hq && last && !w.rest) {
       slow = slow * 0.95 + (t - last) * 0.05;
-      if (++seen > 50 && slow > 24 && scale > 0.5) { scale *= 0.82; seen = 0; slow = 16; size(); }
+      // Fewer pixels when frames come late. If that didn't help, the screen itself is slow (battery saver), so the sharpness comes back.
+      if (++seen > 50 && !fixed) {
+        if (held && slow > held * 0.93) { scale /= 0.82; fixed = true; size(); }
+        else if (slow > 21 && scale > 0.5) { held = slow; scale *= 0.82; seen = 0; size(); }
+        else held = 0;
+      }
     }
     last = t;
     const s = t / 1000;
@@ -243,8 +252,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
 
     // which part of the trip this is
     let pose: Pose, gain = 1, focus = 0;
-    const g = (now - pace.hero) / pace.stop, i = Math.floor(g), p = g - i;
-    if (w.rest) { pose = home(0); stop = -1; gain = w.dim ?? 1; }
+    const g = (now - pace.hero) / pace.stop, i = Math.floor(g), p = played(g - i);
+    if (w.rest) { pose = home(0); if (!tall) pose.at = [0.5, 0.06]; stop = -1; gain = w.dim ?? 1; }
     else if (now < pace.hero) { pose = home(ss(0, 1, now / pace.hero)); stop = -1; }
     else if (i < N) {
       stop = i;
@@ -308,7 +317,12 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       turn[n] -= (pl.id === "earth" ? (turn[n] - pl.turn - 0.16 * Math.sin(s * 0.12)) * 0.7 : pl.spin) * dt + whirl[n] * dt;
       return c;
     });
-    orbTurn += 0.05 * dt;
+    glow *= Math.exp(-dt * 1.3);
+    orbTurn += (0.05 + 0.5 * glow) * dt;
+    if (w.rest) gain *= 1 + glow * 3;
+    while (waves.length && s - waves[0].t > 2.4) waves.shift();
+    const ripple = new Float32Array(8).fill(0);
+    waves.forEach((v, n) => { const k = (s - v.t) / 2.4; ripple[n * 2] = k * 1.15; ripple[n * 2 + 1] = 1.7 * v.k * (1 - k) ** 1.2 * Math.min(1, k * 12); });
 
     // ---- drawing, far to near
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -395,6 +409,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
           gl.uniformMatrix3fv(orb.u.uDisc, false, [...a, ...n, ...b]);
           gl.uniform3f(orb.u.uSun, ...lamp);
           gl.uniform1f(orb.u.uTurn, orbTurn);
+          gl.uniform2fv(orb.u["uWave[0]"], ripple);
           gl.uniform1f(orb.u.uNear, 1 - ss(0.9, 2.6, len(cam)));
           gl.uniform1f(orb.u.uDeep, stop < 0 ? 0 : focus);
           gl.uniform1f(orb.u.uGain, gain * lit);
@@ -403,6 +418,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
           gl.bindVertexArray(inside.va);
           gl.uniformMatrix4fv(suns.u.uView, false, view);
           gl.uniformMatrix3fv(suns.u.uDisc, false, [...a, ...n, ...b]);
+          gl.uniform2fv(suns.u["uWave[0]"], ripple);
           gl.uniform3f(suns.u.uSet, s, orbTurn, dpr * H / 900);
           gl.uniform1f(suns.u.uGain, gain * lit * (stop < 0 ? 1 : mix(1, 0.45, focus)));
           gl.drawArrays(gl.POINTS, 0, inside.count);
@@ -412,18 +428,21 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       }
       const pl = planets[n], c = centre[n], f = flat(c), d = len(sub(c, cam)), D = discs[n];
       D.seen = f.z > 0 && !hides(c); D.x = (f.x * 0.5 + 0.5) * W; D.y = (0.5 - f.y * 0.5) * H; D.r = (pl.size / Math.sqrt(Math.max(1e-4, d * d - pl.size ** 2)) / tan) * H * 0.5;
+      if (!born[pl.id]) continue; // no map yet: better nothing than a black disc
       if (!body(ball, c, pl.size, pl.id === "saturn" ? 2.4 : 1.16)) continue;
       const u = ball.u, tl = pl.tilt * rad, v: V = pl.sun as V;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[pl.id] ?? blank); gl.uniform1i(u.uMap, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex["earth-air"] ?? blank); gl.uniform1i(u.uAir, 1);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex.rings ?? blank); gl.uniform1i(u.uRing, 2);
-      const own = add(add([R[0] * v[0], R[1] * v[0], R[2] * v[0]], U, v[1]), F, -v[2]);
+      // the light leans towards the pointer, and wanders a little by itself on a phone
+      const lx = v[0] + (mx < -999 ? 0.22 * Math.sin(s * 0.23) : lean[0] / 0.07 * 1.3), ly = v[1] - (my < -999 ? 0.12 * Math.sin(s * 0.17) : lean[1] / 0.05 * 1.1);
+      const own = add(add([R[0] * lx, R[1] * lx, R[2] * lx], U, ly), F, -v[2]);
       gl.uniform3f(u.uSun, ...unit(add(lamp, sub(unit(own), lamp), n === stop ? focus : 0)));
       gl.uniformMatrix3fv(u.uBody, false, [Math.cos(tl), Math.sin(tl), 0, -Math.sin(tl), Math.cos(tl), 0, 0, 0, 1]);
       gl.uniform3f(u.uTint, ...pl.tint); gl.uniform1f(u.uHaze, pl.haze); gl.uniform1f(u.uRock, pl.rock); gl.uniform1f(u.uSpin, turn[n]);
-      gl.uniform1i(u.uKind, pl.id === "saturn" ? 1 : pl.id === "earth" ? 2 : pl.id === "jupiter" || pl.id === "neptune" ? 3 : 0);
+      gl.uniform1i(u.uKind, pl.id === "saturn" ? 1 : pl.id === "earth" ? 2 : pl.id === "jupiter" ? 3 : pl.id === "neptune" ? 4 : 0);
       gl.uniform1f(u.uTime, s % 3600);
-      gl.uniform1f(u.uGain, gain * clamp((t - (born[pl.id] ?? t)) / 700));
+      gl.uniform1f(u.uGain, gain); gl.uniform1f(u.uFade, clamp((t - born[pl.id]) / 700));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     if (!ready && tex.galaxy && t - born.galaxy > 60) { ready = true; onReady(); }
@@ -434,7 +453,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       return { x: (f.x * 0.5 + 0.5) * W, y: (0.5 - f.y * 0.5) * H, face: dot(v, unit(sub(cam, c))) };
     };
     const foot = mark(1, 0), tip = mark(1.12, 0.3);
-    if (!w.rest) onFrame({ free: open, pin: { x: foot.x, y: foot.y, tx: tip.x, ty: tip.y, on: stop === EARTH ? ss(0.28, 0.42, p) * (1 - ss(0.5, 0.58, p)) * ss(0.2, 0.4, foot.face) : 0 }, stop: now < pace.hero ? -1 : Math.min(N, i), p: i < N ? p : clamp((g - N) * (pace.stop / pace.out)), discs });
+    const mid = flat([0, 0, 0]);
+    if (!w.rest) onFrame({ core: { x: (mid.x * 0.5 + 0.5) * W, y: (0.5 - mid.y * 0.5) * H, r: H / Math.max(0.1, mid.z) / tan / 2 }, free: open, pin: { x: foot.x, y: foot.y, tx: tip.x, ty: tip.y, on: stop === EARTH ? ss(0.28, 0.42, p) * (1 - ss(0.5, 0.58, p)) * ss(0.2, 0.4, foot.face) : 0 }, stop: now < pace.hero ? -1 : Math.min(N, i), p: i < N ? p : clamp((g - N) * (pace.stop / pace.out)), discs });
   };
   const kick = () => { raf ||= requestAnimationFrame(draw); };
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); canvas.style.visibility = "hidden"; }, { signal });
@@ -446,6 +466,16 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   return {
     /** Lets go of the page and hands the camera to the visitor, or takes it back. */
     roam(on: boolean) { roam = on; if (on) reach = tall ? 1.12 : 0.92; kick(); },
+    /** Answers the visitor: a ring of light runs through the stars. At full strength the planets feel it too. */
+    pulse(k: number) {
+      const t = performance.now() / 1000;
+      if (k < 1 && waves.length && t - waves[waves.length - 1].t < 0.22) return;
+      if (waves.length > 3) waves.shift();
+      waves.push({ t, k });
+      glow = Math.min(1, glow + k * 0.3);
+      if (k >= 1) planets.forEach((_, n) => { const c = unit(place(n, t)); for (let q = 0; q < 3; q++) speed[n][q] += c[q] * 0.9; });
+      kick();
+    },
     /** Arrow keys turn it, plus and minus zoom. */
     nudge(x: number, y: number, z: number) { vy += x; vp += y; reach = Math.min(1.7, Math.max(low, reach * z)); kick(); },
     stop() {

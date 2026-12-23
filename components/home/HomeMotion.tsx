@@ -43,7 +43,7 @@ export function HomeMotion() {
       const tops = cards.map((c) => c.getBoundingClientRect());
 
       const dark = 1 - clamp((v * 0.95 - galaxy.getBoundingClientRect().top) / (v * 0.75));
-      if (dark !== was) { was = dark; back.style.opacity = (0.38 + 0.62 * dark).toFixed(3); } // the galaxy stays dimmer than the words
+      if (dark !== was) { was = dark; back.style.opacity = (0.18 + 0.82 * dark).toFixed(3); } // the galaxy stays dimmer than the words
 
       for (let i = 0; i < cards.length; i++) {
         const r = tops[i], n = tops[i + 1];

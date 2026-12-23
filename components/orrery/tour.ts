@@ -1,5 +1,5 @@
 /** Plays the page like a film: it scrolls by itself and slows down where there is something to read. Any touch hands the page back. */
-import { pace, planets } from "@/content/orrery";
+import { planets, scrollTo as spot } from "@/content/orrery";
 
 type Leg = [to: number, seconds: number];
 
@@ -7,8 +7,8 @@ export function playTour(done: () => void, late: (share: number) => void) {
   const H = innerHeight, y = (e: Element) => e.getBoundingClientRect().top + scrollY, hello = document.getElementById("hello")!, letter = document.getElementById("contact")!, end = document.getElementById("morning")!;
   const legs: Leg[] = [];
   planets.forEach((_, i) => {
-    const at = (p: number) => (pace.hero + (i + p) * pace.stop) * H;
-    legs.push([at(0.34), i ? 1.5 : 2.2], [at(0.44), 1.4], [at(0.76), 1.1], [at(0.84), 1.7]);
+    const at = (p: number) => spot(i, p) * H;
+    legs.push([at(0.34), i ? 1.5 : 2.2], [at(0.44), 1.4], [at(0.76), 1.1], [at(0.86), 1.9]);
   });
   const h = y(hello), hl = hello.offsetHeight - H;
   legs.push([h + hl * 0.12, 1.8], [h + hl * 0.5, 3.6], [h + hl * 0.84, 3.6], [h + hl * 0.92, 1.8]);

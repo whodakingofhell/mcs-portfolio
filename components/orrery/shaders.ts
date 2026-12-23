@@ -9,7 +9,7 @@ void main(){ p = mix(uBox.xy, uBox.zw, a); gl_Position = vec4(p, 0., 1.); }`;
 
 const ray = `
 in vec2 p; out vec4 o;
-uniform vec3 uCam, uR, uU, uF, uC; uniform vec2 uShift; uniform vec3 uLens; uniform float uSize, uTime, uGain;
+uniform vec3 uCam, uR, uU, uF, uC; uniform vec2 uShift; uniform vec3 uLens; uniform float uSize, uTime, uGain, uFade;
 vec3 dir(){ return normalize(uF + (p.x - uShift.x) * uLens.x * uR + (p.y - uShift.y) * uLens.y * uU); }
 float h1(vec3 q){ q = fract(q * .3183099 + .1); q *= 17.; return fract(q.x * q.y * q.z * (q.x + q.y + q.z)); }
 float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -36,11 +36,17 @@ void main(){
     // the size of one pixel on the map, worked out by hand so the date line and the edge stay clean
     vec2 gx = vec2(foot / (2. * PI * max(.05, sqrt(1. - m.y * m.y))), 0.), gy = vec2(0., foot / PI);
     vec3 base = pow(textureGrad(uMap, uv, gx * .7, gy * .7).rgb, vec3(2.2));
-    if (uKind == 1 || uKind == 3) {
+    if (uKind == 1 || uKind >= 3) {
       // the bands of a gas planet slide past each other: two copies, each fading out before it has stretched too far
-      float wind = (sin(m.y * 21.) + .6 * sin(m.y * 47. + 1.)) * .012, f1 = fract(uTime / 38.), f2 = fract(uTime / 38. + .5); vec2 curl = vec2(vn(vec3(m.xy * 9., uTime * .05)) - .5, vn(vec3(m.zy * 9., uTime * .05 + 7.)) - .5) * .004;
+      float wind = (sin(m.y * 21.) + .6 * sin(m.y * 47. + 1.)) * .03, f1 = fract(uTime / 30.), f2 = fract(uTime / 30. + .5); vec2 curl = vec2(vn(vec3(m.xy * 9., uTime * .11)) - .5, vn(vec3(m.zy * 9., uTime * .11 + 7.)) - .5) * .007;
       vec3 b1 = textureGrad(uMap, uv + curl + vec2(wind * (f1 - .5), 0.), gx * .7, gy * .7).rgb, b2 = textureGrad(uMap, uv + curl + vec2(wind * (f2 - .5), 0.), gx * .7, gy * .7).rgb;
       base = pow(mix(b1, b2, abs(f1 * 2. - 1.)), vec3(2.2));
+      if (uKind == 4) {
+        // high white clouds, drawn out by the wind and carried around faster than the planet turns
+        float run = uTime * (.05 + .03 * sin(m.y * 5.)), cr = cos(run), sr = sin(run); vec3 h = vec3(cr * m.x + sr * m.z, m.y, cr * m.z - sr * m.x);
+        vec3 bend = h + .05 * (vn(h * 5. + 3.) - .5); float a = vn(vec3(bend.x * 2.2, bend.y * 26., bend.z * 2.2)) * .55 + vn(vec3(bend.x * 7., bend.y * 60., bend.z * 7.) + 5.) * .3 + vn(vec3(bend.x * 24., bend.y * 130., bend.z * 24.)) * .15, zone = smoothstep(.45, .7, vn(vec3(h.x * 1.6, h.y * 4., h.z * 1.6) + 11.));
+        base = mix(base, vec3(.80, .90, 1.), smoothstep(.50, .84, a) * zone * .72);
+      }
     }
     vec3 e = normalize(vec3(m.z, 0., -m.x) + 1e-5), s = cross(e, m), nm = m;
     float fine = vn(m * 90.) * .5 + vn(m * 210.) * .3 + vn(m * 460.) * .2;
@@ -57,7 +63,8 @@ void main(){
     if (uKind == 1) { float k = -n.y / sun.y; if (k > 0.) shade = 1. - .82 * ring(length((n + sun * k).xz), .004).a; }
     col = base * day * shade * 1.75 * (.5 + .5 * pow(v, .45));
     if (uKind == 2) {
-      vec3 air = textureGrad(uAir, uv, gx * .7, gy * .7).rgb; vec2 wv = uv + vec2(uTime * .0011, 0.) + (vec2(vn(m * 7. + uTime * .03), vn(m * 7. + 9. - uTime * .03)) - .5) * .008; float cl = smoothstep(.12, .85, textureGrad(uAir, wv, gx * .7, gy * .7).g), sea = smoothstep(.02, .10, base.b - base.r * .9);
+      vec3 air = textureGrad(uAir, uv, gx * .7, gy * .7).rgb; vec2 wv = uv + vec2(uTime * .0032, 0.) + (vec2(vn(m * 7. + uTime * .03), vn(m * 7. + 9. - uTime * .03)) - .5) * .011; float cl = smoothstep(.12, .85, textureGrad(uAir, wv, gx * .7, gy * .7).g), under = smoothstep(.2, .9, textureGrad(uAir, wv + vec2(dot(ls, e), -dot(ls, s)) * .0035, gx * 2., gy * 2.).g), sea = smoothstep(.02, .10, base.b - base.r * .9);
+      col *= 1. - .55 * under; // clouds throw a shadow on the ground
       col += sea * pow(max(0., dot(reflect(rd, n), sun)), 38.) * vec3(1., .82, .6) * .55 * smoothstep(0., .2, g);
       col = mix(col, vec3(1.) * max(0., g) * 1.25, cl * .9);
       col += vec3(1., .72, .36) * smoothstep(.13, .62, air.b) * 1.5 * smoothstep(.10, -.14, g) * (1. - cl * .6);
@@ -81,7 +88,7 @@ void main(){
     }
   }
   col = 1. - exp(-col * 1.55 * uGain); col = pow(col, vec3(1. / 2.2)); col += (h1(vec3(gl_FragCoord.xy, 1.)) - .5) / 255.;
-  o = vec4(col * step(.0001, al + col.r + col.g + col.b), al);
+  o = vec4(col * step(.0001, al + col.r + col.g + col.b), al) * uFade;
 }`;
 
 /** A black glass sphere with the galaxy turning inside it. The rings of an old star map are cut into the glass. */
@@ -89,11 +96,12 @@ export const orbFrag = `${head}
 ${ray}
 uniform sampler2D uMap; uniform mat3 uDisc; uniform vec3 uSun; uniform float uTurn, uDeep;
 mat2 spin; vec2 gx, gy;
-uniform float uNear;
+uniform float uNear; uniform vec2 uWave[4];
 vec3 disc(vec2 q, float soft){ q = spin * q; vec3 g = textureGrad(uMap, q * .5 + .5, gx * soft, gy * soft).rgb;
   // up close the picture runs out of detail, so clouds and grains of light take over
   if (uNear > 0.) { float f = vn(vec3(q * 60., soft)) * .5 + vn(vec3(q * 170., soft)) * .3 + vn(vec3(q * 430., soft)) * .2; g *= mix(1., .35 + 1.5 * f * f * 1.6, uNear); }
-  return g * g * smoothstep(1., .9, length(q)); }
+  float r = length(q), w = 0.; for (int i = 0; i < 4; i++) { float d = (r - uWave[i].x) / .06; w += uWave[i].y * exp(-d * d); }
+  return g * g * smoothstep(1., .9, r) * (1. + 3. * w); }
 float line(float x, float w){ float f = fwidth(x) + 1e-5; return smoothstep(f * .9 + w, w, abs(x)); }
 /** Rings and fine marks, like the edge of an astrolabe. */
 float cut(vec3 n){
@@ -187,8 +195,8 @@ void main(){ float t = a.x + uSet.x * .045 * pow(a.y / 3., -1.5), r = a.y * uSet
   k = mix(vec3(.62, .52, .42), vec3(1., .82, .60), fract(a.w * 41.)) * (.30 + .6 * big) * (.75 + .25 * sin(uSet.x * (1. + 3. * fract(a.w * 17.)) + a.w * 60.)) * min(1., px / 1.2); }`;
 /** Suns inside the glass. They turn with the picture of the galaxy, the inner ones a little faster. */
 export const sunsVert = `${head}
-in vec4 a; uniform mat4 uView; uniform mat3 uDisc; uniform vec3 uSet; out vec3 k;
+in vec4 a; uniform mat4 uView; uniform mat3 uDisc; uniform vec3 uSet; uniform vec2 uWave[4]; out vec3 k;
 void main(){ float t = a.x - uSet.y * (1. + .25 * (1. - a.y)); vec3 q = uDisc * vec3(cos(t) * a.y, a.z, sin(t) * a.y) * .93; gl_Position = uView * vec4(q, 1.);
-  float s = fract(a.w * 57.3), big = pow(s, 14.), px = (2.6 + 9. * big) / max(.5, gl_Position.w) * uSet.z * 2.; gl_PointSize = clamp(px, 1.1, 9.);
+  float s = fract(a.w * 57.3), big = pow(s, 14.), px = (2.6 + 9. * big) / max(.5, gl_Position.w) * uSet.z * 2.; float wv = 0.; for (int i = 0; i < 4; i++) { float d = (a.y - uWave[i].x) / .05; wv += uWave[i].y * exp(-d * d); } gl_PointSize = clamp(px * (1. + .8 * min(wv, 1.)), 1.1, 11.);
   vec3 c = mix(vec3(1., .80, .55), vec3(.60, .76, 1.), smoothstep(.12, .62, a.y + (s - .5) * .3)); c = mix(c, vec3(1., .42, .62), step(.955, fract(a.w * 23.1)) * smoothstep(.15, .3, a.y));
-  k = c * (.10 + .9 * big + .22 * pow(s, 3.)) * (1. + .5 * smoothstep(2., .6, gl_Position.w)) * (.72 + .28 * sin(uSet.x * (.8 + 2.6 * s) + a.w * 90.)); }`;
+  k = c * (1. + 7. * wv) * (.10 + .9 * big + .22 * pow(s, 3.)) * (1. + .5 * smoothstep(2., .6, gl_Position.w)) * (.72 + .28 * sin(uSet.x * (.8 + 2.6 * s) + a.w * 90.)); }`;

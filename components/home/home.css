@@ -267,3 +267,5 @@
 .t3 canvas { position: absolute; display: none; max-width: none; pointer-events: none; }
 .t3[data-on] canvas { display: block; }
 .t3[data-on] .t3-text { opacity: 0; }
+/* The letter begins in the black the portrait ends in, so the galaxy rises out of it without an edge. */
+.motion .home .sec-contact::before { content: ""; position: absolute; inset: 0 0 auto; height: min(60vh, 34rem); background: linear-gradient(#000, #000c 25%, #0006 60%, #0000); pointer-events: none; z-index: -1; }

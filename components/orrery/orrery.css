@@ -43,14 +43,11 @@ html.held { overflow: hidden; }
 @media (min-width: 60rem) { .orr-hero { width: min(46rem, 50vw); } }
 
 .orr-tags a { position: absolute; left: 0; top: 0; z-index: 2; border-radius: 50%; visibility: hidden; color: #fff; }
-.orr-tags span { position: absolute; left: calc(100% + 0.35rem); top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: var(--text-sm); line-height: 1.1; text-shadow: 0 0 10px #000, 0 0 3px #000; opacity: 0.86; }
-.orr-tags .left span { left: auto; right: calc(100% + 0.35rem); }
+.orr-tags span { position: absolute; left: 50%; top: 50%; white-space: nowrap; font-size: var(--text-sm); line-height: 1.1; text-shadow: 0 0 10px #000, 0 0 3px #000; opacity: 0.86; transition: transform 0.5s var(--ease-out); }
 .orr-tags a::after { content: ""; position: absolute; inset: 0; border: 1px solid #ffd9a0; border-radius: 50%; opacity: 0; transform: scale(1.35); transition: opacity 0.3s, transform 0.6s var(--ease-out); }
 .orr-tags a:is(:hover, :focus-visible)::after { opacity: 0.9; transform: scale(1.08); }
 .orr-tags a:is(:hover, :focus-visible) span { opacity: 1; }
-.orr-tags [data-id="saturn"] span { left: calc(100% + 2.4rem); }
-.orr-tags [data-id="earth"] span { left: 50%; top: calc(100% + 0.35rem); transform: translateX(-50%); }
-@media (max-width: 40rem) { .orr-hint { bottom: auto; top: 4.75rem; } .orr-hint span { display: none; } .orr-tags a[data-id] span { left: 50%; right: auto; top: calc(100% - 0.1rem); transform: translateX(-50%); font-size: var(--text-xs); } .orr-tags a:is([data-id="moon"], [data-id="mars"]) span { top: auto; bottom: calc(100% - 0.35rem); } .orr-tags a[data-id="earth"] span { transform: translateX(-72%); } }
+@media (max-width: 40rem) { .orr-hint { bottom: auto; top: 4.75rem; } .orr-hint span { display: none; } .orr-tags span { font-size: var(--text-xs); } }
 
 .orr-stop { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
 .orr-portal { position: absolute; inset: 0; overflow: hidden; visibility: hidden; background: radial-gradient(120% 120% at 80% 40%, rgb(var(--tint) / 0.16), #000 62%), #000; }
