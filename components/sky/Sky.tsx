@@ -8,7 +8,7 @@ import "./sky.css";
 const start = 40;
 
 /** The living sky behind the top of an inner page. A still picture until the scene is ready, and always with reduced motion or without WebGL. */
-export function Sky({ kind }: { kind: SkyKind }) {
+export function Sky({ kind, whole = false }: { kind: SkyKind; /** Stays behind the whole page and turns as it scrolls. */ whole?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -35,9 +35,10 @@ export function Sky({ kind }: { kind: SkyKind }) {
       while (ext && !g.getProgramParameter(prog, ext.COMPLETION_STATUS_KHR)) { await new Promise((r) => setTimeout(r, 30)); if (signal.aborted) return; }
       if (!g.getProgramParameter(prog, g.LINK_STATUS)) { console.warn("Sky:", g.getProgramInfoLog(prog)); return; }
       g.useProgram(prog);
-      const u = (n: string) => g.getUniformLocation(prog, n), uSize = u("uSize"), uAt = u("uAt"), uLook = u("uLook"), uT = u("uT");
+      const u = (n: string) => g.getUniformLocation(prog, n), uSize = u("uSize"), uAt = u("uAt"), uLook = u("uLook"), uT = u("uT"), uGo = u("uGo");
 
-      let scale = 1, on = true, t = start, last = 0, slow = 0, count = 0, rest = 0;
+      let scale = 1, on = true, t = start, last = 0, slow = 0, count = 0, go = 0;
+      let rest = whole && matchMedia("(pointer: coarse)").matches ? 30 : 0; // behind a page that scrolls, a phone draws every second frame
       const look = [0, 0], to = [0, 0];
       const fit = () => {
         const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.75), k = Math.min(1, Math.sqrt(most / (w * h * dpr * dpr))) * dpr * scale;
@@ -61,6 +62,7 @@ export function Sky({ kind }: { kind: SkyKind }) {
           for (const i of [0, 1]) look[i] += (to[i] - look[i]) * 0.045;
           g.uniform2f(uLook, look[0], look[1]);
           g.uniform1f(uT, t);
+          if (whole) { const want = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight); go = count < 2 && !canvas.classList.contains("on") ? want : go + (want - go) * 0.12; g.uniform1f(uGo, go); }
           g.drawArrays(g.TRIANGLES, 0, 3);
           canvas.classList.add("on");
         }
@@ -80,10 +82,10 @@ export function Sky({ kind }: { kind: SkyKind }) {
     })();
 
     return () => { ac.abort(); cancelAnimationFrame(raf); clean(); };
-  }, [kind]);
+  }, [kind, whole]);
 
   return (
-    <div className="sky" aria-hidden="true">
+    <div className={whole ? "sky sky-whole" : "sky"} aria-hidden="true">
       <picture>
         <source media="(max-aspect-ratio: 9/10)" srcSet={`/sky/${kind}-tall-v1.webp`} />
         {/* eslint-disable-next-line @next/next/no-img-element */}

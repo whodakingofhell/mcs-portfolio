@@ -11,6 +11,7 @@ import { screensOf } from "@/content/cases";
 import { planets } from "@/content/orrery";
 import { WorkMedia } from "@/components/home/WorkMedia";
 import { ArchitectureFlow } from "@/components/work/ArchitectureFlow";
+import { OrbitFlow } from "@/components/work/OrbitFlow";
 import { CaseOpening, NextPlanet } from "@/components/work/CaseOpening";
 import { TimeSavedCalc } from "@/components/work/TimeSavedCalc";
 import { Facts, Items, NextLink, PageHead, Row } from "@/components/page/Page";
@@ -31,6 +32,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return pageMeta(`/work/${p.slug}`, p.title, clip(p.teardown.summary), isDraft(p.slug) ? { robots: { index: false, follow: false } } : {});
 }
 
+/** Points shown before the reader asks for the rest. */
+const FIRST = 4;
+
 /** Home order first, then anything not on the home page. */
 const order: string[] = [...work.order, ...projects.map((p) => p.slug).filter((s) => !(work.order as readonly string[]).includes(s))];
 
@@ -45,6 +49,7 @@ export default async function CasePage({ params }: Params) {
   const note = notes.find((n) => n.project === slug);
   const screens = screensOf[slug]?.map((name) => designGroups.flatMap((g) => g.screens).find((s) => s.name === name)!);
 
+  const points = t.execution.map((e) => [e.title, e.detail] as const);
   const planet = planets.find((p) => p.project === slug), ahead = planets.find((p) => p.project === next.slug);
   const facts: [string, string][] = [["Role", t.role], ["Year", t.year], ["Built with", project.stack.join(", ")]];
 
@@ -77,11 +82,24 @@ export default async function CasePage({ params }: Params) {
       <Row id="bottleneck" title="What was slow">
         <div className="page-lede grid gap-[0.8em] !max-w-[52ch]">{t.bottleneck.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}</div>
       </Row>
-      <Row id="architecture" title="How it works">
-        <ArchitectureFlow steps={t.flow} label={`${project.title}, step by step`} />
-      </Row>
+      {planet ? (
+        <section aria-labelledby="architecture" className="cs-how">
+          <h2 id="architecture" className="display-2">How it works</h2>
+          <OrbitFlow steps={t.flow} planet={planet} label={`${project.title}, step by step`} />
+        </section>
+      ) : (
+        <Row id="architecture" title="How it works">
+          <ArchitectureFlow steps={t.flow} label={`${project.title}, step by step`} />
+        </Row>
+      )}
       <Row id="execution" title="What I'd point out">
-        <Items items={t.execution.map((e) => [e.title, e.detail] as const)} />
+        <Items items={points.slice(0, FIRST)} />
+        {points.length > FIRST && (
+          <details className="more">
+            <summary><span className="btn-line">{points.length - FIRST} more</span></summary>
+            <Items items={points.slice(FIRST)} />
+          </details>
+        )}
       </Row>
       {project.estimator && (
         <Row id="time-saved" title="What this could save a team">
@@ -89,13 +107,11 @@ export default async function CasePage({ params }: Params) {
         </Row>
       )}
       <Row id="outcome" title="Where it stands">
-        <dl className="big-list">
-          {t.outcomes.map((o) => (
-            <div key={o.label} className="grid gap-1 border-t border-border py-5 first:border-0 first:pt-0 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8">
-              <dt className="text-ink-muted">{o.label}</dt>
-              <dd className="text-xl font-medium" style={{ fontStretch: "88%", letterSpacing: "-0.02em" }}>{o.value}</dd>
-            </div>
-          ))}
+        <dl className="stats">
+          {t.outcomes.map((o) => {
+            const [, n, rest] = o.value.match(/^(\d+)[,:]?\s+(.+)$/) ?? (/^\d+$/.test(o.value) ? ["", o.value, ""] : ["", "", o.value]);
+            return <div key={o.label}><dt>{o.label}</dt><dd>{n && <b>{n}</b>}{rest && <> <span>{rest}</span></>}</dd></div>;
+          })}
         </dl>
         {note && <p className="mt-6">I wrote more about this in <Link href={`/notes/${note.slug}`} className="text-link">{note.title.replace(/\.$/, "")}</Link>.</p>}
         {slug === "ui-ux-brand-graphics" && <p className="mt-6"><Link href="/design" className="text-link">See all the screens</Link></p>}

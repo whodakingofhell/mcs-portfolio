@@ -224,7 +224,7 @@
 .ring b { display: block; background: #04070a; }
 .ring span { white-space: nowrap; }
 .ring small { color: #a7b0b4; font-size: 1em; }
-.sec-ring[data-live] { height: 330svh; padding-block: 0; }
+.sec-ring[data-live] { height: 250svh; padding-block: 0; }
 [data-live] .ring-pin { position: sticky; top: 0; height: 100svh; display: grid; grid-template-rows: auto 1fr; padding-top: calc(var(--bar) + 1vh); overflow: clip; overflow-clip-margin: 0px; margin-inline: calc(var(--gutter) * -1); }
 [data-live] .ring-pin .sec-head { padding-inline: var(--gutter); }
 [data-live] .ring-pin .display { max-width: none; margin-top: clamp(0.5rem, 2vh, 2rem); }

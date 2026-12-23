@@ -71,3 +71,44 @@
   .cs-ringed img { right: -46vw; width: 170vw; }
   .cs-next:hover img { transform: none; }
 }
+
+/* How it works: the project's planet turns while a light flies its steps. */
+.cs-how { position: relative; padding-block: clamp(2rem, 4vw, 4rem) clamp(3.5rem, 7vw, 7rem); }
+.orbit { display: grid; gap: 1.5rem; }
+.orbit-sky { position: relative; aspect-ratio: 1; margin-inline: calc(var(--gutter) * -1); overflow: hidden; }
+.orbit-sky img { position: absolute; inset: 0; width: 62%; height: auto; margin: auto; }
+.orbit-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+/* The scene has no edges: it goes into the page's own black. */
+.orbit-sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#000, #0000 12%, #0000 88%, #000), linear-gradient(90deg, #000, #0000 10%, #0000 90%, #000); }
+.orbit-tag { position: absolute; z-index: 1; top: 0; left: 0; font-weight: 500; white-space: nowrap; text-shadow: 0 0 0.6rem #000, 0 0 2px #000; opacity: 0; }
+.orbit[data-live] canvas { opacity: 1; }
+.orbit[data-live] canvas { transition: opacity 0.6s; }
+.orbit[data-live] img { visibility: hidden; transition: visibility 0s 0.6s; }
+.orbit li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.35rem 1.5rem; padding-block: 1.1rem; border-top: 1px solid var(--color-border); }
+.orbit strong { font-size: var(--text-xl); font-weight: 500; font-stretch: 84%; letter-spacing: -0.02em; line-height: 1.15; }
+.orbit-tool { color: var(--color-ink-muted); text-align: right; }
+.orbit li p { grid-column: 1 / -1; max-width: 56ch; }
+.orbit li::before { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 1px; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
+.orbit[data-live] li { cursor: pointer; }
+.orbit[data-live] li > :is(strong, p) { color: var(--color-ink-muted); transition: color 0.5s; }
+.orbit[data-live] li[data-on] > :is(strong, p) { color: #fff; }
+.orbit[data-live] li[data-on]::before { transform: none; transition: transform 1.7s var(--ease-out); }
+@media (min-width: 60rem) {
+  .orbit { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 2rem; }
+  .orbit ol { order: -1; }
+  .orbit-sky { aspect-ratio: auto; height: min(84svh, 52rem); margin-left: 0; }
+}
+
+/* Where it stands: the numbers first. */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 2rem 2.5rem; }
+.stats > div { display: grid; align-content: start; gap: 0.5rem; }
+.stats dt { color: var(--color-ink-muted); }
+.stats dd { font-size: var(--text-lg); line-height: 1.35; }
+.stats dd:not(:has(b)) span { font-size: var(--text-xl); font-stretch: 88%; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
+.stats b { display: block; font-size: clamp(3.5rem, 2rem + 4.5vw, 6.5rem); font-weight: 500; font-stretch: 84%; letter-spacing: -0.045em; line-height: 0.95; }
+
+.more summary { width: fit-content; list-style: none; cursor: pointer; }
+.more summary::-webkit-details-marker { display: none; }
+/* Still there for the keyboard, so focus is not lost. */
+.more[open] summary:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; }
+.more[open] > ul { border-top: 1px solid var(--color-border); padding-top: 1.5rem; }

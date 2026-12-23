@@ -78,7 +78,7 @@ export async function mountTitles(root: HTMLElement, signal: AbortSignal) {
       const r = (t.span ?? t.text).getBoundingClientRect();
       // q: how far the letters have stood up. turn: how far the whole line has swung past, -.5 to .5.
       const c = t.span ? clamp((v * 0.5 - r.top) / r.height) : clamp((v * 1.02 - (r.top + r.height / 2)) / (v * 1.02));
-      const q = t.span ? clamp(c / 0.42) : clamp(c / 0.5), turn = c - 0.5, key = q.toFixed(3) + turn.toFixed(3);
+      const q = t.span ? clamp(c / 0.42) : clamp(c / 0.5), turn = (c - 0.5) * (t.span ? 1 : 0.3), key = q.toFixed(3) + turn.toFixed(3);
       if (key === t.drawn) continue;
       draw(t, q, turn);
       if (!t.drawn) t.el.dataset.on = "";
