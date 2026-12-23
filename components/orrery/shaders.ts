@@ -1,3 +1,10 @@
+/** Where the two galaxies stand in the sky: azimuth, height and lean, in degrees. */
+const PAIR = (() => {
+  const [a, e, l] = [-97.5, 6, -20].map((x) => (x * Math.PI) / 180), v3 = (x: number[]) => `vec3(${x.map((n) => n.toFixed(5)).join(", ")})`;
+  const z = [Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)], r = [-Math.sin(a), 0, Math.cos(a)], u = [-Math.sin(e) * Math.cos(a), Math.cos(e), -Math.sin(e) * Math.sin(a)];
+  return { z: v3(z), x: v3(r.map((n, i) => n * Math.cos(l) + u[i] * Math.sin(l))), y: v3(u.map((n, i) => n * Math.cos(l) - r[i] * Math.sin(l))) };
+})();
+
 /** Shaders for the opening. Every body is ray-traced inside its own small rectangle, so round edges stay round at any size. */
 const head = `#version 300 es
 precision highp float;`;
@@ -13,6 +20,35 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
   return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
 
+/** Craters on a round body, from wide to small until they are thinner than a pixel. xyz: the slope they add; w: how much sunlight reaches the spot past their rims.
+    m: place on the unit sphere, s: direction to the sun along the ground, up: height of the sun as a tangent, foot: size of a pixel, few: share that is there, f: the widest are about 1 / (3 f). */
+export const pits = `vec3 h3(vec3 q){ q = fract(q * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yxx) * q.zyx); }
+vec4 pits(vec3 m, vec3 s, float up, float foot, float few, float f, int most){
+  vec3 g = vec3(0.); float lit = 1.;
+  for (int i = 0; i < most; i++, f *= 1.63) {
+    float w = smoothstep(.7, 1.9, .28 / (f * foot)); if (w <= 0.) break;
+    vec3 x = m * f, c0 = floor(x - .5); float big = 1. - smoothstep(9., 24., f);
+    for (int j = 0; j < 8; j++) {
+      vec3 c = c0 + vec3(j & 1, (j >> 1) & 1, j >> 2), h = h3(c + f * 3.1), at = c + h; float l = length(at), o = l - f, R = .33 * (.72 + .28 * h.x), R2 = R * R - o * o;
+      if (R2 < .004) continue;
+      vec3 k = h3(c.zxy + 17.7 + f); if (k.x > few) continue;
+      vec3 q = x - at * (f / l); q -= m * dot(q, m); float rad = sqrt(R2), r = length(q) / rad; if (r > 1.5) continue;
+      // young ones are deep and sharp, most are old and worn
+      float age = .22 + .78 * k.y * k.y, D = mix(.40, .20, big) * age, H = .085 * age, flat0 = .5 * big, y, dy;
+      if (r < 1.) { float t = max(0., (r - flat0) / (1. - flat0)); y = H - D * (1. - t * t); dy = 2. * D * t / (1. - flat0); float p = max(0., 1. - r / .2) * big * step(.45, k.z); y += .5 * D * p * p; dy -= 5. * D * p; }
+      else { float t = (1.5 - r) * 2.; y = H * t * t; dy = -4. * H * t; }
+      g += q * (w * dy / max(r * rad, 1e-4));
+      // the rim on the sun's side keeps the light out: how far away is it, and how high?
+      float a = dot(q, s) / rad, b2 = r * r - a * a;
+      if (b2 < 1. && (r < 1. || a < 0.)) { float T = -a + (r < 1. ? 1. : -1.) * sqrt(1. - b2), e = .012 + .95 * foot * f / rad * (up + .25); lit *= mix(1., smoothstep(-e, e, up * T - (H - y)), w); }
+    }
+  }
+  return vec4(g, lit);
+}`;
+
+/** Size of the black hole in the heart of the galaxy, against the glass sphere: its Schwarzschild radius. */
+const RS = "0.0215";
+
 const ray = `
 in vec2 p; out vec4 o;
 uniform vec3 uCam, uR, uU, uF, uC; uniform vec2 uShift; uniform vec3 uLens; uniform float uSize, uTime, uGain, uFade;
@@ -22,6 +58,7 @@ ${base}`;
 export const planetFrag = `${head}
 ${ray}
 uniform sampler2D uMap, uAir, uRing; uniform mat3 uBody; uniform vec3 uSun, uTint; uniform float uSpin, uHaze, uRock; uniform int uKind;
+${pits}
 const float PI = 3.14159265;
 vec2 around(vec3 n){ return vec2(atan(-n.z, n.x) / (2. * PI) + .5, .5 - asin(clamp(n.y, -1., 1.)) / PI); }
 vec4 ring(float r, float wide){ if (r < 1.11 || r > 2.345) return vec4(0.); float t = textureLod(uRing, vec2((r - 1.11) / 1.235, .5), log2(max(1., wide * 1658.))).r; return vec4(vec3(1., .87, .70) * (.62 + .5 * vn(vec3(r * 90., 3., 1.))), t); }
@@ -31,10 +68,12 @@ void main(){
   vec3 rd = d * uBody, ro = q * uBody, sun = uSun * uBody;
   float b = dot(ro, rd), c = dot(ro, ro) - 1., D = b * b - c, near = sqrt(max(0., dot(ro, ro) - b * b));
   vec3 col = vec3(0.); float al = 0.;
-  float cover = 1. - smoothstep(1. - px, 1. + px * .5, near);
+  bool bare = uKind == 0 && uHaze < .1 && uRock > .5; float cs = cos(uSpin), sn = sin(uSpin), low = 0.; // bare: no air, so hard light and black shadows
+  if (bare && near > .985 && near < 1. + px) { vec3 n = normalize(ro - rd * b); n = vec3(cs * n.x + sn * n.z, n.y, cs * n.z - sn * n.x); low = .0052 * (1. - .65 * vn(n * 34.) - .35 * vn(n * 110.)); } // hills along the edge
+  float cover = 1. - smoothstep(1. - px, 1. + px * .5, near + low);
   if (cover > 0. && -b > 0.) {
     float t = -b - sqrt(max(D, 0.)); vec3 n = normalize(ro + rd * t);
-    float cs = cos(uSpin), sn = sin(uSpin); vec3 m = vec3(cs * n.x + sn * n.z, n.y, cs * n.z - sn * n.x);
+    vec3 m = vec3(cs * n.x + sn * n.z, n.y, cs * n.z - sn * n.x);
     vec2 uv = around(m); float foot = max(px, .0004) / sqrt(max(.08, -dot(n, rd)));
     // the size of one pixel on the map, worked out by hand so the date line and the edge stay clean
     vec2 gx = vec2(foot / (2. * PI * max(.05, sqrt(1. - m.y * m.y))), 0.), gy = vec2(0., foot / PI);
@@ -63,6 +102,16 @@ void main(){
     vec3 ls = vec3(cs * sun.x + sn * sun.z, sun.y, cs * sun.z - sn * sun.x);
     float l = dot(nm, ls), g = dot(m, ls), v = max(0., -dot(n, rd)), day = max(0., l) * smoothstep(-.05, .16, g);
     float shade = 1.;
+    if (bare && g < -.014) col = vec3(0.);
+    else if (bare) {
+      // the dark plains are young and smooth, the bright highlands are full of craters
+      vec3 su = normalize(ls - m * g + 1e-5); float high = smoothstep(.10, .30, base.g), clump = smoothstep(.25, .75, vn(m * 5. + 3.));
+      vec3 worn = normalize(m + .007 * (vec3(vn(m * 38.), vn(m * 38. + 7.3), vn(m * 38. + 19.1)) - .5)); // no rim is a perfect circle
+      vec4 k = pits(worn, su, max(g, 0.) / sqrt(max(1e-3, 1. - g * g)), foot, mix(.5, 1., high) * mix(.6, 1., clump), 3.6, 13);
+      vec3 nb = normalize(m + (nm - m) * .45 - k.xyz * .95); float lb = max(0., dot(nb, ls)), vb = max(.12, dot(nb, -vec3(cs * rd.x + sn * rd.z, rd.y, cs * rd.z - sn * rd.x)));
+      day = 2. * lb / (lb + vb) * smoothstep(-.012, .03, g) * k.w; // dust throws light back, so the disc is as bright at its edge as in the middle
+      col = base * day * 1.12 * (.75 + .25 * smoothstep(0., .5, g));
+    } else
     if (uKind == 1) { float k = -n.y / sun.y; if (k > 0.) shade = 1. - .82 * ring(length((n + sun * k).xz), .004).a; }
     col = base * day * shade * 1.75 * (.5 + .5 * pow(v, .45));
     if (uKind == 2) {
@@ -73,9 +122,9 @@ void main(){
       col += vec3(1., .72, .36) * smoothstep(.13, .62, air.b) * 1.5 * smoothstep(.10, -.14, g) * (1. - cl * .6);
     }
     float rim = pow(1. - v, 3.2);
-    col += uTint * rim * uHaze * (smoothstep(-.35, .5, g) * 1.5 + .04);
+    if (!bare) col += uTint * rim * uHaze * (smoothstep(-.35, .5, g) * 1.5 + .04);
     // gold light from the galaxy at the middle of the system
-    vec3 home = normalize(-uC) * uBody; if (uKind != 2) col += (base + .04) * vec3(1., .66, .34) * pow(max(0., dot(n, home)), 1.6) * .10;
+    vec3 home = normalize(-uC) * uBody; if (uKind != 2) col += (base + .04) * vec3(1., .66, .34) * pow(max(0., dot(n, home)), 1.6) * (bare ? .012 : .10);
     al = cover; col *= cover;
   } else if (-b > 0.) {
     vec3 n = normalize(ro + rd * -b); float h = near - 1.;
@@ -99,7 +148,17 @@ export const orbFrag = `${head}
 ${ray}
 uniform sampler2D uMap; uniform mat3 uDisc; uniform vec3 uSun; uniform float uTurn, uDeep;
 mat2 spin; vec2 gx, gy;
-uniform float uNear; uniform vec2 uWave[4];
+uniform float uNear; uniform vec2 uWave[4]; const float RS = ${RS}, REACH = .25;
+/** Gas on its last rounds, seen where a ray crosses its plane. It shines by heat, brighter and bluer where it comes towards you. */
+vec4 gas(vec3 q, vec3 v){
+  float r = length(q.xz), x = r / RS; if (x < 2.9 || x > 11.) return vec4(0.);
+  float a = atan(q.z, q.x), f1 = fract(uTime / 14.), f2 = fract(uTime / 14. + .5), n = 0.; // two copies that shear and fade in turn, or the gas would wind up for ever
+  for (int i = 0; i < 2; i++) { float f = i == 0 ? f1 : f2, w = 1. - abs(f * 2. - 1.), b = a - f * 14. * 7.2 * pow(x, -1.5) + 2.2 * log(x); vec3 e = vec3(cos(b), sin(b), 0.); n += w * (vn(vec3(e.xy * 2.4, x * 2.6 + float(i) * 9.)) * .55 + vn(vec3(e.xy * 6., x * 8. + 4.)) * .45); }
+  float speed = sqrt(.5 / (x - 1.)), to = dot(normalize(vec3(-q.z, 0., q.x)), -v), g = sqrt(1. - 1.5 / x) / (1. - speed * to); // Doppler and gravity together
+  float heat = pow(3.2 / x, 2.1) * smoothstep(2.9, 3.7, x) * smoothstep(11., 6.5, x), t = clamp(pow(3. / x, .75) * g * .82, 0., 1.4);
+  vec3 c = mix(vec3(1., .30, .07), vec3(1., .72, .38), smoothstep(.25, .62, t)); c = mix(c, vec3(.80, .89, 1.), smoothstep(.68, 1.25, t));
+  float thick = heat * (.25 + 1.9 * n * n); return vec4(c * thick * pow(g, 3.) * 5.2, clamp(thick * 1.7, 0., .92));
+}
 vec3 disc(vec2 q, float soft){ q = spin * q; vec3 g = textureGrad(uMap, q * .5 + .5, gx * soft, gy * soft).rgb;
   // up close the picture runs out of detail, so clouds and grains of light take over
   if (uNear > 0.) { float f = vn(vec3(q * 60., soft)) * .5 + vn(vec3(q * 170., soft)) * .3 + vn(vec3(q * 430., soft)) * .2; g *= mix(1., .35 + 1.5 * f * f * 1.6, uNear); }
@@ -128,27 +187,54 @@ void main(){
   vec3 A = n * uDisc, B = rf * uDisc, g = vec3(0.); 
   spin = mat2(cos(uTurn), sin(uTurn), -sin(uTurn), cos(uTurn));
   vec2 mid = spin * (A + B * clamp(-A.y / B.y, 0., far)).xz / .93 * .5; gx = clamp(dFdx(mid), -.05, .05); gy = clamp(dFdy(mid), -.05, .05);
-  for (int i = 0; i < 7; i++) {
-    float z = (float(i) - 3.) * .017, t = (z - A.y) / B.y; if (t < 0. || t > far) continue;
-    vec2 q = (A + B * t).xz / .93; float w = exp(-z * z * 900.); g += disc(q, 1.1 + abs(z) * 90.) * w * (i == 3 ? 1. : .17);
+  // Near the middle light no longer runs straight. The ray is followed step by step around the black hole: it bends, or it never comes back.
+  vec3 A2 = A, B2 = B; float mid0 = -dot(A, B), miss = length(A + B * mid0), cut0 = far, far2 = 0., keep = 1., gone = 0.; vec3 hot = vec3(0.), far1 = vec3(0.);
+  if (miss < REACH && mid0 + REACH > 0.) {
+    cut0 = max(0., mid0 - sqrt(REACH * REACH - miss * miss)); vec3 q, v, Ax = dFdx(A), Ay = dFdy(A), Bx = dFdx(B), By = dFdy(B);
+    int rays = abs(miss - 2.75 * RS) < .5 * RS + fwidth(miss) * 2. ? 4 : 1; keep = 0.; // the thin ring of light around the shadow is finer than a pixel: look four times there
+    for (int s = 0; s < rays; s++) {
+      vec2 j = rays == 1 ? vec2(0.) : vec2(s == 0 || s == 3 ? -.375 : .125, s < 2 ? -.125 : .375) + vec2(s == 3 ? .5 : 0., 0.); vec3 a0 = A + Ax * j.x + Ay * j.y; v = normalize(B + Bx * j.x + By * j.y); q = a0 + v * cut0;
+      vec3 L = cross(q, v); float h2 = dot(L, L), k1 = 1., lost = 0., step = mix(.13, .23, smoothstep(3.2 * RS, 7. * RS, miss)); int met = 0;
+      for (int i = 0; i < 56; i++) {
+        float r2 = dot(q, q), r1 = sqrt(r2); if (r1 < RS * 1.03) { lost = 1.; break; } if (r1 > REACH * 1.001 && dot(q, v) > 0.) break;
+        float dt = r1 * step; vec3 q0 = q; v -= 1.5 * RS * h2 * q / (r2 * r2 * r1) * dt; q += v * dt;
+        if (q0.y * q.y < 0. && met++ < 2) { vec3 x = mix(q0, q, q0.y / (q0.y - q.y)); vec4 k = gas(x, normalize(v)); hot += min(k1 * k.rgb, vec3(6.)); k1 *= 1. - k.a; far1 += k1 * disc(x.xz / .93, 1.1) * 1.5 * smoothstep(.10, .235, length(x.xz)); }
+      }
+      keep += k1; gone += lost;
+    }
+    float share = 1. / float(rays); hot *= share; far1 *= share; keep *= share; gone *= share;
+    A2 = q; B2 = normalize(v); float b2 = dot(A2, B2); far2 = -b2 + sqrt(max(0., b2 * b2 - dot(A2, A2) + 1.));
   }
-  float bulge = exp(-pow(length(cross(-A, B)) / .085, 1.3)); g += vec3(1., .72, .42) * bulge * mix(.28, .03, uNear); g *= mix(1., .45, uDeep); g = mix(g, dot(g, vec3(.45, .4, .15)) * vec3(1., .66, .40), .55 * uNear * smoothstep(.02, .4, g.r - g.b)); g = mix(g, g * .2 / (1. + dot(g, vec3(.22))), uNear);
-  
+  for (int i = 0; i < 7; i++) {
+    float z = (float(i) - 3.) * .017, w = exp(-z * z * 900.) * (i == 3 ? 1. : .17), soft = 1.1 + abs(z) * 90.;
+    float t = (z - A.y) / B.y; if (t >= 0. && t < cut0) g += disc((A + B * t).xz / .93, soft) * w;
+    if (far2 > 0. && gone < .99) { t = (z - A2.y) / B2.y; if (t >= 0. && t < far2) g += disc((A2 + B2 * t).xz / .93, soft) * w * keep * (1. - gone); }
+  }
+  g += far1; float bulge = exp(-pow(miss / .10, 1.2)) * smoothstep(.06, .15, mid0 > 0. ? miss : 1.); g += vec3(1., .72, .42) * bulge * mix(.13, .03, uNear) * keep * (1. - gone); g *= mix(1., .45, uDeep); g = mix(g, dot(g, vec3(.45, .4, .15)) * vec3(1., .66, .40), .55 * uNear * smoothstep(.02, .4, g.r - g.b)); g = mix(g, g * .2 / (1. + dot(g, vec3(.22))), uNear);
+  g += hot * mix(1., .5, uDeep) * mix(1., .55, uNear);
+
   float fr = in1 ? 0. : pow(1. - max(0., -dot(n, d)), 4.) * shell;
   vec3 r = reflect(d, n), env = mix(vec3(.010, .012, .022), vec3(.10, .11, .16), smoothstep(-.6, .8, r.y)) + vec3(1., .72, .42) * .5 * pow(max(0., dot(r, normalize(vec3(-.5, .1, -.7)))), 5.);
   vec3 gold = vec3(1., .74, .40); float lit = .35 + .65 * pow(max(0., dot(n, uSun) * .5 + .5), 2.);
-  float c1 = cut(n) * shell, c2 = cut(n2) * shell;
+  float c1 = cut(n) * shell * mix(1., smoothstep(.05, .20, miss), step(0., mid0)), c2 = cut(n2) * shell * keep * (1. - gone);
   vec3 col = g * 1.25 + gold * c2 * .022 + gold * c1 * lit * .17 + env * (fr * .85 + .004 * shell);
   col = 1. - exp(-col * 1.5 * uGain); col = pow(col, vec3(1. / 2.2)) + (h1(vec3(gl_FragCoord.xy, 2.)) - .5) / 255.;
-  o = vec4(col * cover, cover * (.42 * shell + .5 * fr));
+  o = vec4(col * cover, cover * max(.42 * shell + .5 * fr, max(gone, 1. - keep))); // nothing behind the hole gets through
 }`;
 
 export const starVert = `${head}
-in vec4 a; uniform mat4 uView; uniform vec2 uPix; uniform float uTime; out vec3 k;
-void main(){ gl_Position = uView * vec4(a.xyz, 1.); float s = fract(a.w * 57.31);
-  gl_PointSize = clamp((a.w < 0. ? 26. / gl_Position.w : (.9 + 2.1 * pow(s, 9.))) * uPix.y, 1., 7. * uPix.y);
-  float tw = .72 + .28 * sin(uTime * (1. + 2. * s) + s * 40.); vec3 c = mix(vec3(1., .78, .52), vec3(.62, .76, 1.), fract(abs(a.w) * 13.7));
-  k = c * (.26 + .9 * pow(fract(abs(a.w) * 91.7), 4.)) * tw; }`;
+in vec4 a; uniform mat4 uView; uniform vec2 uPix; uniform float uTime; out vec4 k;
+void main(){ gl_Position = uView * vec4(a.xyz, 1.); float s = fract(a.w * 57.31), big = pow(s, 9.), ray = step(.9955, s) * step(8., gl_Position.w);
+  gl_PointSize = mix(clamp((.9 + 2.1 * big) * uPix.y, 1., 7. * uPix.y), 34. * (.5 + .5 * fract(a.w * 311.7)) * uPix.y, ray);
+  // the colour of a star is its heat: ember, amber, white, blue
+  float h = fract(abs(a.w) * 13.7), tw = .86 + .14 * sin(uTime * (1. + 2. * s) + s * 40.); vec3 c = h < .28 ? mix(vec3(1., .46, .20), vec3(1., .72, .42), h / .28) : h < .62 ? mix(vec3(1., .72, .42), vec3(1., .95, .88), (h - .28) / .34) : mix(vec3(1., .95, .88), vec3(.55, .70, 1.), (h - .62) / .38);
+  k = vec4(c * (ray > .5 ? 1.1 : .20 + .95 * pow(fract(abs(a.w) * 91.7), 4.)) * tw, ray); }`;
+/** A far star is a point; the few brightest get the thin cross that a telescope's mirror gives them. */
+export const farFrag = `${head}
+in vec4 k; out vec4 o; uniform float uGain;
+void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = length(q); if (r > 1.) discard;
+  float l = pow(1. - r, 1.4) * 1.5; if (k.w > .5) { vec2 t = abs(vec2(q.x * .966 + q.y * .259, q.y * .966 - q.x * .259)); float n = fwidth(q.x) * .8, f = (1. - r) * (1. - r); l = exp(-r * r * 260.) * 2.4 + .10 * exp(-r * 9.) + .55 * f * f * (n / (n + t.x * t.x / n) + n / (n + t.y * t.y / n)); }
+  vec3 c = k.w > .5 ? mix(k.rgb, vec3(1.), exp(-r * r * 200.) * .8) : k.rgb; o = vec4(c * l * uGain, 0.); }`;
 export const starFrag = `${head}
 in vec3 k; out vec4 o; uniform float uGain;
 void main(){ float r = length(gl_PointCoord - .5) * 2.; o = vec4(k * pow(max(0., 1. - r), 1.4) * 1.5 * uGain, 0.); }`;
@@ -163,43 +249,37 @@ export const orbitFrag = `${head}
 in float side, w, ang; out vec4 o; uniform float uSide, uGain, uAt;
 void main(){ if ((w > 0.) != (uSide > 0.)) discard; float near = exp(-3.2 * abs(atan(sin(ang - uAt), cos(ang - uAt)))); o = vec4(vec3(1., .78, .50) * (1. - abs(side)) * (.16 + .55 * near) * uGain, 0.); }`;
 
-/** Paints the Milky Way as seen from inside: a band of faint light with dark dust in it. Runs once. */
-export const skyBake = `${head}
-in vec2 p; out vec4 o;
-float h1(vec3 q){ q = fract(q * .3183099 + .1); q *= 17.; return fract(q.x * q.y * q.z * (q.x + q.y + q.z)); }
-float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
-  return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }
-float fb(vec3 x){ float s = 0., a = .5; for (int i = 0; i < 6; i++) { s += a * vn(x); x = x.zxy * 2.03 + 3.7; a *= .52; } return s; }
-void main(){
-  float lo = p.x * 3.14159265, la = p.y * 1.5707963; vec3 d = vec3(cos(la) * cos(lo), sin(la), cos(la) * sin(lo));
-  vec3 up = normalize(vec3(-.524, .764, .377)), core = normalize(vec3(.785, .275, .533)); float h = dot(d, up), to = dot(normalize(d - up * h), core) * .5 + .5;
-  float wob = (fb(d * 2.6 + 4.) - .5) * .16, y = h + wob, wide = mix(.07, .17, to * to), band = exp(-y * y / (wide * wide));
-  // folded noise draws threads of gas instead of soft clouds
-  vec3 e = d * 9. + 2.4 * vec3(fb(d * 5.), fb(d * 5. + 11.), fb(d * 5. + 23.)); float fil = 1. - abs(fb(e) * 2. - .98), fine = 1. - abs(fb(e * 3.1 + 5.) * 2. - .98);
-  float cloud = pow(fil, 5.) * (.45 + .9 * pow(fine, 4.)), dust = smoothstep(.40, .62, fb(e * 1.3 + 20.)) * exp(-pow((h + wob * .7) / (.05 + .05 * to), 2.));
-  float grain = pow(h1(floor(d * 900.)), 40.) * band;
-  vec3 c = mix(vec3(.20, .30, .72), mix(vec3(.62, .26, .62), vec3(1., .62, .40), smoothstep(.72, .98, to)), smoothstep(.35, .8, to)) * band * (.05 + 1.5 * cloud) * (.35 + to) + grain * vec3(.8, .85, 1.) * .5;
-  c += vec3(.85, .16, .46) * pow(max(0., fb(d * 11. + 40.) - .54), 1.3) * band * 3. * fine; c += vec3(.08, .34, .50) * pow(max(0., fb(d * 5. + 70.) - .52), 1.5) * exp(-h * h * 9.) * fine;
-  c *= 1. - .82 * dust; o = vec4(sqrt(clamp(c * .6, 0., 1.)), 1.);
-}`;
+/** A ripple of space itself: it runs outwards from the hole and shifts whatever light is behind it for a moment. */
+const swell = `uniform vec3 uHeart; uniform vec2 uSwell; vec3 swell(vec3 d){ float c = dot(d, uHeart), a = (acos(clamp(c, -1., 1.)) - uSwell.x) / .13; return normalize(d - (uHeart - d * c) * uSwell.y * a * exp(-a * a)); }`;
+/** The deep sky: a painted strip all the way round (35 degrees up, 50 down) and, in one place, two galaxies running into each other. */
 export const skyFrag = `${head}
-in vec2 p; out vec4 o; uniform sampler2D uMap; uniform vec3 uR, uU, uF; uniform vec2 uShift, uTan; uniform float uGain;
-void main(){ vec3 d = normalize(uF + (p.x - uShift.x) * uTan.x * uR + (p.y - uShift.y) * uTan.y * uU);
-  vec3 c = textureLod(uMap, vec2(atan(d.z, d.x) / 6.2831853 + .5, asin(clamp(d.y, -1., 1.)) / 3.14159265 + .5), 0.).rgb; c = c * c * .42 * uGain;
-  c = pow(c, vec3(1. / 1.5)); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); o = vec4(max(vec3(0.), c + (n - .5) / 200.), 1.); }`;
+in vec2 p; out vec4 o; uniform sampler2D uMap, uPair; uniform vec3 uR, uU, uF; uniform vec2 uShift, uTan, uSeen; uniform float uGain; ${swell}
+const vec3 PZ = ${PAIR.z}, PX = ${PAIR.x}, PY = ${PAIR.y};
+void main(){ vec3 d = normalize(uF + (p.x - uShift.x) * uTan.x * uR + (p.y - uShift.y) * uTan.y * uU); if (uSwell.y > 0.) d = swell(d);
+  float el = asin(clamp(d.y, -1., 1.)) * 57.29578, v = (35. - el) / 85.;
+  vec3 c = textureLod(uMap, vec2(atan(d.z, d.x) / 6.2831853 + .5, clamp(v, .002, .998)), 0.).rgb; c *= c; c *= uSeen.x * smoothstep(-.02, .10, v) * smoothstep(1.02, .90, v);
+  float z = dot(d, PZ); if (z > .8) { vec2 q = vec2(dot(d, PX), dot(d, PY)) / z / vec2(.25, .125); if (max(abs(q.x), abs(q.y)) < 1.) { vec3 g = textureLod(uPair, q * vec2(.5, -.5) + .5, 0.).rgb; c = c * (1. - .7 * g.r * uSeen.y) + g * g * vec3(1.35, .92, .82) * uSeen.y; } }
+  c = pow(c * .55 * uGain, vec3(1. / 1.6)); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); o = vec4(max(vec3(0.), c + (n - .5) / 160.), 1.); }`;
 
-/** Rocks on their own orbits, lit from the same side as the planets. */
+/** Rocks too far away to have a shape. They don't twinkle: there is no air. How bright one is depends on how much of its lit side we see. */
 export const rockVert = `${head}
-in vec4 a; uniform mat4 uView; uniform vec3 uCam; uniform vec4 uSet; out vec3 k;
+in vec4 a; uniform mat4 uView; uniform vec3 uCam, uSun; uniform vec4 uSet; out vec3 k;
 void main(){ float t = a.x + uSet.x * .045 * pow(a.y / 3., -1.5), r = a.y * uSet.w; vec3 q = vec3(cos(t) * r, a.z + .05 * sin(t * 2. + 1.), sin(t) * r);
   float w = distance(q, uCam) - length(uCam); gl_Position = uView * vec4(q, 1.); if ((w > 0.) != (uSet.y > 0.)) gl_Position = vec4(9., 9., 9., 1.);
-  float big = pow(a.w, 7.), px = (4. + 15. * big) / max(.4, gl_Position.w) * uSet.z; gl_PointSize = clamp(px, 1.2, 14.);
-  k = mix(vec3(.62, .52, .42), vec3(1., .82, .60), fract(a.w * 41.)) * (.30 + .6 * big) * (.75 + .25 * sin(uSet.x * (1. + 3. * fract(a.w * 17.)) + a.w * 60.)) * min(1., px / 1.2); }`;
+  float big = pow(a.w, 9.), px = (2.2 + 6. * big) / max(.4, gl_Position.w) * uSet.z; gl_PointSize = clamp(px, 1.3, 3.6);
+  float ph = .5 + .5 * dot(normalize(uCam - q), uSun);
+  k = mix(vec3(.50, .47, .43), vec3(.66, .54, .42), fract(a.w * 41.)) * (.10 + .5 * big) * (.1 + 1.1 * ph * ph) * min(1., px / 1.3) * smoothstep(.12, .5, gl_Position.w); }`;
 /** Suns inside the glass. They turn with the picture of the galaxy, the inner ones a little faster. */
 export const sunsVert = `${head}
-in vec4 a; uniform mat4 uView; uniform mat3 uDisc; uniform vec3 uSet; uniform vec2 uWave[4]; out vec3 k;
-void main(){ float t = a.x - uSet.y * (1. + .25 * (1. - a.y)); vec3 q = uDisc * vec3(cos(t) * a.y, a.z, sin(t) * a.y) * .93; gl_Position = uView * vec4(q, 1.);
+in vec4 a; uniform mat4 uView; uniform mat3 uDisc; uniform vec3 uSet; uniform vec2 uWave[4]; uniform vec3 uEye; out vec3 k; const float RS = ${RS};
+void main(){ float r0 = a.y, t = a.x - uSet.y * (1. + .25 * (1. - r0)), y = a.z, dim = 1., red = 0.;
+  if (fract(a.w * 7.7) < .045) { // some suns are on their way in: round and round, faster and redder, and then no more
+    float f = fract(uSet.x * .035 + a.w * 31.); r0 = mix(.30, RS * 3., pow(f, 1.7)); t -= 1.6 / (1.02 - f); y *= .12 * (1. - f); red = smoothstep(.72, 1., f); dim = smoothstep(0., .1, f) * smoothstep(1., .9, f) * 2.2;
+  } else dim = smoothstep(RS * 5., RS * 13., r0);
+  vec3 q = uDisc * vec3(cos(t) * r0, y, sin(t) * r0) * .93;
+  // the hole bends the light of every sun behind it, away from the middle
+  float dl = length(uEye); if (dl > .3) { vec3 z = -uEye / dl, s = q - uEye; float ds = dot(s, z); if (ds > dl) { vec3 off = s - z * ds; float b = length(off) / ds, e2 = 2. * RS * (ds - dl) / (dl * ds), th = .5 * (b + sqrt(b * b + 4. * e2)); q = uEye + z * ds + off / max(length(off), 1e-6) * th * ds; if (th * dl < 2.6 * RS) dim = 0.; } }
+  gl_Position = uView * vec4(q, 1.);
   float s = fract(a.w * 57.3), big = pow(s, 14.), px = (2.6 + 9. * big) / max(.5, gl_Position.w) * uSet.z * 2.; float wv = 0.; for (int i = 0; i < 4; i++) { float d = (a.y - uWave[i].x) / .05; wv += uWave[i].y * exp(-d * d); } gl_PointSize = clamp(px * (1. + .8 * min(wv, 1.)), 1.1, 11.);
   vec3 c = mix(vec3(1., .80, .55), vec3(.60, .76, 1.), smoothstep(.12, .62, a.y + (s - .5) * .3)); c = mix(c, vec3(1., .42, .62), step(.955, fract(a.w * 23.1)) * smoothstep(.15, .3, a.y));
-  k = c * (1. + 7. * wv) * (.10 + .9 * big + .22 * pow(s, 3.)) * (1. + .5 * smoothstep(2., .6, gl_Position.w)) * (.72 + .28 * sin(uSet.x * (.8 + 2.6 * s) + a.w * 90.)); }`;
+  c = mix(c, vec3(1., .16, .05), red); k = dim * c * (1. + 7. * wv) * (.10 + .9 * big + .22 * pow(s, 3.)) * (1. + .5 * smoothstep(2., .6, gl_Position.w)) * (.72 + .28 * sin(uSet.x * (.8 + 2.6 * s) + a.w * 90.)); }`;

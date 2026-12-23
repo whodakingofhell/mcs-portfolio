@@ -16,12 +16,12 @@
 .mor.live .mor-clip { display: block; opacity: 0; }
 .mor.live .mor-ships { display: block; position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .mor-ships img { position: absolute; height: auto; max-width: none; animation: mor-sail 80s linear infinite alternate; }
-.mor-ships img:nth-child(1) { left: 50%; top: 13%; width: min(19vw, 34svh); }
-.mor-ships img:nth-child(2) { left: 72%; top: 14%; width: min(3.6vw, 7svh); animation-duration: 47s; }
+.mor-ships img:nth-child(1) { left: 45%; top: 12%; width: min(25vw, 44svh); }
+.mor-ships img:nth-child(2) { left: 72%; top: 14%; width: min(3.2vw, 6svh); animation-duration: 47s; }
 .mor-ships img:nth-child(3) { left: 76.5%; top: 20%; width: min(2.7vw, 5svh); animation-duration: 41s; }
 @keyframes mor-sail { from { transform: translate3d(-1.2vw, 0.6vh, 0) rotate(-1.2deg); } to { transform: translate3d(3vw, -1vh, 0) rotate(0.8deg); } }
 .mor.live .mor-foot { opacity: 0; visibility: hidden; }
 .mor.solid .mor-letters { display: block; }
 .mor.solid h2 { opacity: 0; }
 @media (max-aspect-ratio: 4/5) { .mor h2 { top: calc(4.5rem + 5svh); font-size: min(20vw, 12svh); } }
-@media (max-aspect-ratio: 4/5) { .mor-ships img:nth-child(1) { left: 12%; top: 39%; width: 34vw; } .mor-ships img:nth-child(2) { left: 53%; top: 41%; width: 9vw; } .mor-ships img:nth-child(3) { left: 60%; top: 45%; width: 7vw; } }
+@media (max-aspect-ratio: 4/5) { .mor-ships img:nth-child(1) { left: 6%; top: 39%; width: 42vw; } .mor-ships img:nth-child(2) { left: 53%; top: 41%; width: 9vw; } .mor-ships img:nth-child(3) { left: 60%; top: 45%; width: 7vw; } }

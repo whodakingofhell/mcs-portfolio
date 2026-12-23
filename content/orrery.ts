@@ -17,7 +17,7 @@ export type Planet = {
   /** Public site, when there is one. */
   live?: string;
   /** Opens inside the planet: a rendered film, or the project's own demo when there is none. `from` skips black frames, in seconds. */
-  film?: { clip: string; version: string; still: string; from: number; rate: number };
+  film?: { clip: string; version: string; still: string; from: number; rate: number; /** second from which the end repeats without a seam */ loop?: number };
   /** A real screen of the project, shown over its film. */
   screen?: { src: string; width: number; height: number; alt: string; note: string; /** `beside`: smaller, and left out on phones, so it never covers the film. `left` and `right`: the side it takes on phones. */ place?: "beside" | "left" | "right" };
   size: number;

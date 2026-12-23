@@ -265,8 +265,8 @@
 .letter-end button { min-height: 3rem; padding: 0.35em 0.9em 0.4em; background: #fff; color: #000; font: inherit; letter-spacing: inherit; cursor: pointer; }
 .letter-end button:disabled { opacity: 0.6; }
 .letter-end div { font-size: 1.125rem; font-stretch: 100%; letter-spacing: 0; line-height: 1.4; }
-.letter-quiet { color: #a7b0b4; }
-.reach { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2.5rem 4rem; margin-top: clamp(4.5rem, 9vw, 9rem); }
+.letter-quiet { color: #d3dadd; }
+.reach { display: flex; flex-wrap: wrap; gap: 2.5rem clamp(4rem, 8vw, 8rem); margin-top: clamp(4.5rem, 9vw, 9rem); }
 .reach .sec-name { margin-bottom: 0.4rem; }
 
 /* ---------- 3D headings. The canvas covers the words once its letters are drawn. ---------- */

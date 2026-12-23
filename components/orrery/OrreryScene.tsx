@@ -99,7 +99,7 @@ export function OrreryScene() {
     const later = Array.from(document.querySelectorAll<HTMLElement>("[data-galaxy]"));
     const names = labels(tags, [hero, hint]);
     let done = false, shown = -2, playing = -1, mx = -1e4, my = -1e4, last = 0, flight = 0;
-    const cues = [cue("core", 0.42), cue("earth", spot(2, 0.3)), cue("land", spot(2, 0.8)), cue("bell1", spot(4, 0.72)), cue("bell2", spot(4, 0.78)), cue("bell3", spot(4, 0.84))];
+    const cues = [cue("core", 0.42), cue("earth", spot(2, 0.3)), cue("land", spot(2, 0.8)), cue("clouds", spot(3, 0.24)), cue("bell1", spot(4, 0.72)), cue("bell2", spot(4, 0.78)), cue("bell3", spot(4, 0.84))];
     stage.addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; }, { signal, passive: true });
     stage.addEventListener("pointerleave", () => { mx = my = -1e4; }, { signal, passive: true });
 
@@ -115,6 +115,8 @@ export function OrreryScene() {
     const roll = (i: number, on: boolean) => {
       const v = films[i], f = planets[i]?.film;
       if (!v || !f) return;
+      // the story plays once, then the room simply goes on living
+      if (f.loop) v.onended = () => { if (playing !== i) return; v.currentTime = f.loop!; v.play().catch(() => {}); };
       if (on && playing !== i) { playing = i; v.currentTime = f.from; v.playbackRate = f.rate; v.play().catch(() => {}); }
       if (!on && playing === i) { playing = -1; v.pause(); }
     };

@@ -19,7 +19,7 @@ export function Morning() {
         <div className="mor-ships" aria-hidden="true">
           {(["giant", "small", "small"] as const).map((k, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={i} src={`/orrery/dawn/${k}-v1.webp`} alt="" width={k === "giant" ? 1100 : 520} height={k === "giant" ? 907 : 327} loading="lazy" decoding="async" />
+            <img key={i} src={`/orrery/dawn/${k}-v2.webp`} alt="" width={k === "giant" ? 1000 : 520} height={k === "giant" ? 279 : 381} loading="lazy" decoding="async" />
           ))}
         </div>
         <canvas className="mor-letters" aria-hidden="true" />
