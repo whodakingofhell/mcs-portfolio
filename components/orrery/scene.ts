@@ -1,4 +1,5 @@
 import { pace, pin, planets, played, type View } from "@/content/orrery";
+import { crew, type Kind, type One } from "./life";
 import { boxVert, orbFrag, orbitFrag, orbitVert, planetFrag, rockVert, skyBake, skyFrag, starFrag, starVert, sunsVert } from "./shaders";
 
 type V = [number, number, number];
@@ -25,10 +26,10 @@ export type Frame = { free: number; stop: number; p: number; discs: readonly Dis
 
 /** Draws the system. `where` gives the scroll position in screens, or null once the opening has left the screen. */
 export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where: () => { at: number; rest: boolean; hidden: boolean; dim?: number }, onFrame: (f: Frame) => void, onReady: () => void) {
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
   if (!gl) return null;
   const ac = new AbortController(), { signal } = ac;
-  const link = (v: string, f: string) => {
+  const link = (v: string, f: string, names: readonly string[] = ["a"]) => {
     const p = gl.createProgram()!;
     for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) {
       const sh = gl.createShader(t)!;
@@ -36,7 +37,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       gl.compileShader(sh);
       gl.attachShader(p, sh);
     }
-    gl.bindAttribLocation(p, 0, "a");
+    names.forEach((n, i) => gl.bindAttribLocation(p, i, n));
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getAttachedShaders(p)!.map((s) => gl.getShaderInfoLog(s)).join("\n") + gl.getProgramInfoLog(p));
     const u: Record<string, WebGLUniformLocation> = {};
@@ -188,6 +189,96 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     if (d > Math.PI) d -= 2 * Math.PI;
     if (d < -Math.PI) d += 2 * Math.PI;
     return { th: a.th + d * k, rho: mix(a.rho, b.rho, k) + far * 0.5, y: mix(a.y, b.y, k) + far * 0.18, to: add(a.to, sub(b.to, a.to), look), at: [mix(a.at[0], b.at[0], k), mix(a.at[1], b.at[1], k)], roll: mix(a.roll, b.roll, k) };
+  };
+
+  // ---- ships and species. Each has a spot beside its planet, seen from where the camera will stand: right, up, towards you, in planet sizes.
+  const company = crew(gl, link, signal, () => kick());
+  type Guest = { kind: Kind; at: V; tall?: V; size: number; head: V; up?: V; sway: V; phase: number; amp?: number };
+  const guests: Record<string, readonly Guest[]> = {
+    saturn: [
+      { kind: "eel", at: [-0.5, 0.42, 1.25], tall: [-0.1, 0.75, 1.2], size: 0.62, head: [0.86, 0.18, 0.42], sway: [0.22, 0.05, 0.08], phase: 0 },
+      { kind: "eel", at: [1.5, 0.62, 0.35], tall: [0.95, -0.75, 1], size: 0.4, head: [-0.9, 0.22, 0.3], sway: [0.16, 0.05, 0.1], phase: 3.1 },
+      { kind: "eel", at: [0.95, -0.72, 0.9], tall: [-0.8, 1.35, 0.3], size: 0.3, head: [-0.8, 0.5, 0.2], sway: [0.18, 0.06, 0.05], phase: 5.2 },
+    ],
+    mars: [
+      { kind: "ark", at: [-0.92, 0.62, 1.05], tall: [-0.35, 0.95, 0.9], size: 0.62, head: [0.93, -0.06, 0.36], sway: [0.05, 0.02, 0.02], phase: 0 },
+    ],
+    earth: [],
+    moon: [
+      { kind: "moth", at: [-0.8, 0.74, 0.95], tall: [-0.4, 1, 0.8], size: 0.58, head: [0.5, 0.82, 0.1], up: [-0.28, 0.3, 0.9], sway: [0.12, 0.1, 0.1], phase: 0 },
+      { kind: "moth", at: [0.95, 0.95, 0.2], tall: [0.8, -0.8, 0.8], size: 0.26, head: [-0.7, 0.6, 0.2], up: [0.2, 0.4, 0.88], sway: [0.16, 0.12, 0.1], phase: 2.4 },
+      { kind: "moth", at: [0.35, -1.15, 0.5], tall: [0.1, 1.45, 0.2], size: 0.18, head: [-0.3, 0.8, 0.4], up: [0.6, 0.4, 0.6], sway: [0.14, 0.1, 0.1], phase: 4.4 },
+    ],
+    mercury: [
+      { kind: "shell", at: [-0.88, 0.32, 1.05], tall: [-0.42, 0.85, 0.95], size: 0.72, head: [-0.8, 0.12, 0.42], sway: [0.08, 0.07, 0.05], phase: 0 },
+      { kind: "shell", at: [0.9, 0.86, 0.1], tall: [0.95, -0.75, 0.4], size: 0.24, head: [0.8, 0.2, 0.4], sway: [0.1, 0.08, 0.05], phase: 2.2 },
+    ],
+    neptune: [
+      { kind: "manta", at: [-0.72, 0.46, 1.15], tall: [-0.25, 0.85, 1], size: 0.66, head: [0.74, 0.22, 0.58], up: [-0.3, 0.88, 0.38], sway: [0.16, 0.08, 0.1], phase: 0 },
+      { kind: "manta", at: [0.98, -0.62, 0.7], tall: [0.85, -0.7, 0.7], size: 0.3, head: [0.6, 0.3, 0.6], up: [-0.3, 0.86, 0.4], sway: [0.14, 0.08, 0.1], phase: 2.6 },
+      { kind: "manta", at: [1.2, 0.72, 0], tall: [0.5, 1.4, 0], size: 0.2, head: [0.8, 0.3, 0.3], up: [-0.3, 0.86, 0.5], sway: [0.12, 0.06, 0.1], phase: 4.1 },
+    ],
+    jupiter: [
+      { kind: "medusa", at: [-0.72, 0.24, 0.95], tall: [-0.42, 0.62, 0.95], size: 0.44, head: [1, 0.25, 0.1], up: [-0.25, 0.95, 0.12], sway: [0.05, 0.09, 0.05], phase: 0 },
+      { kind: "medusa", at: [0.98, -0.3, 0.62], tall: [0.5, 0.35, 0.95], size: 0.27, head: [1, -0.1, 0.3], up: [0.12, 0.96, 0.2], sway: [0.05, 0.1, 0.05], phase: 1.7 },
+      { kind: "medusa", at: [0.36, 0.78, 0.75], tall: [0.85, 0.95, 0.3], size: 0.22, head: [1, 0.2, 0.4], up: [-0.2, 0.95, 0.1], sway: [0.06, 0.1, 0.05], phase: 3.6 },
+      { kind: "medusa", at: [0.02, -0.78, 0.9], tall: [-0.95, -0.35, 0.5], size: 0.17, head: [1, 0.1, 0.4], up: [0.2, 0.95, 0.1], sway: [0.06, 0.1, 0.05], phase: 5 },
+    ],
+  };
+  // Small ships that travel: they fade in at `from`, pass through `via` and are gone at `to`.
+  type Fleet = { from: V; via: V; to: V; at: number; secs: number; rest: number; n: number; size: number; gap: number; wedge: number };
+  const fleets: Record<string, readonly Fleet[]> = {
+    // off the ground of Mars, through the gate and past the visitor
+    mars: [{ from: [-0.62, 0.6, 0.45], via: [-0.86, 0.62, 1.07], to: [-1.75, 1.0, 2.3], at: 0.36, secs: 13, rest: 0.35, n: 4, size: 0.075, gap: 0.1, wedge: 0 }],
+    earth: [{ from: [-1.75, 0.3, 0.9], via: [-0.7, 0.62, 1.05], to: [1.3, 0.98, -0.9], at: 0.45, secs: 17, rest: 0.3, n: 5, size: 0.085, gap: 0.15, wedge: 1 }],
+  };
+  // The opening view has its own gate, with ships coming out of it. Placed from where the camera starts: right, up, towards you.
+  const gate = { wide: { at: [-2.3, 0.72, 1.5] as V, size: 0.64 }, tall: { at: [-0.5, 1.42, 1] as V, size: 0.52 }, head: [0.9, -0.1, 0.42] as V };
+  const along = (r: V, u: V, f: V, k: V): V => add(add([r[0] * k[0], r[1] * k[0], r[2] * k[0]], u, k[1]), f, k[2]);
+  /** Nose, up and side as three directions at right angles. */
+  const facing = (nose: V, up: V): [V, V, V] => { const f = unit(nose), s = unit(cross(f, up)); return [f, cross(s, f), s]; };
+  const flight = (o: Fleet, t: number, c: V, r: V, u: V, f: V, unitSize: number, rest: Omit<One, "kind" | "pos" | "axes" | "size">, out: One[]) => {
+    const a = o.at, b = 2 * a * (1 - a), mid: V = [0, 1, 2].map((q) => (o.via[q] - (1 - a) ** 2 * o.from[q] - a * a * o.to[q]) / b) as unknown as V, long = o.secs * (1 + o.rest);
+    const spot = (x: number): V => [0, 1, 2].map((q) => (1 - x) ** 2 * o.from[q] + 2 * x * (1 - x) * mid[q] + x * x * o.to[q]) as unknown as V;
+    for (let n = 0; n < o.n; n++) {
+      const row = o.wedge ? Math.ceil(n / 2) : n, x = ((t % long) - row * 0.55) / o.secs;
+      if (x <= 0 || x >= 1) continue;
+      const nose = unit(sub(spot(Math.min(1, x + 0.01)), spot(x - 0.01))), [, up, side] = facing(nose, [0.15, 1, 0.25]), w = o.wedge * row * o.gap * (n % 2 ? 1 : -1);
+      const k = add(add(spot(x), side, w), up, 0.012 * Math.sin(t * 1.3 + n * 2) - row * 0.012);
+      out.push({ ...rest, kind: "skiff", pos: add(c, along(r, u, f, k), unitSize), axes: facing(along(r, u, f, nose), along(r, u, f, add(up, side, 0.25 * Math.sin(t * 0.5 + n)))), size: unitSize * o.size, fade: (rest.fade ?? 1) * ss(0, 0.07, x) * ss(1, 0.9, x) });
+    }
+  };
+  const vis = planets.map(() => 0);
+  let front = 0;
+  /** Everyone who is out there at this moment. */
+  const visitors = (t: number, dt: number, centre: readonly V[], sunOf: (n: number) => V, gain: number): One[] => {
+    const out: One[] = [], step = hq ? 1 : dt / 0.8;
+    const towards = (a: number, b: number) => a + Math.max(-step, Math.min(step, b - a));
+    front = towards(front, stop < 1 && now < pace.hero + 0.6 && !roam && open < 0.12 ? 1 : 0);
+    if (front > 0) {
+      const e = home(0), eye: V = [Math.cos(e.th) * e.rho, e.y, Math.sin(e.th) * e.rho], f = unit(eye), r = unit(cross([0, 1, 0], f)), u = cross(f, r), g = tall ? gate.tall : gate.wide, q = t * 0.12;
+      const k: V = [g.at[0] + 0.06 * Math.sin(q), g.at[1] + 0.03 * Math.sin(q * 1.7), g.at[2]], c = along(r, u, f, k), axes = facing(along(r, u, f, gate.head), along(r, u, f, [0.12, 1, 0.1])), [n, , s] = axes, z = g.size;
+      const more = { sun: unit(along(r, u, f, [0.86, 0.5, 0.12])), gain, fade: front }; // lit by the heart of the galaxy
+      out.push({ ...more, kind: "ark", pos: c, axes, size: z });
+      const hole = add(c, n, 0.1 * z), out3 = (v: V): V => [dot(v, r), dot(v, u), dot(v, f)];
+      flight({ from: out3(add(hole, s, -1.5 * z)), via: out3(hole), to: tall ? [0.9, 1.75, 2.8] : [-0.5, 1.15, 3], at: 0.32, secs: 15, rest: 0.25, n: 5, size: 0.062, gap: 0.06, wedge: 0 }, t + 4, [0, 0, 0], r, u, f, 1, more, out);
+    }
+    planets.forEach((pl, n) => {
+      vis[n] = towards(vis[n], roam || (stop >= 0 && Math.abs(n - stop) < 2) ? 1 : 0);
+      if (vis[n] <= 0) return;
+      const c = centre[n], e = stand(n, t, 0), eye: V = [Math.cos(e.th) * e.rho, e.y, Math.sin(e.th) * e.rho], f = unit(sub(eye, c)), r = unit(cross([0, 1, 0], f)), u = cross(f, r), more = { sun: sunOf(n), near: [...c, pl.size] as [number, number, number, number], gain, fade: vis[n] };
+      for (const g of guests[pl.id] ?? []) {
+        const a = (tall && g.tall) || g.at, q = t * 0.31 + g.phase, k: V = [a[0] + g.sway[0] * Math.sin(q), a[1] + g.sway[1] * Math.sin(q * 1.37 + 1), a[2] + g.sway[2] * Math.cos(q * 0.8)];
+        const turned: V = [g.head[0] + g.sway[0] * 0.6 * Math.cos(q), g.head[1] + g.sway[1] * 0.9 * Math.cos(q * 1.37 + 1), g.head[2]];
+        out.push({ ...more, kind: g.kind, pos: add(c, along(r, u, f, k), pl.size), axes: facing(along(r, u, f, turned), along(r, u, f, g.up ?? [0, 1, 0])), size: pl.size * g.size * (tall ? 0.86 : 1), phase: g.phase, amp: g.amp });
+      }
+      for (const o of fleets[pl.id] ?? []) {
+        // on a phone the gate stands higher, and its ships with it
+        const d: V = tall && pl.id === "mars" ? [0.57, 0.33, -0.15] : [0, 0, 0], q = d[0] ? { ...o, from: [-0.02, 0.86, 0.42] as V, via: add(o.via, d), to: add(o.to, d) } : o;
+        flight(q, t, c, r, u, f, pl.size, more, out);
+      }
+    });
+    return out;
   };
 
   // ---- pointer: it nudges what it passes, and a drag spins what is in front
@@ -399,6 +490,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     };
     // is the glass sphere in front of this planet?
     const hides = (c: V) => { if (len(cam) < 1.02) return false; const v = sub(c, cam), l = len(v), u = unit(v), b = -dot(cam, u); return b > 0 && b < l && dot(cam, cam) - b * b < 0.9; };
+    const suns3: V[] = [];
     const lamp = unit(add(add([R[0] * -0.62, R[1] * -0.62, R[2] * -0.62], U, 0.62), F, -0.48));
     const all = planets.map((_, n) => ({ n, d: len(sub(centre[n], cam)) })).concat({ n: -1, d: len(cam) }).sort((a, b) => b.d - a.d);
     orbits(1); belt(1);
@@ -439,7 +531,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       // the light leans towards the pointer, and wanders a little by itself on a phone
       const lx = v[0] + (mx < -999 ? 0.22 * Math.sin(s * 0.23) : lean[0] / 0.07 * 1.3), ly = v[1] - (my < -999 ? 0.12 * Math.sin(s * 0.17) : lean[1] / 0.05 * 1.1);
       const own = add(add([R[0] * lx, R[1] * lx, R[2] * lx], U, ly), F, -v[2]);
-      gl.uniform3f(u.uSun, ...unit(add(lamp, sub(unit(own), lamp), n === stop ? focus : 0)));
+      suns3[n] = unit(add(lamp, sub(unit(own), lamp), n === stop ? focus : 0));
+      gl.uniform3f(u.uSun, ...suns3[n]);
       gl.uniformMatrix3fv(u.uBody, false, [Math.cos(tl), Math.sin(tl), 0, -Math.sin(tl), Math.cos(tl), 0, 0, 0, 1]);
       gl.uniform3f(u.uTint, ...pl.tint); gl.uniform1f(u.uHaze, pl.haze); gl.uniform1f(u.uRock, pl.rock); gl.uniform1f(u.uSpin, turn[n]);
       gl.uniform1i(u.uKind, pl.id === "saturn" ? 1 : pl.id === "earth" ? 2 : pl.id === "jupiter" ? 3 : pl.id === "neptune" ? 4 : 0);
@@ -448,6 +541,13 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     if (!ready && tex.galaxy && t - born.galaxy > 60) { ready = true; onReady(); }
+    // the ships and species, on top of the finished sky
+    if (ready && !saver && (t - born.galaxy > 900 || hq)) {
+      const balls = new Float32Array(36);
+      planets.forEach((pl, n) => balls.set([...centre[n], pl.size], n * 4));
+      if (len(cam) > 1.02) balls.set([0, 0, 0, 0.965], N * 4);
+      company.draw(visitors(s, dt, centre, (n) => suns3[n] ?? lamp, gain), view, cam, balls, s);
+    }
     // the marker stands on the ground: its foot and its tip are two points in space
     const mark = (k: number, rise: number) => {
       const la = pin.lat * rad, lo = -pin.lon * rad + turn[EARTH], tl = planets[EARTH].tilt * rad, n: V = [Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo)];

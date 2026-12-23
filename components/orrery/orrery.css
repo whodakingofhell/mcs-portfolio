@@ -125,11 +125,13 @@ html.held { overflow: hidden; }
 .orr.still .orr-stop { position: relative; inset: auto; min-height: max(30rem, 64svh); overflow: clip; visibility: visible; pointer-events: auto; }
 .orr.still .orr-portal { --s: 1; }
 @media (min-width: 60rem) { .orr.still .orr-stage { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; } .orr.still .orr-hero { grid-column: 1 / -1; } .orr.still .orr-stop:last-of-type { grid-column: 1 / -1; } .orr.still .orr-words { width: 24rem; } .orr.still .orr-words h2 { font-size: 3rem; } .orr.still .orr-screen { right: 1.5rem; width: min(22vw, calc(44svh * var(--ar))); } }
+.orr.still .orr-screen.beside { display: none; }
 .orr.still :is(.orr-portal, .orr-words) { visibility: visible; --w: 1; }
 @media (min-width: 60rem) { .orr.still .orr-stop:not(:last-of-type) .orr-demo { left: 56%; } .orr.still .orr-words h2 { font-size: 2.75rem; } .orr.still .orr-words { width: 21rem; } }
 @media (max-aspect-ratio: 4/5) {
   .orr.still .orr-stop { min-height: max(34rem, 76svh); }
   .orr.still .orr-screen { top: 1.25rem; width: min(calc(100vw - 2 * var(--gutter)), calc(max(15rem, 33svh) * var(--ar))); }
+  .orr.still .orr-screen:is(.left, .right) { top: 18%; width: min(42vw, calc(28svh * var(--ar))); }
   .orr.still .orr-screen figcaption { display: none; }
   .orr.still .orr-demo { inset: 0 0 19rem; }
   .orr.still .orr-demo .m-siege li:nth-child(n + 6) { display: none; }
