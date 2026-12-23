@@ -18,7 +18,7 @@ const DROP = 0.45, SPIN = 0.5, FILL = 0.4, STEP = 0.075;
 type Ship = { x: number; y: number; w: number; late: number; sail: number };
 const FLEET: Record<"wide" | "tall", Ship[]> = {
   wide: [{ x: 0.6, y: 0.165, w: 0.285, late: 0, sail: 80 }, { x: 0.782, y: 0.1, w: 0.038, late: 0.95, sail: 47 }, { x: 0.815, y: 0.158, w: 0.03, late: 1.3, sail: 41 }, { x: 0.735, y: 0.262, w: 0.024, late: 1.6, sail: 58 }],
-  tall: [{ x: 0.31, y: 0.425, w: 0.5, late: 0, sail: 80 }, { x: 0.655, y: 0.395, w: 0.095, late: 0.95, sail: 47 }, { x: 0.74, y: 0.432, w: 0.075, late: 1.3, sail: 41 }, { x: 0.6, y: 0.468, w: 0.055, late: 1.6, sail: 58 }],
+  tall: [{ x: 0.325, y: 0.425, w: 0.5, late: 0, sail: 80 }, { x: 0.655, y: 0.395, w: 0.095, late: 0.95, sail: 47 }, { x: 0.74, y: 0.432, w: 0.075, late: 1.3, sail: 41 }, { x: 0.6, y: 0.468, w: 0.055, late: 1.6, sail: 58 }],
 };
 
 export async function mountSky(root: HTMLElement, video: HTMLVideoElement, signal: AbortSignal, again: () => void) {
@@ -118,14 +118,16 @@ export async function mountSky(root: HTMLElement, video: HTMLVideoElement, signa
       g.viewport(0, 0, cw, ch); g.clear(g.COLOR_BUFFER_BIT);
 
       // --- where the ships are
-      const spots = FLEET[tall ? "tall" : "wide"], horizon = tall ? (l.cy - l.r - -0.0) * tallest - (0.7989 - 0.7982) * tallest : 0, ahead = Math.max(0, 1 - u) * (tall ? 0.05 : 0.045) * cw;
+      const spots = FLEET[tall ? "tall" : "wide"], horizon = tall ? (l.cy - l.r) * tallest : 0, ahead = Math.max(0, 1 - u) * (tall ? 0.03 : 0.045) * cw;
       const at = spots.map((s, i) => { const w = Math.min(s.w * cw, s.w * ch * 1.75), sway = Math.sin((T / s.sail) * Math.PI + i * 2); return { x: s.x * cw - ahead + sway * 0.012 * cw, y: s.y * ch + horizon * 0.9 - sway * 0.006 * ch, w, h: w * (i ? 381 / 520 : 279 / 1000), turn: sway * 0.012 + (i ? 0.03 * (i - 2) : 0) }; });
+      // on a short phone the fleet keeps clear of the headline
+      const clear = tall ? Math.max(0, calm[1] + calm[3] + at[0].h * 0.72 - at[0].y) * smooth(0.24, WRITE[0], u) : 0; at.forEach((q) => { q.y += clear; });
       const a = at[0], pre = since < 0 ? smooth(PULL, SNAP, u) : 1, unit = a.w * 1.25;
       // The sky is bent before the ship comes, most at the moment it does, and springs back after.
       const kick = t < 0 ? 0 : Math.exp(-Math.max(t - 0.2, 0) / 0.3) * smooth(0, 0.18, t), left = Math.exp(-gone / 0.25);
       const bulge = t < 0 ? pre * 0.42 + left * 0.3 : 0.42 + 0.3 * smooth(0, 0.18, t), bend = t < 0 ? bulge : t < 0.2 ? bulge : 0.72 * Math.exp(-(t - 0.2) / 0.16) * Math.cos((t - 0.2) * 9);
       const pull = t < 0 ? pre * 0.5 + left * 0.4 : t < 0.2 ? 0.5 + 0.7 * smooth(0, 0.2, t) : 1.2 * Math.exp(-(t - 0.2) / 0.13);
-      const rt = Math.max(t - 0.24, 0), ring = t > 0.24 && t < 3 ? [0.08 + 1.5 * (1 - Math.exp(-rt / 0.55)), Math.exp(-rt / 0.32)] : [0, 0];
+      const rt = Math.max(t - 0.24, 0), ring = t > 0.24 && t < 3 ? [0.05 + 0.85 * (1 - Math.exp(-rt / 0.3)), Math.exp(-rt / 0.22) * 1.3] : [0, 0];
       const warp = (p: typeof sky) => { g.uniform4f(p.u.uWarp, a.x, a.y, bend, 0); g.uniform3f(p.u.uRing, ring[0], ring[1], 0); g.uniform1f(p.u.uUnit, unit); };
       const ax = Math.cos(0.064 + a.turn), ay = Math.sin(0.064 + a.turn);
 
@@ -143,7 +145,7 @@ export async function mountSky(root: HTMLElement, video: HTMLVideoElement, signa
       let prev = 9, writing = false, done = true;
       set.forEach((q, i) => {
         const go = u >= WRITE[0] + (i / (set.length - 1)) * (WRITE[1] - WRITE[0]);
-        if (go) { if (q.k < -DROP) { if (prev > STEP - DROP) q.k = -DROP; } else q.k = Math.min(9, q.k + dt); }
+        if (go) { if (q.k < -DROP) { if (prev > STEP - DROP) q.k = -DROP; } else q.k = Math.min(9, q.k + dt * (u > 0.7 ? 1.7 : 1)); }
         else if (q.k > -9) { q.k = Math.min(q.k, SPIN + FILL) - dt * 2.2; if (q.k < -DROP) q.k = -9; }
         if (q.k > -9 && q.k < SPIN + FILL) writing = true;
         if (q.k < SPIN + FILL) done = false;
@@ -163,8 +165,8 @@ export async function mountSky(root: HTMLElement, video: HTMLVideoElement, signa
       }
 
       // --- the ships. "a": seconds after this ship came out
-      const heat = (s: number) => { const k = Math.max(s - 0.2, 0); return { stretch: 8 * Math.exp(-k / 0.075), thick: s < 0.2 ? 0.015 : 0.015 + 0.985 * (1 - Math.exp(-k / 0.08)), pure: Math.exp(-k / 0.13), hot: Math.exp(-k / 0.75), on: smooth(0.1, 0.2, s), nose: -0.6 * Math.exp(-k / 0.085) - 0.09 * Math.exp(-k / 0.9) }; };
-      const night = 0.5 + 0.5 * day, off = clamp(gone / 0.3);
+      const heat = (s: number) => { const k = Math.max(s - 0.2, 0); return { stretch: 8 * Math.exp(-k / 0.075), thick: s < 0.2 ? 0.015 : 0.015 + 0.985 * (1 - Math.exp(-k / 0.08)), pure: Math.exp(-k / 0.13), hot: Math.exp(-k / 0.6), on: smooth(0.1, 0.2, s), nose: -0.6 * Math.exp(-k / 0.085) - 0.09 * Math.exp(-k / 0.9) }; };
+      const night = 0.72 + 0.28 * day, off = clamp(gone / 0.3);
       const light = (x: number, y: number, size: number, s: number, streaks: number, tail: number) => {
         const open = smooth(0, 0.2, s), fade = Math.exp(-Math.max(s - 0.3, 0) / 0.16), live = s >= 0 && s < 6;
         const line = live ? open * fade : 0, flash = live ? Math.exp(-(((s - 0.23) / 0.055) ** 2)) + 0.28 * open * fade : 0;
@@ -172,7 +174,7 @@ export async function mountSky(root: HTMLElement, video: HTMLVideoElement, signa
         g.uniform3f(fx.u.uRing, streaks ? ring[0] : 0, streaks ? ring[1] : 0, 0);
         const hint = streaks && s < 0 ? smooth(0.6, 1, pre) * 0.35 : 0;
         g.uniform4f(fx.u.uLine, 0.15 + (streaks ? 2.2 : 3) * open, line * 1.25 + hint, 0, 0);
-        g.uniform4f(fx.u.uAdd, streaks ? pull * 0.55 : 0, clamp(pull * 0.8), flash * 0.9 + hint * 0.25, streaks ? 0.55 : 0);
+        g.uniform4f(fx.u.uAdd, streaks ? pull * 0.55 : 0, clamp(pull * 0.8), flash * 0.9 + hint * 0.25, streaks ? 1 : 0); g.uniform4f(fx.u.uEarth, cw / 2, ch / 2 + l.cy * tallest, l.r * tallest, 0);
         const k = Math.max(s - 0.25, 0), n = streaks ? [-0.47, -0.095 * 0.279] : [-0.45, 0.03];
         g.uniform4f(fx.u.uTail, x + n[0] * size * ax - n[1] * size * ay, y + n[0] * size * ay + n[1] * size * ax, s > 0.25 && live ? Math.exp(-k / 1.5) * 0.8 : 0, tail);
         const Rx = streaks ? size * 3.6 : size * 5, Ry = streaks ? size * 1.9 : size * 2;
@@ -187,22 +189,23 @@ export async function mountSky(root: HTMLElement, video: HTMLVideoElement, signa
         const c = Math.cos(q.turn), n = Math.sin(q.turn), go = f.nose * q.w;
         g.uniform4f(hull.u.uAt, q.x + go * ax, q.y + go * ay, q.w, q.h); g.uniform2f(hull.u.uTurn, c, n);
         if (i) g.uniform4f(hull.u.uForm, f.stretch, f.thick, 0.06, 0.52); else g.uniform4f(hull.u.uForm, f.stretch, f.thick, 0.234, 0.62);
-        g.uniform4f(hull.u.uHeat, f.pure, f.hot, 0, f.on); g.uniform3f(hull.u.uLight, night * (0.8 + 0.25 * day), night * (0.92 + 0.08 * day), night * (1.12 - 0.12 * day));
+        g.uniform4f(hull.u.uHeat, f.pure, f.hot, f.stretch, f.on); g.uniform3f(hull.u.uLight, night * (0.8 + 0.25 * day), night * (0.92 + 0.08 * day), night * (1.12 - 0.12 * day));
         g.drawArrays(g.TRIANGLE_STRIP, 0, 98);
       });
 
       // --- the headline
       const read = done && held > 0.05; root.classList.toggle("read", read);
-      const dawn = smooth(0.42, 0.62, u), mix3 = (p: number[], q: number[], k: number) => p.map((v, i) => v + (q[i] - v) * k), full1 = smooth(0.6, 0.85, u);
-      const c0 = mix3(mix3([0.78, 1, 0.86], [0.98, 0.84, 0.70], dawn), [0.84, 0.87, 0.93], full1), c1 = mix3(mix3([0.78, 1, 0.86], [1, 0.86, 0.62], dawn), [1, 0.965, 0.9], full1);
+      const dawn = smooth(0.48, 0.62, u), mix3 = (p: number[], q: number[], k: number) => p.map((v, i) => v + (q[i] - v) * k), broad = smooth(0.6, 0.85, u);
+      // phosphor, then white as the sun breaks, gold in the first light, and at last the sun's side warm and the far side cool
+      const white = smooth(0.38, 0.5, u), turn = (gold: number[], end: number[]) => mix3(mix3(mix3([0.74, 1, 0.84], [0.97, 0.97, 0.95], white), gold, dawn), end, broad), c0 = turn([0.97, 0.80, 0.66], [0.88, 0.90, 0.94]), c1 = turn([1, 0.87, 0.66], [1, 0.96, 0.88]);
       if (done) { const css = (c: number[]) => `rgb(${c.map((v) => Math.round(v * 255)).join(" ")})`; title.style.setProperty("--a", css(c0)); title.style.setProperty("--b", css(c1)); }
       if (!read || held < 0.5) {
         base(type); code(type); const n = type.u;
         g.uniform1i(n.uBig, 2); g.uniform1f(n.uQ, head.q); g.uniform4f(n.uFrom, c0[0], c0[1], c0[2], 1); g.uniform4f(n.uTo, c1[0], c1[1], c1[2], 1); g.uniform2f(n.uSpan, span[0], span[1]);
         g.uniform1f(n.uMode, 2);
         for (const q of set) if (q.k > -DROP && q.k < 0.35) {
-          const [x0, , x1, y1] = [q.x, 0, q.x + q.wide, q.y]; // drops fall the whole way from the top of the picture to the line the letter stands on
-          g.uniform4f(n.uBox, x0, 0, x1, y1); g.uniform1f(n.uHeadY, y1 * ((q.k + DROP) / DROP) * 1.15); g.uniform1f(n.uShow, 1 - smooth(0.05, 0.35, q.k)); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+          // drops fall the whole way from the top of the picture to the line the letter stands on
+          g.uniform4f(n.uBox, q.x, 0, q.x + q.wide, q.y); g.uniform1f(n.uHeadY, q.y * ((q.k + DROP) / DROP) * 1.15); g.uniform1f(n.uShow, 1 - smooth(0.05, 0.35, q.k)); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
         }
         for (const q of set) {
           if (q.k < -0.1) continue;

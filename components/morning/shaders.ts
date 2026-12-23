@@ -12,7 +12,7 @@ vec2 warp(vec2 P){
   float e = length(d/vec2(.46,1.))/uUnit, w = exp(-pow((e - uRing.x)/.07, 2.))*uRing.y;
   return q - normalize(d + 1e-3)*w*uUnit*.10;
 }
-float ringAt(vec2 P){ float e = length((P - uWarp.xy)/vec2(.46,1.))/uUnit; return exp(-pow((e - uRing.x)/.05, 2.))*uRing.y; }
+float ringAt(vec2 P, float wide){ vec2 d = P - uWarp.xy; float e = length(d/vec2(.46,1.))/uUnit, s = length(d/vec2(.2116,1.))/max(e*uUnit,1.); return exp(-pow((e - uRing.x)*uUnit/max(s,.5)/wide, 2.))*uRing.y; }
 `;
 /** The code: characters on a strict grid, read texel by texel from an atlas drawn at their exact size. */
 const CODE = `
@@ -45,9 +45,9 @@ uniform sampler2D uFilm; uniform vec4 uFit; uniform vec2 uAxis; uniform float uP
 void main(){
   vec2 P = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y), d = P - uWarp.xy; float r = length(d)/uUnit;
   float w = (1. - smoothstep(.75, 1.15, r))*uShow*smoothstep(-2.*uDpr, 14.*uDpr, distance(P, uEarth.xy) - uEarth.z); if(w <= 0.) discard;
-  vec2 q = warp(P), dir = normalize(uAxis + d/uUnit*vec2(.0,.35))*min(uPull*uUnit, 100.*uDpr)*exp(-r*r*2.6);
+  vec2 q = warp(P), dir = normalize(uAxis + d/uUnit*vec2(.0,.35))*min(uPull*uUnit, 72.*uDpr)*exp(-r*r*2.6)*(1. - .92*uWarp.z*exp(-r*r*5.));
   vec3 c = vec3(0.);
-  for(int i = 0; i < 36; i++){ float k = float(i)/35. - .5; vec3 s = textureLod(uFilm, (q + dir*k)*uFit.xy + uFit.zw, 0.).rgb; c = max(c, s*(1. - abs(k)*1.1)); }
+  for(int i = 0; i < 48; i++){ float k = float(i)/47. - .5; vec3 s = textureLod(uFilm, (q + dir*k)*uFit.xy + uFit.zw, 0.).rgb; c = max(c, s*(1. - abs(k)*1.1)); }
   float near = exp(-r*r*2.6);
   c = c*(1. + uPull*3.*near*smoothstep(.05,.3,max(c.r,c.b))) ;
   c = mix(c, c*vec3(.8,.95,1.25), clamp(uPull*near*2.,0.,1.));
@@ -66,7 +66,7 @@ vec2 layer(int L, vec2 P, float speed, float dens){
 }
 void main(){
   vec2 P0 = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y), P = warp(P0);
-  float edge = distance(P0, uEarth.xy) - uEarth.z, sky = smoothstep(0., 3.*uDpr, edge), s = lit(P0), hit = ringAt(P0);
+  float edge = distance(P0, uEarth.xy) - uEarth.z, sky = smoothstep(0., 3.*uDpr, edge), s = lit(P0), hit = ringAt(P0, 26.*uDpr);
   vec2 f = layer(0, P, 9., uDens*.8)*sky, m = layer(1, P, 11., uDens*.6), n = layer(2, P, 13., uDens*.26);
   // over the Earth the code is thinner, so the towns stay the light down there
   m *= mix(.5, 1., sky); n *= mix(.6, 1., sky);
@@ -82,12 +82,12 @@ void main(){
 
 /** Light: the line that opens, the flash, the streaks beside it, the ring and the wake. x runs along the way the ship flies. */
 export const FX_F = `${HEAD}${WARP}
-uniform vec2 uAxis; uniform vec4 uLine, uAdd; uniform vec4 uTail; out vec4 o;
+uniform vec2 uAxis; uniform vec4 uLine, uAdd; uniform vec4 uTail, uEarth; out vec4 o;
 float h1(float x){ return fract(sin(x*127.1)*43758.5453); }
 void main(){
   vec2 P = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y), d = P - uWarp.xy;
   vec2 q = vec2(dot(d, uAxis), dot(d, vec2(-uAxis.y, uAxis.x)));
-  float px = uDpr, x = q.x/uUnit, y = abs(q.y); vec3 c = vec3(0.);
+  float px = uDpr, x = q.x/uUnit, y = abs(q.y); float over = smoothstep(0., 40.*uDpr, distance(P, uEarth.xy) - uEarth.z); vec3 c = vec3(0.);
   // ahead of the ship light is pushed to blue, behind it to red
   vec3 shift = x > 0. ? mix(vec3(1.), vec3(.42,.68,1.), clamp(x*1.6,0.,1.)) : mix(vec3(1.), vec3(1.,.34,.14), clamp(-x*1.1,0.,1.));
   float reach = 1. - smoothstep(uLine.x*.35, uLine.x, abs(x));
@@ -96,11 +96,11 @@ void main(){
   if(uAdd.x > 0.){
     float row = floor(q.y/(px*3.)), a = h1(row), b = h1(row + 91.), len = uAdd.x*mix(.15,1.,b), at = (a*2. - 1.)*1.05, k = (x - at)/max(len,.001) + .5;
     float on = step(h1(row + 7.), .34)*step(0.,k)*step(k,1.)*sin(3.1416*clamp(k,0.,1.));
-    c += mix(vec3(.62,.78,1.), vec3(1.,.86,.72), h1(row + 33.))*on*exp(-pow((fract(q.y/(px*3.)) - .5)*2.6, 2.))*uAdd.y*exp(-pow(q.y/(uUnit*.42), 2.));
+    c += mix(vec3(.62,.78,1.), vec3(1.,.86,.72), h1(row + 33.))*on*over*exp(-pow((fract(q.y/(px*3.)) - .5)*2.6, 2.))*uAdd.y*exp(-pow(q.y/(uUnit*.42), 2.));
   }
   // the opening itself: a small hard star, wider along the line
   float r = length(q*vec2(.35,1.))/uUnit; c += vec3(.86,.93,1.)*uAdd.z*(.0016/(r*r + .0012) + .10*exp(-r*7.));
-  c += vec3(.55,.76,1.)*ringAt(P)*uAdd.w*(.35 + .65*abs(d.y)/max(length(d),1.));
+  c += vec3(.66,.83,1.)*(ringAt(P, 1.3*uDpr) + .16*ringAt(P, 11.*uDpr))*uAdd.w*over*(.25 + .75*pow(abs(d.y)/max(length(d),1.), 2.));
   // the wake: from the engines back along the way it came
   vec2 w = vec2(dot(P - uTail.xy, uAxis), dot(P - uTail.xy, vec2(-uAxis.y, uAxis.x)))/uUnit;
   if(w.x < 0. && uTail.z + uTail.w > 0.){
@@ -127,15 +127,19 @@ export const SHIP_F = `#version 300 es
 precision highp float;
 uniform sampler2D uShip; uniform vec4 uHeat; uniform vec3 uLight; in vec2 vUv; in float vBack; out vec4 o;
 void main(){
-  vec4 t = texture(uShip, vUv); float body = textureLod(uShip, vUv, 4.5).a, rim = t.a*clamp(1.25 - body*1.25, 0., 1.);
-  float lum = dot(t.rgb, vec3(.3,.6,.1));
-  vec3 c = t.rgb*uLight + t.a*smoothstep(.62,.9,lum/max(t.a,.01))*vec3(1.,.9,.7)*.5;
-  // uHeat: pure light, glowing hull, its gradient, how much is there
-  vec3 fast = mix(vec3(.62,.80,1.25), vec3(1.25,.36,.12), smoothstep(.0,.95,vBack));
-  float h = clamp(uHeat.y*(1.15 - vBack*.35 + lum*.5), 0., 1.3);
-  vec3 hot = vec3(1.05,.30,.09)*smoothstep(0.,.55,h) + vec3(.2,.75,.40)*smoothstep(.4,.95,h) + vec3(0.,.25,.75)*smoothstep(.75,1.25,h);
-  c += t.a*hot*(.05 + lum*2.2 + rim*.6)*min(1., h*h*2.2);
-  c = mix(c, t.a*fast*(1.1 + lum*1.4), uHeat.x);
+  // uHeat: pure light, glowing hull, stretch, how much is there. While it is stretched the detail runs out along its length.
+  float run = clamp(uHeat.z*.5, 0., 1.); vec4 t = vec4(0.);
+  for(int i = 0; i < 15; i++) t += texture(uShip, vUv + vec2((float(i) - 7.)*.0105*run*(.3 + vBack), 0.))/15.;
+  float body = textureLod(uShip, vUv, 4.5).a, rim = t.a*clamp(1.3 - body*1.3, 0., 1.), lum = dot(t.rgb, vec3(.3,.6,.1));
+  // light from the dawn below the edge of the Earth, and the lamps on board
+  vec3 c = t.rgb*uLight + rim*vec3(.30,.42,.62)*.5*uLight.b + t.a*smoothstep(.55,.85,lum/max(t.a,.01))*vec3(1.,.88,.66)*.7;
+  vec3 fast = vBack < .4 ? mix(vec3(.50,.76,1.3), vec3(1.2,1.25,1.3), vBack/.4) : mix(vec3(1.2,1.25,1.3), vec3(1.3,.32,.10), smoothstep(.5,1.,vBack));
+  // the nose and the edges are hottest, the dark panels cool first
+  float h = uHeat.y*(1.25 - vBack*.6)*(.12 + 2.1*lum + rim*.9);
+  vec3 hot = vec3(.95,.26,.07)*smoothstep(.12,.6,h) + vec3(.45,.62,.22)*smoothstep(.35,.85,h) + vec3(.1,.35,.75)*smoothstep(.65,1.1,h);
+  c += t.a*hot*(.10 + lum*1.5 + rim*.8);
+  c = mix(c, t.a*fast*(1.05 + lum*1.9 + rim*.5), uHeat.x);
+  t.a *= mix(1., exp(-vBack*2.6)*(1. - smoothstep(.7,1.,vBack)), run); c *= mix(1., exp(-vBack*2.2)*(1. - smoothstep(.7,1.,vBack)), run);
   o = vec4(c, t.a)*uHeat.w;
 }`;
 
