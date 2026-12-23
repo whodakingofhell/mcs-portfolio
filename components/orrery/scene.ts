@@ -277,17 +277,17 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   // ---- the great ship travels with the visitor: from the opening to every planet in turn, and home again. It waits beside each planet, and between two of them it crosses the dark in front of the camera.
   type Dock = { at: V; tall: V; size: number; head: V };
   const docks: Record<string, Dock> = {
-    saturn: { at: [1.75, 0.95, 0.4], tall: [-0.75, -1.25, 1], size: 0.62, head: [0.9, 0.08, -0.4] },
+    saturn: { at: [1.55, -0.8, 0.5], tall: [-0.75, -1.25, 1], size: 0.62, head: [0.9, 0.08, -0.4] },
     mars: { at: [-0.92, 0.66, 1.05], tall: [-0.3, 0.98, 0.9], size: 0.76, head: [0.86, -0.1, 0.5] },
     earth: { at: [-1.2, 0.95, -0.1], tall: [-0.62, 1.22, 0.2], size: 0.5, head: [0.85, 0.1, -0.5] },
     moon: { at: [1.1, -0.35, 0.9], tall: [0.3, -1.02, 0.9], size: 0.5, head: [-0.84, 0.16, 0.45] },
     mercury: { at: [1.2, -0.62, 0.7], tall: [-0.45, -1.02, 0.9], size: 0.56, head: [0.9, 0.12, 0.35] },
-    neptune: { at: [-1.25, 0.72, 0.2], tall: [-0.5, -1.0, 1], size: 0.5, head: [0.88, 0.14, -0.4] },
+    neptune: { at: [-1.25, 0.72, 0.2], tall: [-0.35, 1.2, 0.4], size: 0.5, head: [0.88, 0.14, -0.4] },
     jupiter: { at: [-0.85, 0.95, 0.5], tall: [-0.6, 1.02, 0.6], size: 0.3, head: [0.9, -0.1, 0.4] },
   };
   /** Where it crosses, seen from the camera: right, up, ahead. A different pass each time. */
   const lanes: readonly { from: V; to: V; size: number }[] = [
-    { from: [-1.0, 0.34, 1.7], to: [0.55, 0.3, 2.7], size: 0.6 }, // to Saturn, across the top
+    { from: [-1.0, 0.34, 1.7], to: tall ? [0.55, 0.3, 2.7] : [0.8, -0.34, 2.5], size: tall ? 0.6 : 0.46 }, // to Saturn, and under it, clear of the black hole
     { from: [1.25, -0.3, 1.6], to: [-0.5, 0.42, 2.6], size: 0.6 }, // to Mars, from the right
     { from: [-0.35, -0.85, 1.1], to: [0.1, 0.42, 3.8], size: 0.6 }, // to Earth, from under the camera and away
     { from: [0.95, 0.5, 2.0], to: [-0.35, 0.5, 2.9], size: 0.3 }, // to the Moon, high and far while the Earth rises
@@ -319,9 +319,9 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     const a = dock(leg - 1), b = dock(leg), q = clamp(along01 / 0.42), x = ss(0, 1, q), w = ss(0, 0.26, q) * ss(1, 0.7, q), l = lanes[leg], wide = tall ? 0.55 : 1;
     const lane = lerp(l.from, l.to, q), way = sub(l.to, l.from), pos = lerp(lerp(a.pos, b.pos, x), add(cam, see([lane[0] * wide, lane[1], lane[2]])), w), size = Math.exp(mix(mix(Math.log(a.size), Math.log(b.size), x), Math.log(l.size * (tall ? 0.72 : 1)), w));
     const nose = unit(lerp(lerp(a.nose, b.nose, x), unit(see([way[0] * wide, way[1] * 0.6, way[2]])), w)), up = unit(lerp(lerp(a.up, b.up, x), U, w)), end = x < 0.5 ? a : b, axes = facing(nose, up), sun = unit(lerp(lerp(a.sun, b.sun, x), lamp0, w)), push = Math.max(puff(t), ss(0, 0.06, q) * ss(0.86, 0.72, q));
-    out.push({ kind: "carrier", pos, axes, size, sun, gain, burn: push, ...(w < 0.05 && { near: end.near, tint: end.tint }) });
+    out.push({ kind: "carrier", pos, axes, size, sun, gain, burn: push, inside: w > 0.05, ...(w < 0.05 && { near: end.near, tint: end.tint }) });
     // its two boats fly beside it on the way
-    if (w > 0.02) for (const n of [0, 1]) out.push({ kind: "tug", pos: add(add(add(pos, axes[1], (n ? -0.42 : -0.3) * size), axes[0], (n ? -0.5 : 0.35) * size), axes[2], (n ? 0.3 : -0.25) * size), axes, size: size * 0.17, sun, gain, fade: w, burn: 1, phase: n + 1 });
+    if (w > 0.02) for (const n of [0, 1]) out.push({ kind: "tug", pos: add(add(add(pos, axes[1], (n ? -0.42 : -0.3) * size), axes[0], (n ? -0.5 : 0.35) * size), axes[2], (n ? 0.3 : -0.25) * size), axes, size: size * 0.17, sun, gain, fade: w, burn: 1, inside: true, phase: n + 1 });
   };
   let front = 0;
   const gaze: [number, number] = [0, 0]; // where the visitor's hand is, as the creatures notice it: slowly

@@ -19,7 +19,7 @@ const looks: Record<Kind, Look> = {
 const edition: Partial<Record<Kind, string>> = { eel: "v4", manta: "v3", moth: "v3", shell: "v3", medusa: "v4" };
 
 type Program = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
-export type One = { kind: Kind; pos: V; /** nose, up, side */ axes: readonly [V, V, V]; size: number; phase?: number; amp?: number; sun: V; /** the planet it belongs to: centre and radius */ near?: readonly [number, number, number, number]; gain: number; fade?: number; /** how hard the engine pushes, 0 to 1 */ burn?: number; /** the colour its planet throws back */ tint?: V };
+export type One = { kind: Kind; pos: V; /** nose, up, side */ axes: readonly [V, V, V]; size: number; phase?: number; amp?: number; sun: V; /** the planet it belongs to: centre and radius */ near?: readonly [number, number, number, number]; gain: number; fade?: number; /** how hard the engine pushes, 0 to 1 */ burn?: number; /** it may be inside the glass sphere, which then does not hide it */ inside?: boolean; /** the colour its planet throws back */ tint?: V };
 
 /** Files hold every column on its own, as steps from one point to the next. Here they become 20 bytes a point again. */
 const unpack = (from: Uint8Array, points: number, count: number): [ArrayBuffer, Uint16Array<ArrayBuffer>] => {
@@ -131,10 +131,12 @@ export function crew(gl: WebGL2RenderingContext, link: (v: string, f: string, na
     gl.uniform1i(u.uLook, 0); gl.uniform1i(u.uForm, 1); gl.uniform1i(u.uShadow, 2); gl.uniform1f(u.uHigh, 0.03);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, dark);
     const old = ships; ships = [];
+    const open = balls.slice(); open.fill(0, 28, 32); let through = false; // the same, without the glass
     for (const o of list) {
       const g = have[o.kind];
       if (!g) continue;
       const k = looks[o.kind], [f, up, s] = o.axes, z = o.size;
+      if (through !== !!o.inside) { through = !!o.inside; gl.uniform4fv(u["uBall[0]"], through ? open : balls); }
       gl.bindVertexArray(g.va);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.look);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.form);
