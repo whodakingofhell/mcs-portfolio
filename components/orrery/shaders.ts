@@ -150,12 +150,12 @@ uniform sampler2D uMap; uniform mat3 uDisc; uniform vec3 uSun; uniform float uTu
 mat2 spin; vec2 gx, gy;
 uniform float uNear; uniform vec2 uWave[4];
 ${sunGlsl}
-vec3 disc(vec2 q, float soft){ q = spin * q; vec3 g = textureGrad(uMap, q * .5 + .5, gx * soft, gy * soft).rgb;
+vec3 disc(vec2 q, float soft){ float r = length(q); if (r < .16 || r > 1.) return vec3(0.); q = spin * q; vec3 g = textureGrad(uMap, q * .5 + .5, gx * soft, gy * soft).rgb;
   // up close the picture runs out of detail, so clouds and grains of light take over
-  if (uNear > 0.) { float f = vn(vec3(q * 60., soft)) * .5 + vn(vec3(q * 170., soft)) * .3 + vn(vec3(q * 430., soft)) * .2; g *= mix(1., .35 + 1.5 * f * f * 1.6, uNear); }
-  float r = length(q), w = 0.; for (int i = 0; i < 4; i++) { float d = (r - uWave[i].x) / .06; w += uWave[i].y * exp(-d * d); }
+  if (uNear > 0.) { float f = vn(vec3(q * 60., soft)) * .5 + vn(vec3(q * 170., soft)) * .3 + (soft < 2. ? vn(vec3(q * 430., soft)) : .5) * .2; g *= mix(1., .35 + 1.5 * f * f * 1.6, uNear); }
+  float w = 0.; for (int i = 0; i < 4; i++) { float d = (r - uWave[i].x) / .06; w += uWave[i].y * exp(-d * d); }
   // around the Sun the galaxy is swept clean, then its light catches the first clouds
-  return g * g * smoothstep(1., .9, r) * (1. + 3. * w) * (smoothstep(.16, .52, r) * .97 + .015) * mix(vec3(1., .66, .36), vec3(1.), smoothstep(.22, .50, r)) * (1. + vec3(.6, .24, .04) * (1. - .8 * uNear) * (1. + 1.5 * uFl.z * exp(-uFl.y * .5)) * exp(-(r - .2) * 7.)); }
+  return g * g * smoothstep(1., .9, r) * (1. + 3. * w) * (smoothstep(.16, .52, r) * .97) * mix(vec3(1., .66, .36), vec3(1.), smoothstep(.22, .50, r)) * (1. + vec3(.6, .24, .04) * (1. - .8 * uNear) * (1. + 1.5 * uFl.z * exp(-uFl.y * .5)) * exp(-(r - .2) * 7.)); }
 float line(float x, float w){ float f = fwidth(x) + 1e-5; return smoothstep(f * .9 + w, w, abs(x)); }
 /** Rings and fine marks, like the edge of an astrolabe. */
 float cut(vec3 n){
@@ -180,7 +180,7 @@ void main(){
   spin = mat2(cos(uTurn), sin(uTurn), -sin(uTurn), cos(uTurn));
   vec2 mid = spin * (A + B * clamp(-A.y / B.y, 0., far)).xz / .93 * .5; gx = clamp(dFdx(mid), -.05, .05); gy = clamp(dFdy(mid), -.05, .05);
   float mid0 = -dot(A, B), miss = length(A + B * mid0), cut0 = far, keep = 1.; vec4 star = vec4(0.);
-  if (miss < 3.2 * SR && mid0 > 0.) { float at; star = sun(n / SR, rf, uLens.z * max(.3, length(ro)) / SR, at); star.rgb *= smoothstep(3.2, 2.2, miss / SR); cut0 = min(far, at * SR); keep = 1. - star.a; }
+  if (miss < 2.8 * SR && mid0 > 0.) { float at; star = sun(n / SR, rf, uLens.z * max(.3, length(ro)) / SR, at); star.rgb *= smoothstep(2.8, 1.8, miss / SR); cut0 = min(far, at * SR); keep = 1. - star.a; }
   for (int i = 0; i < 7; i++) {
     float z = (float(i) - 3.) * .017, w = exp(-z * z * 900.) * (i == 3 ? 1. : .17), soft = 1.1 + abs(z) * 90.;
     float t = (z - A.y) / B.y; if (t >= 0. && t < cut0) g += disc((A + B * t).xz / .93, soft) * w;

@@ -35,13 +35,13 @@ void main(){
 /** Everything happens in units of the Sun's radius, in the directions of the scene. */
 export const sunGlsl = `
 uniform sampler2D uSkin; uniform vec4 uAr[${AR}], uAx[${AR}], uPr[${PR}], uPx[${PR}], uFl;
-const float SR = ${SR}; const mat3 SB = mat3(${g3(SX)}, ${g3(SY)}, ${g3(SZ)});
+uniform float uFine; const float SR = ${SR}; const mat3 SB = mat3(${g3(SX)}, ${g3(SY)}, ${g3(SZ)});
 float hs(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 /** The skin at a place on the ball. It is sheared by the slow poles, so two copies take turns. */
-vec4 skin(vec3 m, float foot, float fine){
-  vec3 k = m * SB; float c = sqrt(max(.003, 1. - k.y * k.y)), f = fract(uTime / 44.), w = abs(f * 2. - 1.); vec2 uv = vec2(atan(k.z, k.x) / 6.2831853 + ${(SPIN / 2 / Math.PI).toFixed(6)} * uTime, asin(clamp(k.y, -1., 1.)) / 3.14159265 + .5);
-  float lag = k.y * k.y * ${((SPIN * LAG * 44) / 2 / Math.PI).toFixed(5)}; vec2 gx = vec2(foot / (6.2831853 * c), 0.) * fine, gy = vec2(0., foot / 3.14159265) * fine;
-  float y = fine > 1. ? .22 + .56 * abs(fract(uv.y * fine * .89) * 2. - 1.) : uv.y; vec4 a = textureGrad(uSkin, vec2((uv.x - lag * (f - .5)) * fine, y), gx, gy), b = textureGrad(uSkin, vec2((uv.x - lag * (fract(f + .5) - .5) + .37) * fine, y), gx, gy);
+vec3 spot(vec3 m){ vec3 k = m * SB; vec2 uv = vec2(atan(k.z, k.x) / 6.2831853 + ${(SPIN / 2 / Math.PI).toFixed(6)} * uTime, asin(clamp(k.y, -1., 1.)) / 3.14159265 + .5); return vec3(uv, k.y); }
+vec4 skin(vec3 uv, float foot, float fine){
+  float f = fract(uTime / 44.), w = abs(f * 2. - 1.), lag = uv.z * uv.z * ${((SPIN * LAG * 44) / 2 / Math.PI).toFixed(5)}; float lod = log2(max(1., foot * fine * uFine * .26));
+  float y = fine > 1. ? .22 + .56 * abs(fract(uv.y * fine * .89) * 2. - 1.) : uv.y; vec4 a = textureLod(uSkin, vec2((uv.x - lag * (f - .5)) * fine, y), lod), b = textureLod(uSkin, vec2((uv.x - lag * (fract(f + .5) - .5) + .37) * fine, y), lod);
   return clamp(.45 + (mix(a, b, w) - .45) / sqrt(w * w + (1. - w) * (1. - w)), 0., 1.); }
 vec3 heat(float v){ return mix(mix(vec3(.012, .0008, .0003), vec3(.40, .034, .004), smoothstep(0., .5, v)), mix(vec3(.92, .21, .022), vec3(2.1, 1.15, .40), smoothstep(.95, 2.1, v)), smoothstep(.42, 1.22, v)); }
 /** Loops of gas over a pair of spots. Lines of the field between two opposite poles lie in planes through both, so a ray meets each loop's plane once: no marching. */
@@ -49,16 +49,16 @@ vec3 arcade(int i, vec3 ro, vec3 rd, float end, float foot, bool flare){
   vec3 P = uAr[i].xyz, E = uAx[i].xyz, S = cross(P, E), c = ro - P * .985; float a = uAr[i].w, id = float(i) * 7.3; vec3 sum = vec3(0.);
   vec3 q0 = vec3(dot(c, E), dot(c, P), dot(c, S)), v = vec3(dot(rd, E), dot(rd, P), dot(rd, S));
   float age = uFl.y, up = .35 + 1.5 * (1. - exp(-age * .16)), post = flare ? uFl.z * smoothstep(.5, 3., age) * exp(-max(0., age - 5.) * .13) : 0.;
-  for (int k = 0; k < 13; k++) {
-    float h = hs(id + float(k) + .5), g = (float(k) - 6.) * .13 + (h - .5) * .5, sg = sin(g), cg = cos(g), z0 = a * ((float(k) - 6.) * .145 + (hs(id + float(k) * 5.3) - .5) * .3), dn = v.y * sg - v.z * cg;
+  int most = uFine > 1500. ? 13 : 10; for (int k = 0; k < most; k++) { // fewer on a phone
+    float n = float(k), h = hs(id + n + .5), h2 = fract(h * 91.7), h3 = fract(h * 517.3), g = (n - 6.) * .13 + (h - .5) * .5, sg = sin(g), cg = cos(g), z0 = a * ((n - 6.) * .145 + (h2 - .5) * .3), dn = v.y * sg - v.z * cg;
     float t = -(q0.y * sg - (q0.z - z0) * cg) / (abs(dn) < 1e-3 ? 1e-3 : dn); if (t < 0. || t > end) continue;
-    vec3 q = q0 + v * t; float r = q.y * cg + (q.z - z0) * sg; if (r <= 0.) continue;
-    float A = a * (.55 + .75 * hs(id + float(k) * 3.1)), x = q.x + (hs(id + float(k) * 2.3) - .5) * a * .5 + r * (h - .5) * .9 + .06 * a * sin(r / a * 5. + h * 40.), r1 = length(vec2(x + A, r)), r2 = length(vec2(x - A, r)), psi = (x + A) / r1 - (x - A) / r2;
-    if (psi < .7) continue; float s = atan(r, x) * 3., L = sqrt(max(1e-4, 4. / (psi * psi) - 1.)); // height of this line over the spots, in half distances between them
-    float B = r * length(vec2((x + A) / (r1 * r1 * r1) - (x - A) / (r2 * r2 * r2), r / (r1 * r1 * r1) - r / (r2 * r2 * r2))), dL = 4. / (psi * psi * psi * L) * B, blur = foot * dL * min(2., .55 + .45 / max(.2, abs(dn)));
-    float K = 8., u = (L * (1. + .10 * sin(s * .9 + h * 40.) + .05 * sin(s * 2.1 - h * 70.))) * K, cell = floor(u), hh = hs(id + float(k) * 11. + cell * 1.7), d = fract(u) - .5 - (hh - .5) * .4, w = .0021 * dL * K, wb = min(.5, sqrt(w * w + blur * blur * K * K)), share = min(1., w / wb);
-    float life = .5 + .5 * sin(uTime * (.10 + .22 * hh) + hh * 60.), top = L < 2.3 ? smoothstep(2.3, 1.2, L) : 0., slant = min(2.4, 1. / max(.3, abs(dn)));
-    float flow = .72 + .28 * sin(s * 5. - uTime * (1.2 + hh * 2.) + hh * 30.);
+    vec3 q = q0 + v * t; float r = q.y * cg + (q.z - z0) * sg, A = a * (.55 + .75 * h3); if (r <= 0. || r > 2.35 * A || abs(q.x) > 2.6 * A) continue;
+    float x = q.x + (h2 - .5) * a * .5 + r * (h - .5) * .9 + .06 * a * sin(r / a * 5. + h * 40.), m1 = 1. / length(vec2(x + A, r)), m2 = 1. / length(vec2(x - A, r)), psi = (x + A) * m1 - (x - A) * m2;
+    if (psi < .8) continue; float s = 1.57 - 1.57 * x * inversesqrt(x * x + r * r), L = sqrt(max(1e-4, 4. / (psi * psi) - 1.)); if (L > 2.3) continue; // height of this line over the spots, in half distances between them
+    m1 *= m1 * m1; m2 *= m2 * m2; float B = r * length(vec2((x + A) * m1 - (x - A) * m2, r * (m1 - m2))), dL = 4. / (psi * psi * psi * L) * B, blur = foot * dL * min(2., .55 + .45 / max(.2, abs(dn)));
+    float K = 8., u = (L * (1. + .05 * sin(s * 2.7 + h * 40.))) * K, cell = floor(u), hh = hs(id + float(k) * 11. + cell * 1.7), d = fract(u) - .5 - (hh - .5) * .4, w = .0021 * dL * K, wb = min(.5, sqrt(w * w + blur * blur * K * K)), share = min(1., w / wb);
+    float life = .5 + .5 * sin(uTime * (.10 + .22 * hh) + hh * 60.), top = smoothstep(2.3, 1.2, L), slant = min(2.4, 1. / max(.3, abs(dn)));
+    float flow = .72 + .28 * sin(s * 15. - uTime * (1.2 + hh * 2.) + hh * 30.);
     float line = exp(-d * d / (wb * wb)) * share * (.02 + 3.4 * pow(hh, 5.) * life) * flow * (.6 + .9 * exp(-r / (a * .35)));
     sum += slant * top * (line * mix(vec3(1.25, .50, .09), vec3(1.5, .95, .40), smoothstep(.3, .95, hs(hh * 9.) * (1.3 - .4 * L))) + .010 * vec3(1., .45, .12));
     if (post > 0.) { float K2 = 11., e = fract(L * K2) - .5, w2 = min(.5, sqrt(pow(.0024 * dL * K2, 2.) + blur * blur * K2 * K2)), on = smoothstep(up + .06, up - .05, L) * smoothstep(up - .75, up - .2, L); sum += min(slant, 1.3) * post * on * (.25 + 1.5 * hs(floor(L * K2) * 3.3 + h * 40.)) * min(1., .0030 * dL * K2 / w2) * exp(-e * e / (w2 * w2)) * mix(vec3(.90, .38, .08), vec3(1.25, 1.0, .62), smoothstep(up - .5, up, L)) ; }
@@ -88,7 +88,7 @@ vec4 sun(vec3 ro, vec3 rd, float foot, out float at){
   if (tb < 0.) return vec4(0.);
   float fa = hit && uFl.z > 0. ? 1. : 0., age = uFl.y, blaze = uFl.z * smoothstep(0., .5, age) * exp(-max(0., age - .9) * .42);
   if (hit) {
-    at = end; vec3 m = ro + rd * end; float mu = max(.02, -dot(m, rd)), f = foot / sqrt(mu); vec4 a = skin(m, f, 1.), b = skin(m, f, 3.); float la = abs(dot(m, SB[1]));
+    at = end; vec3 m = ro + rd * end; float mu = max(.02, -dot(m, rd)), f = foot / sqrt(mu); vec3 at0 = spot(m); vec4 a = skin(at0, f, 1.), b = skin(at0, f, 3.); float la = abs(at0.z);
     float close = smoothstep(.02, .004, foot), net = a.r * mix(1., .55 + .9 * b.r, close), v = (.12 + .95 * net) * (.24 + .95 * a.b) * mix(1., .62 + .76 * mix(a.g, b.g, .5), smoothstep(.03, .008, foot));
     v = mix(v, .10 + .30 * net + .25 * a.g * net, smoothstep(.80, .92, la + (a.b - .5) * .22)); // the poles are open: gas escapes and it is dark there
     float dark = 1., hot = 0.; vec3 fl = vec3(0.);
@@ -103,23 +103,24 @@ vec4 sun(vec3 ro, vec3 rd, float foot, out float at){
     v = (v * (1. + .5 * afar) + hot * (1. + .4 * afar)) * dark; col = heat(v * mix(.62, 1.06, pow(mu, .55))) + fl + afar * vec3(.20, .055, .005) * pow(mu, .7); col += vec3(.60, .09, .010) * pow(1. - mu, 9.) * (.4 + a.r);
   }
   // the thin air around it, taken where the ray comes closest
-  vec3 near = normalize(ro + rd * tb); float h = max(0., miss - 1.), la = abs(dot(near, SB[1])), pole = smoothstep(.72, .93, la);
+  vec3 near = normalize(ro + rd * tb); float h = max(0., miss - 1.);
   if (miss > .96) {
-    vec4 s = skin(near, foot * .8, 3.), c = skin(near, .012 + h * .03, 1.);
+    vec3 n0 = spot(near); float pole = smoothstep(.72, .93, abs(n0.z));
+    vec4 c = skin(n0, .006 + h * .02, 1.), s = h < .035 ? skin(n0, foot * .8, 3.) : c;
     float spic = .005 + .020 * s.a * s.a + .005 * s.r, j = (1. - smoothstep(spic * .2, spic + foot, h)) * (hit ? smoothstep(.990, 1., miss) : 1.); air += vec3(.62, .060, .004) * j * (.10 + 1.5 * s.a * s.a + .5 * s.g) * mix(1., .45, h / (spic + foot)); // spicules
     float ray = mix(.45 + .9 * c.b, .25 + 1.1 * s.a * s.a + .3 * c.a, pole), arm = mix(.55 + 1.1 * c.b * c.b, .55, pole);
     air += vec3(1., .38, .085) * (.20 * exp(-h * 22.) * (.5 + c.b) + .085 * exp(-h * 4.4) * ray) * (hit ? smoothstep(.985, 1., miss) : 1.) * mix(1., .45, pole) + vec3(1., .46, .17) * .024 * arm * (.4 + .9 * c.a) * pow(miss, -3.4) * (hit ? 0. : 1.); air += afar * (hit ? smoothstep(.985, 1., miss) : 1.) * vec3(1., .44, .10) * (.62 * exp(-h * 6.5) + .26 * exp(-h * 2.4) * ray * ray + .05 * pow(miss, -3.) * arm);
   }
   float hide = 0.; vec3 fire = vec3(0.);
-  for (int i = 0; i < ${PR}; i++) { vec3 e = uPr[i].xyz * 1.06 - ro; float b = dot(e, rd), R = uPr[i].w * 1.35 + uPx[i].w; if (dot(e, e) - b * b > R * R) continue; vec4 k = sheet(i, ro, rd, end, foot) * (hit ? smoothstep(.95, .995, miss) : 1.); fire = fire * (1. - k.a) + k.rgb * (hit ? .4 : 1.); hide = 1. - (1. - hide) * (1. - k.a); }
+  if (miss > .95 && miss < 1.55) for (int i = 0; i < ${PR}; i++) { vec3 e = uPr[i].xyz * 1.06 - ro; float b = dot(e, rd), R = uPr[i].w * 1.35 + uPx[i].w; if (dot(e, e) - b * b > R * R) continue; vec4 k = sheet(i, ro, rd, end, foot) * (hit ? smoothstep(.95, .995, miss) : 1.); fire = fire * (1. - k.a) + k.rgb * (hit ? .4 : 1.); hide = 1. - (1. - hide) * (1. - k.a); }
   col = col * (1. - hide * .85) * (hit ? 1. : 0.);
-  vec3 arcs = vec3(0.); for (int i = 0; i < ${AR}; i++) { vec3 P = uAr[i].xyz, e = P * (1. + uAr[i].w * .8) - ro; float A = uAr[i].w, b = dot(e, rd), d2 = dot(e, e) - b * b, R = 2.7 * A; if (d2 > R * R || b > end + R) continue; arcs += arcade(i, ro, rd, end, foot, i == int(uFl.x)) + uAx[i].w * vec3(1., .46, .13) * .12 * exp(-d2 / (A * A * .8)) * (hit ? .35 : smoothstep(-R, 0., dot(P, -rd) + .25)); }
+  vec3 arcs = vec3(0.); if (miss < 1.55) for (int i = 0; i < ${AR}; i++) { vec3 P = uAr[i].xyz, e = P * (1. + uAr[i].w * .8) - ro; float A = uAr[i].w, b = dot(e, rd), d2 = dot(e, e) - b * b, R = 2.2 * A; if (d2 > R * R || b > end + R) continue; arcs += arcade(i, ro, rd, end, foot, i == int(uFl.x)) + uAx[i].w * vec3(1., .46, .13) * .12 * exp(-d2 / (A * A * .8)) * (hit ? .35 : smoothstep(-R, 0., dot(P, -rd) + .25)); }
   // a cloud thrown off by the flare: a bright front, a dark hollow, and the torn thread inside
   if (uFl.z > 0. && age > 1.) {
     float g = age - 1., go = 1. - exp(-g * .16), R = .16 + 1.05 * go; vec3 P = uAr[int(uFl.x)].xyz, C = P * (1.06 + 1.25 * go), e = C - ro; float tc = dot(e, rd); vec3 k = ro + rd * tc - C; float d = length(k), side = dot(k / max(d, 1e-4), P);
-    if (d < R * 1.5 && tc < end + .2) { vec3 dir = normalize(k + P * .3); vec4 n = skin(dir, .02, 1.), f = skin(dir, .008, 3.); n.b = mix(.5, n.b, .55); float thin = uFl.z * exp(-g * .15) * smoothstep(0., 1.2, g), sum = 0.;
-      for (int j = 0; j < 3; j++) { float rr = R * (.80 + .11 * float(j) + .20 * (n.b - .5)), w = (d - rr) / (.016 + .028 * R), w1 = max(0., w) * 1.6 + max(0., -w) * .45; sum += exp(-w1 * w1) * (.30 + .35 * float(j)); } // the front is several shells of thin threads
-      vec3 core = k + P * R * .35; float cd = length(core) / (.10 + .30 * R); arcs += thin * (vec3(1., .34, .075) * .42 * sum * smoothstep(-.6, .6, side) * (.10 + 1.5 * f.a * f.a + .5 * f.r) + vec3(1., .15, .02) * 1.1 * exp(-cd * cd * 2.) * (.3 * n.r + f.r * n.a)); }
+    if (d < R * 1.5 && tc < end + .2) { vec3 dir = normalize(k + P * .3); vec3 d0 = spot(dir); vec4 n = skin(d0, .09, 1.), f = skin(d0, .008, 3.); n.b = mix(.5, n.b, .55); float thin = uFl.z * exp(-g * .15) * smoothstep(0., 1.2, g), sum = 0.;
+      for (int j = 0; j < 3; j++) { float rr = R * (.80 + .11 * float(j) + .20 * (n.b - .5)), w = (d - rr) / (.012 + .020 * R), w1 = max(0., w) * 1.6 + max(0., -w) * .45; sum += exp(-w1 * w1) * (.30 + .35 * float(j)); } // the front is several shells of thin threads
+      vec3 core = k + P * R * .35; float cd = length(core) / (.10 + .30 * R); arcs += thin * (vec3(1., .36, .08) * .55 * sum * n.r * n.b * smoothstep(-.6, .6, side) * (.10 + 1.5 * f.a * f.a + .5 * f.r) + vec3(1., .15, .02) * 1.1 * exp(-cd * cd * 2.) * (.3 * n.r + f.r * n.a)); }
   }
   vec3 c = mix(air + fire, col + air * .5 + fire, edge) + arcs; c = mix(c, vec3(dot(c, vec3(.4, .45, .15))) * vec3(1.25, .95, .60), smoothstep(1.5, 5., c.r) * .35);
   return vec4(c, max(edge * (hit ? 1. : 0.), hide));
@@ -169,7 +170,7 @@ export function makeSun(gl: WebGL2RenderingContext, link: (v: string, f: string)
       const age = Math.max(0, s - flare.t);
       gl.uniform4fv(u["uAr[0]"], ar); gl.uniform4fv(u["uAx[0]"], ax); gl.uniform4fv(u["uPr[0]"], pr); gl.uniform4fv(u["uPx[0]"], px);
       gl.uniform4f(u.uFl, flare.i, age, age < 24 ? flare.k * Math.min(1, (24 - age) / 4) : 0, 0);
-      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, skin); gl.uniform1i(u.uSkin, 3); gl.activeTexture(gl.TEXTURE0);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, skin); gl.uniform1i(u.uSkin, 3); gl.uniform1f(u.uFine, W); gl.activeTexture(gl.TEXTURE0);
     },
   };
 }
