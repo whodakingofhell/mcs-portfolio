@@ -9,10 +9,12 @@ import { draftProjects } from "@/content/drafts";
 import { designGroups } from "@/content/gallery";
 import { screensOf } from "@/content/cases";
 import { planets } from "@/content/orrery";
+import { dares } from "@/content/proof";
 import { WorkMedia } from "@/components/home/WorkMedia";
 import { ArchitectureFlow } from "@/components/work/ArchitectureFlow";
 import { OrbitFlow } from "@/components/work/OrbitFlow";
 import { CaseOpening, NextPlanet } from "@/components/work/CaseOpening";
+import { Proof } from "@/components/proof/Proof";
 import { TimeSavedCalc } from "@/components/work/TimeSavedCalc";
 import { Facts, Items, NextLink, PageHead, Row } from "@/components/page/Page";
 import { JsonLd, pageMeta, workLd } from "@/lib/seo";
@@ -82,6 +84,7 @@ export default async function CasePage({ params }: Params) {
       <Row id="bottleneck" title="What was slow">
         <div className="page-lede grid gap-[0.8em] !max-w-[52ch]">{t.bottleneck.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}</div>
       </Row>
+      {planet && dares[slug] ? <Proof dare={dares[slug]} tint={planet.tint} /> : null}
       {planet ? (
         <section aria-labelledby="architecture" className="cs-how">
           <h2 id="architecture" className="display-2">How it works</h2>

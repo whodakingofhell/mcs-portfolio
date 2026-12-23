@@ -9,8 +9,8 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(site)) throw new Error("T
 
 export default defineConfig({
   testDir: "tests",
-  timeout: 90_000,
-  expect: { timeout: 15_000 },
+  timeout: process.env.CI ? 240_000 : 90_000, // the machines at GitHub draw the 3D about three times slower
+  expect: { timeout: process.env.CI ? 45_000 : 15_000 },
   workers: 2, // the 3D is drawn by the processor here, so more workers only make each other late
   reporter: [["list"]],
   outputDir: "node_modules/.cache/tests",

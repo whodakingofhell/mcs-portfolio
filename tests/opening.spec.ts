@@ -17,7 +17,11 @@ test("every planet leads to its project", async ({ page, request }) => {
     const link = page.getByRole("navigation", { name: "Projects" }).getByRole("link", { name: p.name, exact: true });
     await link.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { name: p.line })).toBeInViewport({ timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: p.line })).toBeInViewport().catch(async (e) => {
+      // Says where the page stood, for machines whose pictures can't be opened.
+      const now = await page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>(".orr-canvas")!; return { scroll: scrollY / innerHeight, scene: document.querySelector(".orr")!.className, lost: c.getContext("webgl2")?.isContextLost(), size: `${c.width}x${c.height}` }; });
+      throw new Error(`${p.name} did not arrive: ${JSON.stringify(now)}\n${e}`);
+    });
     const more = page.getByRole("link", { name: how(p.name) });
     await expect(more).toBeInViewport();
     expect((await request.get((await more.getAttribute("href"))!)).status(), p.name).toBe(200);
