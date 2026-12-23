@@ -142,7 +142,7 @@ const Code = ({ cue, show, say }: Desk<"code">) => {
     if (ok) used.current.add(code);
     cue.current = { n: cue.current.n + 1, code: typed, ok };
     show();
-    say(ok ? "You're in. Now try the same code again." : right ? `Refused. That code was already used, even though it has ${left} seconds left.` : "Refused. That isn't the code.");
+    say(ok ? "You're in. Now try the same code again." : right ? `Refused. That code was already used, even though it has ${left} second${left === 1 ? "" : "s"} left.` : "Refused. That isn't the code.");
   };
   return (
     <form className="pf-form" onSubmit={(e) => { e.preventDefault(); enter(); }}>
