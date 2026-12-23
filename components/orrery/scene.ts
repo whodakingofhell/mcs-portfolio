@@ -257,6 +257,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   const vis = planets.map(() => 0);
   let quiet = 0; // while the Earth rises nobody else is at the Moon
   let front = 0;
+  let passing = -1, eyes: [V, V, V, V] | null = null; // the convoy that crosses the dark on the way to Neptune, tied to the scroll
   const gaze: [number, number] = [0, 0]; // where the visitor's hand is, as the creatures notice it: slowly
   /** Everyone who is out there at this moment. */
   const visitors = (t: number, dt: number, centre: readonly V[], sunOf: (n: number) => V, gain: number): One[] => {
@@ -271,6 +272,13 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       out.push({ ...more, kind: "carrier", pos: c, axes, size: z, burn: puff(t) });
       const hole = add(add(c, n, 0.72 * z), s, -0.16 * z), out3 = (v: V): V => [dot(v, r), dot(v, u), dot(v, f)];
       flight({ from: out3(hole), via: out3(add(add(hole, s, -0.34 * z), n, 0.12 * z)), to: tall ? [0.9, 1.75, 2.8] : [-0.5, 1.15, 3], at: 0.32, secs: 15, rest: 0.25, n: 2, size: 0.075, gap: 0.06, wedge: 0 }, t + 4, [0, 0, 0], r, u, f, 1, more, out);
+    }
+    if (passing > 0 && passing < 1 && eyes) {
+      const [cam, R, U, F] = eyes, q = passing, wide = tall ? 0.62 : 1, sun = unit(add(add([R[0] * 0.8, R[1] * 0.8, R[2] * 0.8], U, 0.45), F, -0.25));
+      const go = (kind: Kind, x: number, y: number, z: number, size: number, burn: number) => out.push({ kind, sun, gain, fade: ss(0, 0.12, q) * ss(1, 0.86, q), pos: add(add(add(cam, R, x * wide), U, y), F, z), axes: facing(add(add([R[0] * 0.93, R[1] * 0.93, R[2] * 0.93], U, 0.12), F, 0.34), add(U, R, 0.1)), size, burn });
+      go("carrier", mix(-1.35, 0.15, q), mix(0.0, 0.42, q), mix(1.7, 2.5, q), 0.62 * (tall ? 0.7 : 1), 1);
+      go("tug", mix(-1.5, 0.75, q), mix(-0.5, -0.1, q), mix(1.7, 2.3, q), 0.1, 1);
+      go("tug", mix(-1.9, 0.45, q), mix(-0.62, -0.26, q), mix(1.8, 2.4, q), 0.1, 1);
     }
     planets.forEach((pl, n) => {
       vis[n] = towards(vis[n], roam || (stop >= 0 && Math.abs(n - stop) < 2) ? 1 : 0);
@@ -352,9 +360,9 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
 
     // which part of the trip this is
     let pose: Pose, gain = 1, focus = 0, dawn: V | null = null, early = false;
-    quiet = 0;
+    quiet = 0; passing = -1;
     const g = (now - pace.hero) / pace.stop, i = Math.floor(g), p = played(g - i);
-    if (w.rest) { pose = home(0); if (!tall) pose.at = [0.5, 0.06]; stop = -1; gain = w.dim ?? 1; }
+    if (w.rest) { pose = home(0); if (!tall) pose.at = [0.64, 0.06]; stop = -1; gain = w.dim ?? 1; }
     else if (now < pace.hero) { pose = home(ss(0, 1, now / pace.hero)); stop = -1; }
     else if (i < N) {
       stop = i;
@@ -362,6 +370,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       pose = p < 0.4 ? between(i ? stand(i - 1, s, 1) : home(1), stand(i, s, 0), p / 0.4) : stand(i, s, k);
       focus = ss(0.05, 0.36, p);
       if (i === MOON && p < 0.46) { const q = rise(p, s); pose = q.pose; quiet = q.on; dawn = q.sun; early = p < 0.15; }
+      if (planets[i].id === "neptune") passing = p / 0.42;
       if (p > 0.1) sharp(i);
       if (p > 0.45) sharp(i + 1);
     } else {
@@ -430,6 +439,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
 
     // ---- drawing, far to near
     company.shade(s);
+    if (!w.rest && now > 0.12 && !saver) void company.polish();
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -573,6 +583,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       planets.forEach((pl, n) => balls.set([...centre[n], pl.size], n * 4));
       if (len(cam) > 1.02) balls.set([0, 0, 0, 0.965], N * 4);
       gl.clear(gl.DEPTH_BUFFER_BIT);
+      eyes = [cam, R, U, F];
       company.draw(visitors(s, dt, centre, (n) => suns3[n] ?? lamp, gain), view, cam, balls, s);
       near.draw({ view, cam, balls, sun: day, time: s, gain: gain * (stop < 0 ? 1 : mix(1, 0.75, focus)), tall, lens: tan, height: canvas.height });
     }

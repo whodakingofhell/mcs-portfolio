@@ -86,8 +86,9 @@ void main(){
       if (uKind == 4) {
         // high white clouds, drawn out by the wind and carried around faster than the planet turns
         float run = uTime * (.05 + .03 * sin(m.y * 5.)), cr = cos(run), sr = sin(run); vec3 h = vec3(cr * m.x + sr * m.z, m.y, cr * m.z - sr * m.x);
-        vec3 bend = h + .05 * (vn(h * 5. + 3.) - .5); float a = vn(vec3(bend.x * 2.2, bend.y * 26., bend.z * 2.2)) * .55 + vn(vec3(bend.x * 7., bend.y * 60., bend.z * 7.) + 5.) * .3 + vn(vec3(bend.x * 24., bend.y * 130., bend.z * 24.)) * .15, zone = smoothstep(.45, .7, vn(vec3(h.x * 1.6, h.y * 4., h.z * 1.6) + 11.));
-        base = mix(base, vec3(.80, .90, 1.), smoothstep(.50, .84, a) * zone * .72);
+        vec3 bend = h + .09 * (vn(h * 3.5 + 3.) - .5); float a = vn(vec3(bend.x * 1.7, bend.y * 11., bend.z * 1.7)) * .58 + vn(vec3(bend.x * 5., bend.y * 27., bend.z * 5.) + 5.) * .28 + vn(vec3(bend.x * 15., bend.y * 58., bend.z * 15.)) * .14, zone = smoothstep(.34, .72, vn(vec3(h.x * 1.4, h.y * 3., h.z * 1.4) + 11.));
+        base *= 1. - .38 * smoothstep(.36, .52, a) * (1. - smoothstep(.52, .66, a)) * zone; // the cloud stands high enough to darken what is beside it
+        base = mix(base, vec3(.66, .80, .97), smoothstep(.50, .86, a) * zone * .62);
       }
     }
     vec3 e = normalize(vec3(m.z, 0., -m.x) + 1e-5), s = cross(e, m), nm = m;

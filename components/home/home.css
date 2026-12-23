@@ -257,7 +257,7 @@
 .letter [aria-invalid="true"] { border-bottom-color: #ff8f86; }
 .letter fieldset { display: flex; flex-wrap: wrap; gap: 0 0.7em; margin: 0; padding: 0; border: 0; }
 .letter legend { float: left; margin-right: 0.1em; padding: 0; }
-.letter-pick { position: relative; padding-inline: 0.1em; color: #a7b0b4; cursor: pointer; transition: color 0.25s; }
+.letter-pick { position: relative; padding-inline: 0.1em; color: #c6cfd2; cursor: pointer; transition: color 0.25s; }
 .letter-pick:hover, .letter-pick:has(:checked) { color: #fff; }
 .letter-pick:has(:checked) { box-shadow: inset 0 -2px #fff; }
 .letter-pick:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }

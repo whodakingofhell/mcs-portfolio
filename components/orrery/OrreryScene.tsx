@@ -57,14 +57,14 @@ function labels(tags: HTMLElement[], text: HTMLElement[]) {
       discs.forEach((d, i) => {
         if (!d.seen) return;
         const [w, h] = size[i], rx = d.r * (planets[i].id === "saturn" ? 2.3 : 1) + 7, ry = d.r + 5;
-        const spots = [[rx, -h / 2], [-rx - w, -h / 2], ...[0.5, 0.2, 0.8, 0].flatMap((f) => { const x = Math.min(W - 10 - w, Math.max(10, d.x - w * f)) - d.x; return [[x, ry], [x, -ry - h]]; })];
+        const spots = [[rx, -h / 2], [-rx - w, -h / 2], ...[0.5, 0.2, 0.8, 0].flatMap((f) => { const x = Math.min(W - 10 - w, Math.max(10, d.x - w * f)) - d.x; return [[x, ry], [x, -ry - h]]; }), ...[0.2, 0.8].flatMap((f) => { const x = Math.min(W - 10 - w, Math.max(10, d.x - w * f)) - d.x; return [[x, ry + h + 3], [x, -ry - 2 * h - 3]]; })];
         const cost = spots.map(([x, y], k) => {
           const b: Box = [d.x + x, d.y + y, d.x + x + w, d.y + y + h];
           let c = k * 1.5 - (k === side[i] ? 9 : 0);
           c += (Math.max(0, 8 - b[0]) + Math.max(0, b[2] - W + 8) + Math.max(0, 62 - b[1]) + Math.max(0, b[3] - H + 8)) * 20;
           c += round(b, core.x, core.y, core.r * 0.72) * 6 + round(b, core.x, core.y, core.r) * 0.9;
           discs.forEach((o, n) => { if (n !== i) c += round(b, o.x, o.y, o.r + 3) * 12; });
-          for (const q of taken) c += over(b, q) ? 200 + over(b, q) : 0;
+          for (const q of taken) c += over(b, q) ? 1500 + over(b, q) : 0; // two names on top of each other can't be read: anything is better
           for (const q of blocks) c += over(b, q) ? 60 + over(b, q) : 0;
           return c;
         });
@@ -172,7 +172,7 @@ export function OrreryScene() {
         mark.style.setProperty("--x", `${(pin.tx - pin.x).toFixed(1)}px`);
         mark.style.setProperty("--y", `${(pin.ty - pin.y).toFixed(1)}px`);
       }
-      dotBox.classList.toggle("on", stop >= 0 && stop < planets.length);
+      dotBox.classList.toggle("on", stop >= 0 && stop < planets.length && (p < 0.6 || p > 0.94)); // out of the way of a film
       if (stop < 0 || stop >= planets.length) return;
       if (p > 0.6) load(stop + 1);
       const d = discs[stop], open = soft(0.5, 0.72, p) * (1 - soft(0.88, 0.99, p)), gate = portals[stop].style;

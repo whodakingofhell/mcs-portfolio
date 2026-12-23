@@ -63,7 +63,7 @@ export function crew(gl: WebGL2RenderingContext, link: (v: string, f: string, na
     });
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
-  const fine = Math.min(screen.width, screen.height) > 700 ? 2048 : 1024, sharp = gl.getExtension("EXT_texture_filter_anisotropic");
+  const fine = Math.min(screen.width, screen.height) > 700 ? 2048 : 1024, first = (k: Kind) => (k === "carrier" ? 1024 : k === "tug" ? fine / 2 : fine), sharp = gl.getExtension("EXT_texture_filter_anisotropic");
   const picture = async (url: string) => {
     const r = await fetch(url, { signal });
     if (!r.ok) throw new Error(url);
@@ -87,7 +87,7 @@ export function crew(gl: WebGL2RenderingContext, link: (v: string, f: string, na
       const r = await fetch(`/orrery/${kind}-${v}.bin`, { signal });
       if (!r.ok || !r.body) return;
       const raw = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-      const [look, form] = await Promise.all(["look", "form"].map((k) => picture(`/orrery/${kind}-${v}-${k}-${kind === "tug" ? fine / 2 : fine}.webp`)));
+      const [look, form] = await Promise.all(["look", "form"].map((k) => picture(`/orrery/${kind}-${v}-${k}-${first(kind)}.webp`)));
       if (signal.aborted) return;
       const [points, count, solid] = new Uint32Array(raw, 0, 3), size = new Float32Array(raw, 12, 1)[0], [verts, faces] = unpack(new Uint8Array(raw, 16), points, count), va = gl.createVertexArray()!;
       gl.bindVertexArray(va);
@@ -101,6 +101,19 @@ export function crew(gl: WebGL2RenderingContext, link: (v: string, f: string, na
       have[kind] = { va, count, solid, size, born: performance.now(), look, form };
       onLoad();
     } catch { /* offline, or an old browser: the planets are there without company */ }
+  };
+  /** The great ship is part of the first screen, so it starts with the smaller skin and gets the full one before the camera is close to it. */
+  let finer = fine === 1024;
+  const polish = async () => {
+    const g = have.carrier;
+    if (finer || !g) return;
+    finer = true;
+    try {
+      const [look, form] = await Promise.all(["look", "form"].map((k) => picture(`/orrery/carrier-${edition.carrier ?? "v2"}-${k}-${fine}.webp`)));
+      gl.deleteTexture(g.look); gl.deleteTexture(g.form);
+      g.look = look; g.form = form;
+      onLoad();
+    } catch { /* it keeps the smaller one */ }
   };
   /** `balls`: everything round that can stand in front, as centre and radius. */
   const draw = (list: readonly One[], view: Float32Array, cam: V, balls: Float32Array, time: number) => {
@@ -150,5 +163,5 @@ export function crew(gl: WebGL2RenderingContext, link: (v: string, f: string, na
     }
     gl.disable(gl.DEPTH_TEST);
   };
-  return { want, draw, shade };
+  return { want, draw, shade, polish };
 }
