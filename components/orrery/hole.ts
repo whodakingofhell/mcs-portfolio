@@ -303,13 +303,13 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
       }
       for (let i = threads.length - 1; i >= 0; i--) {
         const o = threads[i]; o.age += dt;
-        const fade = soft(0, 1.6, o.age) * (1 - soft(11, 15, o.age)) * G0; if (o.age > 15) { threads.splice(i, 1); continue; }
+        const fade = soft(0, 1.6, o.age) * (1 - soft(15, 20, o.age)) * G0; if (o.age > 20) { threads.splice(i, 1); continue; }
         o.bits.forEach((b, j) => { const was = dot(b.q, G); fall(b, t, true); const r = len(b.q); if (was * dot(b.q, G) < 0 && r > 2.4 && r < 8 && j % 13 === 6) arrive(b.q, 0.75); });
         const e = o.bits.map((b) => seen(b.q)), mid = e[e.length >> 1], long = Math.hypot(e[0][0] - e[e.length - 1][0], e[0][1] - e[e.length - 1][1]), whole = (1 - soft(1.1, 3, long)) * fade; // round until the tide wins
         if (whole > 0 && !behind(o.bits[e.length >> 1].q, mid)) for (const [z, k] of [[o.wide * 26, 1.5], [o.wide * 90, 0.16]]) dotAt(mid[0], mid[1], z * fine, o.tint.map((q) => q * whole * k) as unknown as V, 1 + long * 0.25);
         strip(o.bits.map((b, j) => {
-          const r = len(b.q), g = rate(Math.max(1.0005, r)), a = e[Math.max(0, j - 1)], c = e[Math.min(e.length - 1, j + 1)], gap = Math.hypot(a[0] - c[0], a[1] - c[1]) / (j && j < e.length - 1 ? 2 : 1), thin = Math.min(1, 0.03 / Math.max(gap, 1e-3)) ** 0.5; // the same light over a longer piece
-          const k = b.k * fade * g ** 1.6 * soft(0.8, 2.2, long) * (0.14 + 0.86 * thin) * (gap > 2.2 ? 0 : 1) * (behind(b.q, e[j]) ? 0 : 1), hot = soft(7, 2.5, r);
+          const r = len(b.q), g = rate(Math.max(1.0005, r)), a = e[Math.max(0, j - 1)], c = e[Math.min(e.length - 1, j + 1)], gap = Math.hypot(a[0] - c[0], a[1] - c[1]) / (j && j < e.length - 1 ? 2 : 1), thin = Math.min(1, 0.03 / Math.max(gap, 1e-3)) ** 0.38; // the same light over a longer piece
+          const k = b.k * fade * g ** 1.6 * soft(0.8, 2.2, long) * (0.14 + 0.86 * thin) * (gap > 5 ? 0 : 1) * (behind(b.q, e[j]) ? 0 : 1), hot = soft(7, 2.5, r);
           return { x: e[j][0], y: e[j][1], w: Math.max(1, o.wide * spot.s * (0.35 + 0.65 * thin)), c: [k * o.tint[0], k * (o.tint[1] + 0.08 * hot) * (0.12 + 0.88 * g ** 1.5), k * (o.tint[2] + 0.35 * hot) * g ** 3] as V };
         }));
       }
