@@ -106,81 +106,6 @@ class Craft(Mesh):
             for w in(out,out//2): q=os.path.join(OUT,f'{name}-v2-{tag}-{w}.webp'); (im if w==out else half).save(q,quality=78 if tag=="look" else 82 if w>1024 else 70,method=6,alpha_quality=60,exact=True); kb.append(os.path.getsize(q)//1024)
         print(f'{name}: {len(p)} points, {len(f)} faces, KB mesh/look/look half/form/form half {kb}  ao {ao.mean():.2f}',flush=True)
 
-def leviathan():
-    """A ship like an instrument: one long beam, with great columns hung from it and standing on it. They rise and fall in a slow wave, and the light of the city behind them shows in the gaps."""
-    M=Craft(4096); r=np.random.default_rng(11); N=21
-    env=lambda x:np.clip(1-np.abs((x+.10)/.80)**2.3,0,1)**.75                                          # how far the columns reach, along the beam
-    arch=lambda x:.10-.13*(x-.05)**2                                                           # the beam is bent like a bow
-    # ---- faces of the columns: four different ones, each 1000 x 2000 (z across, y down)
-    faces=[]
-    for k in range(3):
-        c=Paint(700,2000,3000,20+k); c.plates(4,4,696,1996,(240,170,200)[k],.0013,.07,.04,long=.62,deep=.0014)
-        for x0,x1 in(((.10,.17),(.83,.90)),((.44,.56),),((.24,.29),(.71,.76)))[k]: c.rect(x0*700,60,x1*700,1940,-.0075,-.2); c.plates(x0*700+2,70,x1*700-2,1930,20,.0030,.5,.12,long=.5)
-        for y in np.linspace(.12,.9,(5,7,4)[k]): c.rect(10,y*2000,690,y*2000+9,-.006,-.25); c.rect(10,y*2000-13,690,y*2000-1,.0022,.10)
-        c.windows(40,1500,660,1500+7*(9,5,12)[k],step=6,p=.40); c.rect(30,1950,670,1960,0,0,1.); c.H+=.010; faces.append(M.put(c,k*704,0,streak=(90,5),dust=.45))
-    # the narrow sides, which the visitor sees most: tall and ribbed
-    E=Paint(420,2000,3000,30); c=E; c.plates(4,4,416,1996,120,.0018,.07,.05,long=.5,deep=.0014); c.rect(190,30,230,1960,-.008,-.25); c.rect(205,40,215,1950,0,0,.65); [c.rect(160,y,260,y+14,.005,.04) for y in np.arange(60,1900,124)]; [c.rect(4,y*2000,416,y*2000+12,-.006,-.25) for y in(.18,.41,.66,.85)]; c.windows(24,1180,170,1330,p=.5); c.windows(250,560,396,680,p=.5); c.H+=.010; edge=M.put(E,2120,0,streak=(50,5),dust=.45)
-    # ---- the beam
-    A=Paint(4096,900,2048,1); c=A
-    for y0,y1,small,amp,busy,lit in((.02,.14,40,.0024,.30,.14),(.14,.40,150,.0013,.10,.03),(.60,.86,150,.0013,.10,.03),(.86,.98,40,.0024,.30,.14)): c.plates(30,y0*900,4066,y1*900,small,amp,busy,lit)
-    c.rect(150,.40*900,3950,.60*900,-.0065,-.12); c.plates(150,.41*900,3950,.59*900,34,.0032,.40,.12,long=2.4); c.rect(150,.497*900,3950,.503*900,.001,0,.8); [c.rect(x,.40*900,x+22,.60*900,.0055,.1) for x in np.linspace(260,3860,46)]
-    for x in np.linspace(.10,.92,15): c.rect(x*4096,.05*900,x*4096+10,.38*900,-.006,-.25); c.rect(x*4096,.62*900,x*4096+10,.95*900,-.006,-.25)
-    c.H+=.012; a1=M.put(A,0,2010,streak=(5,90),dust=.5)
-    half=lambda x:.010+.115*np.clip((1.0-x)/.52,0,1)**.8*(1-.72*ss(-.55,-1.0,x)); high=lambda x:.008+.085*np.clip((1.0-x)/.55,0,1)**.8*(1-.60*ss(-.5,-1.0,x))+.022*ss(.16,.12,x)*ss(-.60,-.50,x)
-    def top(u,v): x=1-2*u; e=np.abs(2*v-1); return x,arch(x)+high(x)*(.35*(1-e**7)+.65*np.clip(1-e/.90,0,1)**.8),np.sign(v-.5)*half(x)*e**.95
-    M.sheet(top,190,44,a1,A,rise=1.)
-    def under(u,v): x=1-2*u; e=np.abs(2*v-1); return x,arch(x)-high(x)*.75*(.45*(1-e**7)+.55*np.clip(1-e/.90,0,1)**.8),np.sign(v-.5)*half(x)*e**.95
-    M.sheet(under,150,24,a1,A,rise=.8,flip=True)
-    # ---- the city behind the columns: lit decks on both sides of a thin wall
-    C=Paint(3000,560,1700,3); c=C; c.rect(0,0,3000,560,0,-.25); c.plates(6,6,2994,554,30,.0035,.35,.22,long=2.)
-    for y in np.linspace(.06,.94,9): c.rect(0,y*560-3,3000,y*560+3,.004,.1); c.windows(10,y*560+5,2990,y*560+45,step=5,p=.8); c.rect(0,y*560+48,3000,y*560+52,0,0,.8)
-    c.H+=.004; c1=M.put(C,0,2920,dust=.1)
-    for sg in(-1,1):
-        M.sheet(lambda u,v,sg=sg:(.60-1.40*u,arch(.60-1.40*u)-.03-v*.36*env(.60-1.40*u),sg*(.030+.012*(1-v))),60,7,c1,flip=sg>0)
-        M.sheet(lambda u,v,sg=sg:(.55-1.25*u,arch(.55-1.25*u)+.04+(1-v)*.17*env(.55-1.25*u),sg*(.022)),50,5,c1,flip=sg>0)
-    # ---- the columns
-    def column(x,y0,y1,w,d,cut,k,free,up):
-        """x: place on the beam; y0,y1: root and tip; w: half width across; d: half thickness; cut: how slanted the tip is"""
-        fx=faces[k%3]; L=abs(y1-y0); span=min(1.,L/.62)
-        def prof(v): return (1-.30*v**2.2)
-        for sg in(-1,1):
-            q=(fx[0],fx[1]+int(fx[3]*(1-span)),fx[2],int(fx[3]*span))
-            M.sheet(lambda u,v,sg=sg:(x+sg*d*prof(v),y0+(y1-y0)*v*(1-cut*np.abs(2*u-1)**1.3*v),(2*u-1)*w*prof(v)),7,12,q,flip=(sg>0)^up,bend=lambda u,v:np.full(u.shape,free))
-            q=(edge[0],edge[1]+int(edge[3]*(1-span)),edge[2],int(edge[3]*span))
-            M.sheet(lambda u,v,sg=sg:(x+(2*u-1)*d*prof(v),y0+(y1-y0)*v*(1-cut*v),sg*w*prof(v)*(1+.0*u)),3,14,q,flip=(sg<0)^up,bend=lambda u,v:np.full(u.shape,free))
-        M.sheet(lambda u,v:(x+(2*u-1)*d*.70,y0+(y1-y0)*(1-cut*np.abs(2*v-1)**1.3),(2*v-1)*w*.70),2,7,(fx[0]+60,fx[1]+1905,500,84),flip=up,bend=lambda u,v:np.full(u.shape,free))
-    for k in range(N):
-        x=.60-1.38*k/(N-1); e=float(env(np.array(x))); 
-        if e<.05: continue
-        j=(1,.80,.94,.70,1.04,.86)[k%6]; column(x,arch(x)-.02,arch(x)-.06-.56*e*j,.035+.075*e*(.75+.25*j),.0225,.20,k,1.,False)
-        if e>.2: j=(.62,1.,.75,1.2,.55,.9)[(k*5)%6]; column(x-.012,arch(x)+.03,arch(x)+.06+.26*e**1.6*j*(1.25 if abs(x+.22)<.16 else .8),.022+.045*e*j**.5,.0165,.12,k+1,.6,True)
-    # ---- needles, thin as threads next to the rest
-    for x,z,a,b in((-.10,0,-.98,.62),(-.31,.03,-.74,.40),(.14,-.02,-.70,.33),(-.52,0,-.50,.24),(.36,0,-.45,.18)):
-        for tip in(a,b): M.sheet(lambda u,v:(x+(.0085*(1-v)**.7+.0012)*np.cos(u*2*P),arch(x)+tip*v,z+(.0085*(1-v)**.7+.0012)*np.sin(u*2*P)),7,14,(edge[0]+4,edge[1]+30,412,1900),flip=tip>0,bend=lambda u,v:np.full(u.shape,.5))
-    # ---- the stern: three quiet lamps in deep frames
-    M.sheet(lambda u,v:(-1.0+.0*u,arch(-1.0)+(u-.5)*.07,(v-.5)*.07),2,2,(faces[1][0]+60,1510,300,60),flip=False)
-    M.save('leviathan')
-def heron():
-    """The small ship of the same people: a short beam with blades that row through nothing."""
-    M=Craft(2048); arch=lambda x:.05-.16*(x-.1)**2
-    A=Paint(2048,700,1200,1); c=A
-    for y0,y1,small,amp,busy,lit in((.02,.16,40,.0028,.30,.10),(.16,.40,130,.0018,.10,.0),(.60,.84,130,.0018,.10,.0),(.84,.98,40,.0028,.30,.10)): c.plates(16,y0*700,2032,y1*700,small,amp,busy,lit)
-    c.rect(500,.41*700,1960,.59*700,-.009,-.12); c.plates(500,.42*700,1960,.58*700,30,.0045,.45,.0,long=2.); c.rect(560,.49*700,1900,.51*700,.002,0,.7)
-    c.rect(150,.30*700,430,.44*700,-.006,-.5); c.rect(150,.56*700,430,.70*700,-.006,-.5); c.rect(160,.32*700,420,.42*700,.002,-.2,.5); c.rect(160,.58*700,420,.68*700,.002,-.2,.5)
-    for x in(.30,.44,.60,.74,.88): c.rect(x*2048,20,x*2048+9,680,-.006,-.25)
-    c.H+=.012; a1=M.put(A,0,0,streak=(5,60),dust=.4)
-    half=lambda x:.012+.16*np.clip((1-x)/.75,0,1)**.8*(1-.45*ss(-.35,-1.,x)); high=lambda x:.010+.125*np.clip((1-x)/.7,0,1)**.75*(1-.5*ss(-.3,-1.,x))
-    def top(u,v): x=1-1.9*u; e=np.abs(2*v-1); return x,arch(x)+high(x)*(.35*(1-e**7)+.65*np.clip(1-e/.9,0,1)**.8),np.sign(v-.5)*half(x)*e**.95
-    def under(u,v): x=1-1.9*u; e=np.abs(2*v-1); return x,arch(x)-high(x)*.8*(.5*(1-e**7)+.5*np.clip(1-e/.9,0,1)**.8),np.sign(v-.5)*half(x)*e**.95
-    M.sheet(top,60,22,a1,A,rise=1.); M.sheet(under,50,14,a1,A,rise=.8,flip=True)
-    B=Paint(1400,420,1700,2); c=B; c.plates(4,4,1396,416,90,.0016,.12,.0,long=3.); c.rect(40,190,1360,215,-.006,-.2); c.rect(50,198,1350,207,0,0,.8); c.H+=.008; b1=M.put(B,0,720,streak=(4,40),dust=.35)
-    for k,(x,ln,ch,dr) in enumerate(((.10,.66,.23,-.06),(-.42,.50,.19,.16))):
-        for sg in(-1,1):
-            for face in(-1,1): M.sheet(lambda u,v,sg=sg,face=face:(x-.42*u*u-.10*u+(v-.5)*ch*1.5*(1-u**2.2)**.7+(v-.5)*.012,arch(x)+.02+(.32-dr)*np.sin(u*1.9)*.9-.62*u*u*(.6+dr)+face*.011*(1-u*.7)*(1-(2*v-1)**4),sg*(half(x)*.8+ln*u*(1-.12*u))),14,5,b1,B,rise=.4,flip=(sg*face)<0,bend=lambda u,v:u)
-    G=Paint(300,300,1500,3); c=G; yy,xx=np.mgrid[0:300,0:300]; d=np.hypot(xx-150,yy-150)/150; c.H+=(.012*(np.abs(d-.82)<.12)).astype(np.float32); c.E[:]=np.clip(1.2-d*1.3,0,1)*(d<.72)*(.55+.45*(np.sin(d*40)>0)); c.T-=.3*(d<.7); g1=M.put(G,1420,720,dust=0.)
-    for sg in(-1,1): M.sheet(lambda u,v:(-.905+.0*u,arch(-.9)+(v-.5)*.052,sg*.030+(u-.5)*.052),2,2,g1,flip=True)
-    M.sheet(lambda u,v:(-.90+0*u,arch(-.9)+(v-.5)*2*high(-.9)*.9,(u-.5)*2*half(-.9)*.98),2,2,(0,100,40,200),flip=True)
-    M.save('heron',out=1024)
 def manta():
     """Grazes on the light of Neptune: old, scarred, and lit from within."""
     M=Craft(4096); W,H=3000,1600; n=lambda a,b,x:ss(a,b,x)
@@ -247,5 +172,5 @@ def manta():
         for q,rr in((1,.047),(-1,.044)): tube(lambda t,o=o,ax=ax,sx=sx,sy=sy,q=q:tuple(o[i]+ax[i]*.010+.031*(sx[i]*np.cos(t*P)+q*sy[i]*np.sin(t*P)*(.62 if q>0 else .8)) for i in range(3)),lambda t,q=q:.0135*np.sin(np.clip(t,.03,.97)*P)**.5*(1.2 if q>0 else .8),14,7,(1400,200,260,120))
     M.save('manta')
 if __name__=='__main__':
-    for f in(leviathan,heron,manta):
+    for f in(manta,):
         if len(sys.argv)<3 or f.__name__ in sys.argv[2:]: f()
