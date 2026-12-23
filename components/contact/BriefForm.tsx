@@ -67,6 +67,8 @@ export function BriefForm() {
   if (status === "sent") {
     return (
       <div className="letter" role="status">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/orrery/dawn/small-v1.webp" alt="" width={520} height={327} className="letter-ship" />
         <p>Got it. Thank you.</p>
         <p className="letter-quiet">I&apos;ll reply to the email you gave me.</p>
       </div>

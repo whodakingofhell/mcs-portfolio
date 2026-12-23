@@ -15,6 +15,13 @@ export function Morning() {
           <img src={src("wide")} alt="" loading="lazy" decoding="async" />
         </picture>
         <video className="mor-clip" muted playsInline preload="none" disablePictureInPicture disableRemotePlayback tabIndex={-1} aria-hidden="true" />
+        {/* The great ship passes the sun, with two small ones ahead of it. */}
+        <div className="mor-ships" aria-hidden="true">
+          {(["giant", "small", "small"] as const).map((k, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={i} src={`/orrery/dawn/${k}-v1.webp`} alt="" width={k === "giant" ? 1100 : 520} height={k === "giant" ? 907 : 327} loading="lazy" decoding="async" />
+          ))}
+        </div>
         <canvas className="mor-letters" aria-hidden="true" />
         <h2 id="morning-title">{morning.title.map((l) => <span key={l}>{l} </span>)}</h2>
         <div className="mor-foot">

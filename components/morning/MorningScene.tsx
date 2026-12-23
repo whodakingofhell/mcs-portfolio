@@ -11,7 +11,7 @@ export type Look = { cy: number; r: number; sx: number; sy: number; p: number };
 /** Ties the sunrise to the scroll and hands the letters the edge of the Earth and the place of the sun. */
 export function MorningScene() {
   useEffect(() => {
-    const root = document.querySelector<HTMLElement>(".mor")!, video = root.querySelector("video")!, foot = root.querySelector<HTMLElement>(".mor-foot")!, time = root.querySelector<HTMLElement>(".mor-time")!;
+    const root = document.querySelector<HTMLElement>(".mor")!, video = root.querySelector("video")!, foot = root.querySelector<HTMLElement>(".mor-foot")!, ships = root.querySelector<HTMLElement>(".mor-ships")!, time = root.querySelector<HTMLElement>(".mor-time")!;
     const tell = () => { time.textContent = `It is ${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" })} in Metro Manila right now.`; };
     tell();
     const clock = setInterval(tell, 20000), ac = new AbortController(), { signal } = ac;
@@ -50,6 +50,9 @@ export function MorningScene() {
       const f = clamp((u - 0.7) / 0.16);
       foot.style.opacity = f.toFixed(3);
       foot.style.visibility = f < 0.01 ? "hidden" : "visible";
+      // the ships come out of the dark as the light reaches them, and go on with the scroll
+      ships.style.opacity = clamp((shown - 0.42) / 0.3).toFixed(3);
+      ships.style.transform = `translate3d(${((p - 1) * 14).toFixed(2)}vw, ${((1 - p) * 3).toFixed(2)}vh, 0)`;
       rise(u);
       const moving = letters?.draw(look(shown), dt, mx, my);
       if (seen && (p !== target || moving || (ready && video.seeking))) kick();
