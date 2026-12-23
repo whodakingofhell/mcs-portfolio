@@ -114,7 +114,7 @@ vec4 sun(vec3 ro, vec3 rd, float foot, out float at){
   float hide = 0.; vec3 fire = vec3(0.);
   if (miss > .95 && miss < 1.55) for (int i = 0; i < ${PR}; i++) { vec3 e = uPr[i].xyz * 1.06 - ro; float b = dot(e, rd), R = uPr[i].w * 1.35 + uPx[i].w; if (dot(e, e) - b * b > R * R) continue; vec4 k = sheet(i, ro, rd, end, foot) * (hit ? smoothstep(.95, .995, miss) : 1.); fire = fire * (1. - k.a) + k.rgb * (hit ? .4 : 1.); hide = 1. - (1. - hide) * (1. - k.a); }
   col = col * (1. - hide * .85) * (hit ? 1. : 0.);
-  vec3 arcs = vec3(0.); if (miss < 1.55) for (int i = 0; i < ${AR}; i++) { vec3 P = uAr[i].xyz, e = P * (1. + uAr[i].w * .8) - ro; float A = uAr[i].w, b = dot(e, rd), d2 = dot(e, e) - b * b, R = 2.2 * A; if (d2 > R * R || b > end + R) continue; arcs += arcade(i, ro, rd, end, foot, i == int(uFl.x)) + uAx[i].w * vec3(1., .46, .13) * .12 * exp(-d2 / (A * A * .8)) * (hit ? .35 : smoothstep(-R, 0., dot(P, -rd) + .25)); }
+  vec3 arcs = vec3(0.); if (miss < 1.55) for (int i = 0; i < ${AR}; i++) { vec3 P = uAr[i].xyz, e = P * (1. + uAr[i].w * .8) - ro; float A = uAr[i].w, b = dot(e, rd), d2 = dot(e, e) - b * b, R = 2.2 * A; if (d2 > R * R || b > end + R) continue; arcs += arcade(i, ro, rd, end, foot * (1. + 1.4 * afar), i == int(uFl.x)) + uAx[i].w * vec3(1., .46, .13) * .12 * exp(-d2 / (A * A * .8)) * (hit ? .35 : smoothstep(-R, 0., dot(P, -rd) + .25)); }
   // a cloud thrown off by the flare: a bright front, a dark hollow, and the torn thread inside
   if (uFl.z > 0. && age > 1.) {
     float g = age - 1., go = 1. - exp(-g * .16), R = .16 + 1.05 * go; vec3 P = uAr[int(uFl.x)].xyz, C = P * (1.06 + 1.25 * go), e = C - ro; float tc = dot(e, rd); vec3 k = ro + rd * tc - C; float d = length(k), side = dot(k / max(d, 1e-4), P);
