@@ -90,6 +90,13 @@ export const concepts: Concept[] = [
     skills: ["TypeScript", "Game AI (minimax)", "Realtime multiplayer", "Canvas pixel art", "PWA (offline)"],
     demo: "/play/kanto-lights/index.html",
     cover: "/lab/kanto-lights/street.webp",
+    reel: {
+      src: "/lab/kanto-lights/reel",
+      label: "Screen recording of Kanto Lights: dusk falls over the street, the Sungka house opens, and a guest plays the first turns against Lola as shells are sown around the board.",
+      caption: "Screen recording. Played by a test script.",
+      width: 1280,
+      height: 800,
+    },
   },
 ];
 

@@ -1,0 +1,15 @@
+/* The sky fills the first screen of an inner page, edge to edge, and the words sit at its foot. */
+.page:has(> .sky) { position: relative; isolation: isolate; padding-top: 0; }
+.sky { position: absolute; z-index: -1; top: 0; left: 50%; width: 100vw; height: 100svh; min-height: 36rem; transform: translateX(-50%); overflow: hidden; background: #000; }
+.sky :is(picture, img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sky img { object-fit: cover; }
+.sky canvas { opacity: 0; transition: opacity 0.9s; }
+.sky canvas.on { opacity: 1; }
+.page > .sky + .page-head { min-height: 100svh; align-content: end; padding-block: calc(var(--bar) + 40svh) clamp(2rem, 5vw, 4rem); }
+@media (min-aspect-ratio: 9/10) { .page > .sky + .page-head { padding-top: calc(var(--bar) + 2rem); } }
+.sky + .page-head > div { max-width: 60rem; }
+/* Words that cross the light keep a dark edge. */
+.sky + .page-head :is(h1, p, a:not(.btn-primary)) { text-shadow: 0 0 1.2rem #000a, 0 0 3px #0009; }
+/* Where facts sit over the sky, its foot goes darker and the grey labels go lighter. */
+.sky:has(+ .page-head dl)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #000 4%, #000c 24%, #0006 42%, #0000 62%); }
+.sky + .page-head dt { color: #d5dcdf; }

@@ -5,6 +5,7 @@ import { getNote, notes } from "@/content/notes";
 import { getProject } from "@/content/projects";
 import { shareImage, shareSize } from "@/lib/share";
 import { site } from "@/content/site";
+import { NoteFigure } from "@/components/notes/NoteFigure";
 import { NextLink, PageHead } from "@/components/page/Page";
 import { crumbs, JsonLd, pageMeta, personId } from "@/lib/seo";
 
@@ -44,6 +45,7 @@ export default async function NotePage({ params }: Params) {
       }} />
       <PageHead back={{ href: "/notes", label: "All field notes" }} title={note.title} lede={note.summary}
         facts={[["Date", fmt(note.date)], ["Length", `${note.minutes} minutes`], ...(project ? [["Project", project.title] as [string, string]] : [])]} />
+      <div className="note-figure"><NoteFigure slug={note.slug} /></div>
       <div className="my-16 grid gap-12 md:my-28 md:ml-[33.333%]">
         {note.body.map((b, i) => (
           <section key={i} className="prose-measure grid gap-4 text-lg">

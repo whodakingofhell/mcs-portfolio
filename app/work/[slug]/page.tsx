@@ -59,7 +59,7 @@ export default async function CasePage({ params }: Params) {
           <Facts facts={facts} />
         </div>
       ) : (
-        <PageHead back={{ href: "/#work", label: "All work" }} title={project.title} lede={t.summary} badge={isDraft(slug) ? "Unlisted draft. Not linked from the site yet." : undefined} facts={facts} />
+        <PageHead back={{ href: "/#work", label: "All work" }} sky="nebula" title={project.title} lede={t.summary} badge={isDraft(slug) ? "Unlisted draft. Not linked from the site yet." : undefined} facts={facts} />
       )}
 
       {screens ? (
