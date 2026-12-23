@@ -82,6 +82,10 @@ class Craft(Mesh):
             def g(u,v):
                 q=np.stack(f(u,v),-1)*1.; du=(np.stack(f(np.clip(u+.002,0,1),v),-1)-np.stack(f(np.clip(u-.002,0,1),v),-1)); dv=(np.stack(f(u,np.clip(v+.002,0,1)),-1)-np.stack(f(u,np.clip(v-.002,0,1)),-1)); n=np.cross(du,dv); n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9; n*=-1 if flip else 1; k=low[np.clip((v*(paint.h-1)).astype(int),0,paint.h-1),np.clip((u*(paint.w-1)).astype(int),0,paint.w-1)]; q=q+n*((k-low.mean())*rise)[...,None]; return q[...,0],q[...,1],q[...,2]
         s.grid(g,nu,nv,mat,glow,flip=flip,bend=bend); e=1.5; s.t.append(np.stack([(x+e+u*(w-2*e))/s.S,(y+e+v*(h-2*e))/s.S],-1).reshape(-1,2))
+    def tube(M,path,rad,nu,nv,at,bend=None):
+        t=np.linspace(0,1,nu); c=np.stack([np.broadcast_to(np.asarray(a,float),t.shape) for a in path(t)],-1); d=np.gradient(c,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; a=np.cross(d,[0,1.,0.001]); a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-9; b=np.cross(a,d); rr=np.broadcast_to(rad(t),t.shape)
+        def f(u,v): i=np.round(u*(nu-1)).astype(int); w=v*2*P; q=c[i]+(a[i]*np.cos(w)[...,None]+b[i]*np.sin(w)[...,None])*rr[i][...,None]; return q[...,0],q[...,1],q[...,2]
+        M.sheet(f,nu,nv+1,at,mat=SKIN,flip=False,bend=bend)
     def save(s,name,out=2048,rays=90,reach=.45):
         r=np.random.default_rng(5); p,n,f,m,g,t=[np.concatenate(q) for q in(s.p,s.n,s.f,s.m,s.g,s.t)]; solid=f[~np.isin(m[f[:,0]],(VEIL,FLAME))]; tree=BVHTree.FromPolygons([Vector(q) for q in p],[tuple(int(i) for i in q) for q in solid]); ao=np.ones(len(p)); dirs=r.normal(size=(rays,3)); dirs/=np.linalg.norm(dirs,axis=1,keepdims=True); size=np.abs(p).max()
         for i in range(len(p)):
@@ -93,11 +97,13 @@ class Craft(Mesh):
             ao[i]=1-hit/w.sum() if w.sum()>0 else 1.
         f=f[np.argsort(np.isin(m[f[:,0]],(VEIL,FLAME)),kind='stable')]; assert len(p)<65536
         v=np.zeros(len(p),dtype=[('p','<i2',4),('n','i1',4),('x','u1',4),('t','<u2',2)]); v['p'][:,:3]=np.round(p/size*32767); v['p'][:,3]=np.round(np.clip(np.concatenate(s.w),0,1)*32767); v['n'][:,:3]=np.round(n*127); v['x'][:,0]=np.clip(ao,0,1)*255; v['x'][:,1]=m; v['x'][:,2]=np.clip(g,0,1)*255; v['t']=np.round(np.clip(t,0,1)*65535)
-        cnt=int((~np.isin(m[f[:,0]],(VEIL,FLAME))).sum())*3; raw=np.array([len(p),f.size,cnt],'<u4').tobytes()+np.array([size],'<f4').tobytes()+v.tobytes()+f.astype('<u2').tobytes(); z=gzip.compress(raw,9,mtime=0); open(os.path.join(OUT,name+'-v2.bin'),'wb').write(z)
+        cnt=int((~np.isin(m[f[:,0]],(VEIL,FLAME))).sum())*3; wide=lambda a: (lambda d: (d&255).astype(np.uint8).tobytes()+(d>>8).astype(np.uint8).tobytes())(np.diff(a.astype(np.int64),prepend=0)&65535); slim=lambda a: (np.diff(a.astype(np.int64),prepend=0)&255).astype(np.uint8).tobytes()
+        # every column on its own, as steps from one point to the next: this packs to about half
+        raw=np.array([len(p),f.size,cnt],'<u4').tobytes()+np.array([size],'<f4').tobytes()+b''.join(wide(v['p'][:,i]) for i in range(4))+b''.join(wide(v['t'][:,i]) for i in range(2))+b''.join(slim(v['n'][:,i]) for i in range(3))+b''.join(slim(v['x'][:,i]) for i in range(3))+b''.join(wide(f[:,i]) for i in range(3)); z=gzip.compress(raw,9,mtime=0); open(os.path.join(OUT,name+'-v2.bin'),'wb').write(z)
         k=s.S//out; box=lambda a: a.reshape(out,k,out,k,-1).mean((1,3)); col=np.clip(box(s.col),0,1)**(1/2.2); look=np.concatenate([col,np.clip(box(s.em)*1.25,0,1)],-1); sl=box(s.sl); sl=sl/np.sqrt(1+(sl**2).sum(-1,keepdims=True)); form=np.concatenate([sl*.5+.5,np.clip(box(s.ht)/HI,0,1)],-1); kb=[len(z)//1024]
         for tag,a in(('look',look),('form',form)):
-            im=Image.fromarray(np.round(a*255).astype(np.uint8))
-            for w in(out,out//2): q=os.path.join(OUT,f'{name}-v2-{tag}-{w}.webp'); im.resize((w,w),Image.LANCZOS).save(q,quality=78 if tag=="look" else 84,method=6,alpha_quality=60,exact=True); kb.append(os.path.getsize(q)//1024)
+            im=Image.fromarray(np.round(a*255).astype(np.uint8)); half=Image.merge(im.mode,[q.resize((out//2,out//2),Image.LANCZOS) for q in im.split()]) # channel by channel: colour under no light must stay
+            for w in(out,out//2): q=os.path.join(OUT,f'{name}-v2-{tag}-{w}.webp'); (im if w==out else half).save(q,quality=78 if tag=="look" else 82 if w>1024 else 70,method=6,alpha_quality=60,exact=True); kb.append(os.path.getsize(q)//1024)
         print(f'{name}: {len(p)} points, {len(f)} faces, KB mesh/look/look half/form/form half {kb}  ao {ao.mean():.2f}',flush=True)
 
 def leviathan():
@@ -225,10 +231,7 @@ def manta():
     M.sheet(even(side(1)),121,40,t1,T,rise=.8,mat=SKIN,flip=True); M.sheet(even(side(-1)),121,34,u1,U,rise=.5,mat=SKIN)
     # tail, horns, crest: pieces of the same skin
     strip=(400,300,900,420)
-    def tube(path,rad,nu,nv,at,bend=None):
-        t=np.linspace(0,1,nu); c=np.stack([np.broadcast_to(np.asarray(a,float),t.shape) for a in path(t)],-1); d=np.gradient(c,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; a=np.cross(d,[0,1.,0.001]); a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-9; b=np.cross(a,d); rr=np.broadcast_to(rad(t),t.shape)
-        def f(u,v): i=np.round(u*(nu-1)).astype(int); w=v*2*P; q=c[i]+(a[i]*np.cos(w)[...,None]+b[i]*np.sin(w)[...,None])*rr[i][...,None]; return q[...,0],q[...,1],q[...,2]
-        M.sheet(f,nu,nv+1,at,mat=SKIN,flip=False,bend=bend)
+    tube=M.tube
     tube(lambda t:(-.30-1.25*t,.02+.02*np.sin(t*5),0*t),lambda t:.055*(1-t)**1.4+.0025,70,10,(300,760,1100,300))
     for sg in(-1,1):
         tube(lambda t,sg=sg:(.24+.40*t-.10*t*t,.0-.15*t*t+.03*np.sin(t*P),sg*(.105+.05*np.sin(t*2.6)-.05*t)),lambda t:.040*(1-t)**.55*(1+.25*np.sin(t*P))+.003,22,12,(1250,40,360,300))
@@ -243,5 +246,6 @@ def manta():
         M.sheet(lambda u,v,o=o,ax=ax,sx=sx,sy=sy:tuple(o[i]+.027*(ax[i]*np.sqrt(np.maximum(0,1-np.minimum(1,((2*u-1)**2+(2*v-1)**2)*.62)))+sx[i]*(2*u-1)*.79+sy[i]*(2*v-1)*.79) for i in range(3)),14,14,e1,mat=LIGHT,flip=False)
         for q,rr in((1,.047),(-1,.044)): tube(lambda t,o=o,ax=ax,sx=sx,sy=sy,q=q:tuple(o[i]+ax[i]*.010+.031*(sx[i]*np.cos(t*P)+q*sy[i]*np.sin(t*P)*(.62 if q>0 else .8)) for i in range(3)),lambda t,q=q:.0135*np.sin(np.clip(t,.03,.97)*P)**.5*(1.2 if q>0 else .8),14,7,(1400,200,260,120))
     M.save('manta')
-for f in(leviathan,heron,manta):
-    if len(sys.argv)<3 or f.__name__ in sys.argv[2:]: f()
+if __name__=='__main__':
+    for f in(leviathan,heron,manta):
+        if len(sys.argv)<3 or f.__name__ in sys.argv[2:]: f()

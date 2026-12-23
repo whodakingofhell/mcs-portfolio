@@ -205,7 +205,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     ],
     earth: [],
     moon: [
-      { kind: "moth", at: [-0.8, 0.74, 0.95], tall: [-0.4, 1, 0.8], size: 0.58, head: [0.5, 0.82, 0.1], up: [-0.28, 0.3, 0.9], sway: [0.12, 0.1, 0.1], phase: 0 },
+      { kind: "moth", at: [-0.8, 0.58, 0.95], tall: [-0.4, 0.92, 0.8], size: 0.58, head: [0.5, 0.82, 0.1], up: [-0.28, 0.3, 0.9], sway: [0.12, 0.1, 0.1], phase: 0 },
       { kind: "moth", at: [0.95, 0.95, 0.2], tall: [0.8, -0.8, 0.8], size: 0.26, head: [-0.7, 0.6, 0.2], up: [0.2, 0.4, 0.88], sway: [0.16, 0.12, 0.1], phase: 2.4 },
       { kind: "moth", at: [0.35, -1.15, 0.5], tall: [0.1, 1.45, 0.2], size: 0.18, head: [-0.3, 0.8, 0.4], up: [0.6, 0.4, 0.6], sway: [0.14, 0.1, 0.1], phase: 4.4 },
     ],

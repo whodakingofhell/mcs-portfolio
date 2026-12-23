@@ -12,6 +12,10 @@ vec3 bend(vec3 p, float free){
   }
   else if (mode == 7) { float beat = s * 1.7 - free * 1.5 + p.x * 1.6; p.y += k * free * .16 * sin(beat); p.x -= k * free * .07 * cos(beat); }
   else if (mode == 2) { float e = abs(p.z), tail = max(0., -p.x - .3); p.y += k * (.36 * pow(e, 1.6) * sin(s * 1.0 - e * 1.8) - .035 * sin(s) + tail * .20 * sin(s + p.x * 3.4)); p.x -= k * .05 * e * cos(s - e * 1.8); p.z += tail * .16 * sin(s * .7 + p.x * 2.6); p.y += k * .035 * smoothstep(.25, .6, p.x) * sin(s * 1.6 + p.z * 9.); }
+  else if (mode == 1) { float d = (1. - p.x) * .5; p.z += k * .17 * sin(p.x * 4.6 + s * 1.3) * (.12 + d); p.y += k * .12 * sin(p.x * 3.1 + s * .95 + 1.) * (.10 + d); }
+  else if (mode == 3) { float e = abs(p.z), wing = smoothstep(.04, .14, e) * smoothstep(-1.15, -.2, p.x), an = k * sign(p.z) * wing * (.26 + .50 * sin(s * 1.7 - e * .9 + p.x * .9)); float c = cos(an), z = sin(an); p.yz = vec2(c * p.y + z * p.z, c * p.z - z * p.y); p.y -= k * .05 * sin(s * 1.7); float trail = max(0., -p.x - .45); p.y += k * trail * .22 * sin(s * 1.7 + p.x * 4.); p.z += k * trail * .10 * sin(s * 1.1 + p.x * 5.) * sign(p.z); }
+  else if (mode == 4) p += k * free * free * vec3(.05 * sin(s * 1.1 + p.z * 9.), .10 * sin(s * 1.3 + p.z * 14. + free * 3.), .09 * cos(s * .9 + p.y * 12. + free * 3.));
+  else if (mode == 5) { float down = max(0., .30 - p.y), beat = sin(s * 1.5 - down * 1.4), rim = smoothstep(.66, .22, p.y) * exp(-down * .8); p.xz *= 1. - k * .15 * rim * beat; p.y += k * .035 * beat; p.x += k * .11 * down * sin(p.y * 4.2 + s * .9); p.z += k * .11 * down * cos(p.y * 3.6 + s * .75); }
   return p;
 }
 void main(){
@@ -24,7 +28,7 @@ void main(){
 export const craftFrag = `#version 300 es
 precision highp float;
 in vec3 w, q, nn, m; in vec2 uv; flat in float kind; out vec4 o;
-uniform sampler2D uLook, uForm; uniform vec3 uCam, uSun, uHome, uGlow; uniform vec4 uBall[9], uNear; uniform float uGain, uTime, uFade, uScale, uHigh, uCity, uSkin; uniform vec3 uUp;
+uniform sampler2D uLook, uForm; uniform vec3 uCam, uSun, uHome, uGlow, uVeil; uniform vec4 uBall[9], uNear; uniform float uGain, uTime, uFade, uScale, uHigh, uCity, uSkin, uSheen; uniform vec3 uUp;
 ${base}
 void main(){
   vec3 to = w - uCam; float far = length(to); vec3 d = to / far, v = -d; float seen = 1.;
@@ -47,11 +51,17 @@ void main(){
   col += albedo * ao * (vec3(.045, .055, .10) + vec3(1., .62, .30) * .42 * pow(max(0., dot(n, home) * .5 + .5), 2.) + mix(vec3(1.), uGlow, .45) * .5 * close * max(0., dot(n, bounce) * .6 + .4));
   col += pow(1. - nv, 4.) * vec3(.55, .62, .85) * .10 * ao;
   col += albedo * uGlow * uCity * 5. * exp(-abs(q.z) * 17.) * (1. - abs(dot(N, uUp))) * smoothstep(.42, .0, abs(q.y - .02)) * (.6 + .4 * ao); // the city shines between the columns
+  if (kind > 2.5 && kind < 3.5) {
+    // wings, sails and bells: thin skin that glows where the sun stands behind it. The height is how thick it is.
+    float thick = clamp((form.z - .1) * 1.12, 0., 1.), back = max(0., -dot(N, uSun)) * .8 + pow(max(0., dot(d, uSun)), 3.) * .7, rim = pow(1. - nv, 3.); vec3 film = .5 + .5 * cos(6.2832 * (vec3(0., .33, .67) + nv + q.z * .5 + q.y * .7));
+    col = albedo * (l * shade + back * (1.25 - .7 * thick)) * key * .72 + albedo * ao * (vec3(.10, .11, .16) + uGlow * .22 * close) + uVeil * rim * .30 + film * rim * .12 + uGlow * light * 3. * (.7 + .3 * sin(uTime * 1.7 + q.x * 6.)) + key * l * D * F * .10;
+    float al = clamp(thick + rim * .45 + light, 0., .97) * step(.03, form.z) * uFade; col = 1. - exp(-col * 1.5 * uGain); col = pow(col, vec3(1. / 2.2)); o = vec4(col * al, al) * seen; return;
+  }
   if (uSkin > .5) {
     // wet skin: a tight shine, colours that turn with the view, light through the thin edges, and a pulse that runs out along the wings
     float thin = smoothstep(.25, 1., abs(q.z)), through = pow(max(0., dot(d, uSun) * .5 + .5), 2.) * thin; float a5 = .012, D2 = a5 / (3.14159 * pow(nh * nh * (a5 - 1.) + 1., 2.));
     vec3 film = .5 + .5 * cos(6.2832 * (vec3(0., .33, .67) + nv * 1.3 + q.z * .35 + form.z * 1.5)); float rim = pow(1. - nv, 2.5);
-    col += key * shade * l * D2 * F * .10 + film * rim * (.10 + .55 * l * sun) * ao + albedo * vec3(.4, .9, 1.2) * through * 2.2 * sun + vec3(.35, .75, 1.) * rim * rim * .30;
+    col += key * shade * l * D2 * F * .10 * uSheen + film * uSheen * 1.25 * rim * (.10 + .55 * l * sun) * ao + albedo * (uVeil + .3) * through * 2.2 * sun + (uVeil * .8 + .15) * rim * rim * .34;
     float run = .45 + 1.5 * pow(.5 + .5 * sin(abs(q.z) * 6. - uTime * 1.4 + q.x * 1.5), 5.);
     if (kind > .5 && kind < 1.5) { float lid = smoothstep(.965, .98, fract(uTime * .11)) * smoothstep(1., .985, fract(uTime * .11)); col = mix(col + albedo * .5 + vec3(1., .6, .15) * light * 1.6 + key * pow(nh, 400.) * 1.2, vec3(.02, .03, .05) + key * l * .02, lid); }
     else col += uGlow * light * 3.4 * run;
