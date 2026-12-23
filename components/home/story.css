@@ -42,10 +42,22 @@
 
 /* With motion each chapter holds the screen while its word swings round and its photo comes forward. */
 @supports (animation-timeline: view()) {
-  .motion .chapter { height: 210svh; view-timeline: --chapter block; }
+  .motion .chapter { height: 160svh; view-timeline: --chapter block; }
   .motion .chapter-in { position: sticky; top: 0; height: 100svh; }
   .motion .chapter-photo { animation: photo-in linear both; animation-timeline: --chapter; transform-origin: 50% 100%; }
   .motion .chapter-copy { animation: copy-in linear both; animation-timeline: --chapter; }
   @keyframes photo-in { entry 20% { transform: translate3d(0, 34svh, 0) scale(0.9); } contain 12% { transform: translate3d(0, 5svh, 0) scale(1); } contain 100% { transform: translate3d(0, 0, 0) scale(1.05); } }
   @keyframes copy-in { entry 90% { opacity: 0; transform: translate3d(0, 3rem, 0); } contain 20%, contain 100% { opacity: 1; transform: none; } }
 }
+
+/* On the About page the Milky Way is behind everything, so nothing brings its own black. */
+.about-page { position: relative; isolation: isolate; }
+.motion .about-page .chapter-in { background: none; }
+.motion .about-page .chapter-repeat .chapter-in::after { display: none; }
+/* Small words on the Milky Way stand in a darker patch of it, and its foot goes into the page's black. */
+.motion .about-page :is(.chapter-copy, .sec-name) { isolation: isolate; }
+.motion .about-page .chapter-copy::before { content: ""; position: absolute; z-index: -1; inset: -4rem -5rem -4rem calc(var(--gutter) * -1); background: radial-gradient(closest-side, #000000d9, #0000); }
+.motion .about-page .chapter-copy :is(ol, .chapter-title span), .motion .about-page .sec-name { color: #dfe5e8; text-shadow: 0 0 0.5rem #000; }
+.motion .about-page .chapter-copy li::marker { color: #dfe5e8; }
+.about-page::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 90svh; background: linear-gradient(#0000, #000 92%); pointer-events: none; }
+.motion .about-page .chapter-in::after { background: linear-gradient(#0000, #000000e0 45% 70%, #0000); }

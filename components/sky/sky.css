@@ -13,3 +13,7 @@
 /* Where facts sit over the sky, its foot goes darker and the grey labels go lighter. */
 .sky:has(+ .page-head dl)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #000 4%, #000c 24%, #0006 42%, #0000 62%); }
 .sky + .page-head dt { color: #d5dcdf; }
+/* Behind a whole page: it stays put while the page goes by. */
+.sky.sky-whole { position: sticky; left: 0; width: 100%; height: 100lvh; margin-bottom: -100lvh; transform: none; }
+/* Chrome cuts a flat canvas at the wrong end when a section covers part of it. A turn too small to see avoids that. */
+.sky-whole canvas { rotate: 0.003deg; }

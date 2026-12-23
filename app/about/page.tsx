@@ -5,6 +5,7 @@ import { Faq } from "@/components/home/Faq";
 import { Ring } from "@/components/home/Ring";
 import { HomeMotion } from "@/components/home/HomeMotion";
 import { Titles } from "@/components/home/Titles";
+import { Sky } from "@/components/sky/Sky";
 import { aboutPage } from "@/content/home";
 import { pageMeta } from "@/lib/seo";
 import "@/components/home/home.css";
@@ -16,7 +17,7 @@ export default function AboutPage() {
   return (
     <div className="home about-page">
       <h1 className="sr-only">About Chester Santos</h1>
-      <div className="home-back" aria-hidden="true" />
+      <Sky kind="river" whole />
       <About />
       <Offers />
       <Services />

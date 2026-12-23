@@ -6,6 +6,7 @@ uniform vec2 uSize; // canvas size in pixels
 uniform vec3 uAt;   // where the body sits and its radius, in units of the canvas height
 uniform vec2 uLook; // eased pointer, -1 to 1
 uniform float uT;
+uniform float uGo;  // how far down the page the reader is, 0 to 1
 out vec4 o;
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
 float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -173,14 +174,39 @@ vec3 sky(vec2 p){
   return c;
 }`;
 
+/** About: the Milky Way across the whole page. It turns overhead as the reader goes down, and its dust drifts. */
+const river = `
+float dense(vec2 p, float s, float b){ vec2 q=p*s, i=floor(q), f=fract(q)-.5; float r=h2(i); if(r<1.-b) return 0.; vec2 d=f-(vec2(h2(i+3.1),h2(i+7.7))-.5)*.6; return exp(-dot(d,d)*26.)*pow(h2(i+1.7),3.)*(.8+.2*sin(uT*(.4+2.*r)+r*400.)); }
+vec3 sky(vec2 p){
+  float t=uT; vec2 q=(p+uLook*vec2(.018,.012))*rot(uAt.x-uGo*1.15); q.x+=uGo*1.5-.55; q.y+=uAt.y*sin(uGo*5.);
+  float to=exp(-pow((q.x-.15)/.95,2.)), h=q.y+.10*(fbm3(vec3(q*1.7,3.))-.45); // to: 1 at the bright middle of the galaxy
+  float w=uAt.z*(.62+.75*to), band=exp(-h*h/(w*w));
+  vec3 e=vec3(q*vec2(2.6,3.4),t*.008); vec3 g=vec3(fbm3(e*1.3),fbm3(e*1.3+11.),0.)-.45;
+  float fil=1.-abs(2.*fbm(e*1.5+g*1.5)-.98), fine=1.-abs(2.*fbm3(e*5.2+g*3.+5.)-.98);
+  float lane=smoothstep(.40,.56,fbm(e*1.15+g*1.8+20.+vec3(t*.004,0.,0.)))*exp(-pow((h+.015)/(w*.62),2.));
+  float grit=smoothstep(.45,.75,fbm3(e*9.+7.));
+  vec3 col=mix(vec3(.16,.27,.66),mix(vec3(.60,.24,.56),vec3(1.,.56,.38),smoothstep(.55,1.,to)),smoothstep(.12,.62,to));
+  vec3 c=col*band*(.07+.42*to*band+1.05*pow(fil,4.)*(.35+.9*pow(fine,3.)))*(.45+.75*to)*(.75+.5*grit);
+  c+=vec3(.95,.16,.42)*pow(max(0.,fbm3(e*2.3+40.)-.56),1.2)*band*2.2*fine;
+  c+=vec3(.05,.30,.44)*pow(max(0.,fbm3(e*1.2+70.)-.50),1.4)*exp(-h*h*5.)*1.3;
+  c*=(1.-.93*lane)*.21; c*=mix(vec3(1.),vec3(1.08,.86,.80),to); // dim: the words of the page stand on it
+  float open=1.-.8*lane; c+=stars(p)*open*.9;
+  c+=(dense(p,120.,.10+.45*band)*.5+dense(p+3.,210.,.05+.45*band)*.34)*open*mix(vec3(.75,.84,1.),vec3(1.,.88,.72),to)*(.25+band);
+  return c;
+}`;
+
 const wrap = (s: string) => head + s + tail;
-export const skies = { star: wrap(star), rings: wrap(rings), comet: wrap(comet), eclipse: wrap(eclipse), nebula: wrap(nebula) } as const;
+/** For a sky that stays behind a whole page: no dark foot. */
+const wrapWhole = (s: string) => head + s + tail.replace(/ *c\*=smoothstep.*\n/, "");
+export const skies = { river: wrapWhole(river), star: wrap(star), rings: wrap(rings), comet: wrap(comet), eclipse: wrap(eclipse), nebula: wrap(nebula) } as const;
 export type SkyKind = keyof typeof skies;
 export const vertex = `#version 300 es
 void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); gl_Position=vec4(p,0.,1.); }`;
 
 /** Where each body sits: across and up from the middle, and its radius, in canvas heights. The first is for wide screens, the second for tall ones. */
 export const place: Record<SkyKind, readonly [(aspect: number) => [number, number, number], (aspect: number) => [number, number, number]]> = {
+  // for the river: its angle, its sway and its width
+  river: [() => [-0.5, 0.05, 0.2], () => [-1.05, 0.05, 0.115]],
   star: [(a) => [a * 0.24, 0.06, 0.34], (a) => [a * 0.2, 0.2, a * 0.42]],
   rings: [(a) => [a * 0.22, 0.1, 0.25], (a) => [a * 0.14, 0.22, a * 0.25]],
   comet: [(a) => [a * 0.06, 0.0, 0.34], (a) => [-a * 0.2, 0.1, a * 0.5]],

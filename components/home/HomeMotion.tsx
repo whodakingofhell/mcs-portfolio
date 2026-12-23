@@ -26,8 +26,7 @@ export function HomeMotion() {
     }
     if (still) return () => { dead = true; };
 
-    const q = (s: string) => home.querySelector<HTMLElement>(s)!;
-    const back = q(".home-back"), galaxy = q("[data-galaxy]");
+    const back = home.querySelector<HTMLElement>(".home-back"), galaxy = home.querySelector<HTMLElement>("[data-galaxy]");
     const cards = Array.from(home.querySelectorAll<HTMLElement>(".stack > *"));
     const inner = cards.map((c) => c.firstElementChild as HTMLElement);
     const fine = matchMedia("(min-width: 60rem) and (pointer: fine)").matches;
@@ -42,8 +41,8 @@ export function HomeMotion() {
       if (box.top > v || box.bottom < 0) return;
       const tops = cards.map((c) => c.getBoundingClientRect());
 
-      const dark = 1 - clamp((v * 0.95 - galaxy.getBoundingClientRect().top) / (v * 0.75));
-      if (dark !== was) { was = dark; back.style.opacity = (0.18 + 0.82 * dark).toFixed(3); } // the galaxy stays dimmer than the words
+      const dark = back && galaxy ? 1 - clamp((v * 0.95 - galaxy.getBoundingClientRect().top) / (v * 0.75)) : was;
+      if (back && dark !== was) { was = dark; back.style.opacity = (0.18 + 0.82 * dark).toFixed(3); } // the galaxy stays dimmer than the words
 
       for (let i = 0; i < cards.length; i++) {
         const r = tops[i], n = tops[i + 1];
