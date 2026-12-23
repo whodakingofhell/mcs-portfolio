@@ -10,3 +10,6 @@
 .sky + .page-head > div { max-width: 60rem; }
 /* Words that cross the light keep a dark edge. */
 .sky + .page-head :is(h1, p, a:not(.btn-primary)) { text-shadow: 0 0 1.2rem #000a, 0 0 3px #0009; }
+/* Where facts sit over the sky, its foot goes darker and the grey labels go lighter. */
+.sky:has(+ .page-head dl)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #000 4%, #000c 24%, #0006 42%, #0000 62%); }
+.sky + .page-head dt { color: #d5dcdf; }

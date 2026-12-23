@@ -144,8 +144,37 @@ vec3 sky(vec2 p){
   return c;
 }`;
 
+/** Design work: a nebula, colour with a structure underneath. Young stars light a hollow in the dust. */
+const nebula = `
+float gas(vec3 s){ vec3 w=vec3(fbm3(s*1.1+3.),fbm3(s*1.1+11.),fbm3(s*1.1+23.))-.45; return fbm(s*1.5+w*1.9); }
+vec3 sky(vec2 p){
+  float t=uT; vec3 c=stars(p)*.8; vec2 q=(p-uAt.xy)/uAt.z; vec2 l=uLook;
+  float r=length(q*vec2(.82,1.)), hollow=0.;
+  vec3 through=vec3(1.); // light that still reaches us from behind each sheet
+  vec3 glow=vec3(0);
+  for(float k=0.;k<4.;k++){
+    float z=k*.55; vec2 s=q*(1.-.07*k)+l*(.015+.02*k);
+    float g=gas(vec3(s*1.15,z+t*.006)); 
+    float wall=smoothstep(.12,1.05,r+(g-.45)*2.6);           // dust piles up around the hollow
+    float fade=1.-smoothstep(1.2,2.5,r+(g-.5)*1.1);
+    float rim=smoothstep(.34,.52,g)*(1.-smoothstep(.52,.70,g));
+    float light=1./(.42+r*r*1.1);
+    vec3 hot=mix(vec3(.16,.50,.62),vec3(.95,.30,.13),smoothstep(.25,.85,r+(g-.5)*.9)); hot=mix(hot,vec3(.55,.14,.34),smoothstep(.95,1.7,r));
+    glow+=through*hot*(pow(rim,2.4)*1.5*wall+1.5*pow(g,3.6)*(1.-wall))*light*fade*.40;
+    float dust=smoothstep(.53,.74,g)*wall*fade; through*=1.-dust*vec3(.62,.74,.84);
+    if(k<1.) hollow=wall;
+  }
+  float fine=fbm(vec3(q*7.,t*.02)); glow*=.25+1.5*fine*fine+.35*fine; glow*=mix(1.,.55+1.1*fbm3(vec3(q*2.3+4.,1.)),.8);
+  c=c*through*mix(1.,.55,hollow)+glow*.95;
+  // the young stars that do the lighting
+  for(float k=0.;k<9.;k++){ float a=h1(k+2.)*6.283, d=.36*pow(h1(k+20.),.8); vec2 e=q-vec2(cos(a),sin(a))*d+l*.03; float m=.35+.65*h1(k+50.); float ll=length(e);
+    float sp=exp(-abs(e.x)*46.)*exp(-abs(e.y)*900.)+exp(-abs(e.y)*46.)*exp(-abs(e.x)*900.);
+    c+=vec3(.74,.86,1.)*m*(exp(-ll*ll*9000.)*3.+exp(-ll*42.)*.55+sp*.7)*(.92+.08*sin(t*(.6+m)+k*4.)); }
+  return c;
+}`;
+
 const wrap = (s: string) => head + s + tail;
-export const skies = { star: wrap(star), rings: wrap(rings), comet: wrap(comet), eclipse: wrap(eclipse) } as const;
+export const skies = { star: wrap(star), rings: wrap(rings), comet: wrap(comet), eclipse: wrap(eclipse), nebula: wrap(nebula) } as const;
 export type SkyKind = keyof typeof skies;
 export const vertex = `#version 300 es
 void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); gl_Position=vec4(p,0.,1.); }`;
@@ -156,4 +185,5 @@ export const place: Record<SkyKind, readonly [(aspect: number) => [number, numbe
   rings: [(a) => [a * 0.22, 0.1, 0.25], (a) => [a * 0.14, 0.22, a * 0.25]],
   comet: [(a) => [a * 0.06, 0.0, 0.34], (a) => [-a * 0.2, 0.1, a * 0.5]],
   eclipse: [(a) => [a * 0.24, 0.08, 0.26], (a) => [a * 0.08, 0.2, a * 0.33]],
+  nebula: [(a) => [a * 0.2, 0.06, 0.4], (a) => [a * 0.1, 0.2, a * 0.5]],
 };

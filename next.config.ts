@@ -80,6 +80,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Addresses people guess.
+      { source: "/work", destination: "/#work", permanent: false },
+      { source: "/projects", destination: "/#work", permanent: false },
+      { source: "/services", destination: "/about#services", permanent: false },
+      { source: "/contact", destination: "/#contact", permanent: false },
       // Pages from the earlier version of the site.
       { source: "/motion", destination: "/lab", permanent: true },
       { source: "/watch/design-:slug", destination: "/design", permanent: true },
