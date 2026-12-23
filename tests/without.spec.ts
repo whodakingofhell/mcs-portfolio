@@ -46,3 +46,14 @@ test.describe("no scripts", () => {
     for (const p of planets) await expect(page.getByRole("link", { name: how(p.name) })).toBeVisible();
   });
 });
+
+test("when the device takes the drawing away, the projects stay", async ({ page }) => {
+  await open(page);
+  await expect(page.locator(".orr")).toHaveClass(/live/, { timeout: 40_000 });
+  await page.evaluate((at) => scrollTo({ top: innerHeight * at, behavior: "instant" }), 4);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.querySelector<HTMLCanvasElement>("canvas.orr-canvas, .orr-canvas canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await expect(page.locator(".orr")).toHaveClass(/still/);
+  await expect(page.locator(".orr-stop").getByRole("heading", { level: 2 }).filter({ visible: true }).first()).toBeVisible();
+  await readable(page);
+});

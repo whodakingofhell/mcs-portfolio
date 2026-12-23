@@ -308,6 +308,15 @@ export function OrreryScene() {
       if (signal.aborted) return;
       const un = mountOrrery(canvas, stage, where, paint, () => canvas.classList.add("on"), (r) => probe(r, true));
       if (un) { scene = un; root.classList.add("live"); } else plain();
+      // A phone short of memory can take the drawing away at any moment. The page then becomes the plain list, at the same project.
+      canvas.addEventListener("webglcontextlost", () => {
+        const at = shown;
+        endTour?.(); land(); roam(false); visit(false);
+        ac.abort(); scene?.stop(); scene = undefined;
+        root.classList.remove("live"); plain();
+        [hero, ...portals, ...words].forEach((e) => e.removeAttribute("style"));
+        (stops[at] ?? root).scrollIntoView({ behavior: "instant" });
+      }, { signal, once: true });
     }).catch(plain);
     return () => { ac.abort(); land(); endTour?.(); roam(false); visit(false); scene?.stop(); films.forEach((_, i) => drop(i)); };
   }, []);
