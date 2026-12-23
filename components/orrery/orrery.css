@@ -3,8 +3,8 @@
 .orr-canvas { opacity: 0; transition: opacity 0.9s; }
 .orr-canvas:is(.on, .still) { opacity: 1; }
 .orr-canvas.still { background: none; }
-.orr-poster { position: absolute; inset: 0 0 auto; height: 100svh; background: #000 url(/orrery/first-wide-v4.webp) center / cover; }
-@media (max-aspect-ratio: 4/5) { .orr-poster { background-image: url(/orrery/first-tall-v4.webp); } }
+.orr-poster { position: absolute; inset: 0 0 auto; height: 100svh; background: #000 url(/orrery/first-wide-v5.webp) center / cover; }
+@media (max-aspect-ratio: 4/5) { .orr-poster { background-image: url(/orrery/first-tall-v5.webp); } }
 .orr { position: relative; height: calc(var(--screens) * 100svh); }
 .orr-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; overflow: clip; color: #fff; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 

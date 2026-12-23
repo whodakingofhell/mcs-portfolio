@@ -181,7 +181,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     ? { th: VIEW + sway * 0.2, rho: 8.7 - k, y: 5.2 - k, to: [0, 0, 0], at: [0, H < 700 ? 0.36 : 0.24], roll: -0.16 }
     : { th: VIEW + sway * 0.2, rho: (6.1 - k * 0.7) * back, y: (2.35 - k * 0.5) * back, to: [0, 0, 0], at: [0.26, 0.12 - (back - 1) * 0.35], roll: -0.13 };
   const aim = () => {
-    const h = home(0), f = unit([-Math.cos(h.th) * h.rho, -h.y, -Math.sin(h.th) * h.rho]), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), c = Math.cos(h.roll), q = Math.sin(h.roll), [x, y] = tall ? [-0.52, 0.75] : [0.66, -0.42];
+    const h = home(0), f = unit([-Math.cos(h.th) * h.rho, -h.y, -Math.sin(h.th) * h.rho]), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), c = Math.cos(h.roll), q = Math.sin(h.roll), [x, y] = tall ? [-0.84, 0.66] : [0.66, -0.42];
     const a = (x - h.at[0]) * wide * (W / H), b = (y - h.at[1]) * wide; doomed = unit(add(add(f, r, a * c - b * q), u, a * q + b * c));
   };
   /** Gives the black hole its place: behind the glass, above and to the right of it, at a fixed spot in the opening view. */
