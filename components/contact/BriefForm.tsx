@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { gmailCompose } from "@/content/site";
+import { gmailCompose, site } from "@/content/site";
 import { briefRoles } from "@/content/contact";
 
 type Status = "idle" | "sending" | "sent" | "fallback" | "error";
@@ -10,11 +10,14 @@ export function BriefForm() {
   const id = useId();
   const [role, setRole] = useState<string>(briefRoles[0]);
   const [status, setStatus] = useState<Status>("idle");
+  const [letter, setLetter] = useState(""); // the visitor's words as a ready Gmail link, kept for when our own sending fails
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // The "Hire me" cards pick the matching option on their way here.
   useEffect(() => {
     const on = (e: Event) => setRole((e as CustomEvent<string>).detail);
+    const asked = new URLSearchParams(location.search).get("for");
+    if (asked && (briefRoles as readonly string[]).includes(asked)) setRole(asked);
     window.addEventListener("mcs:pick", on);
     return () => window.removeEventListener("mcs:pick", on);
   }, []);
@@ -23,6 +26,8 @@ export function BriefForm() {
     e.preventDefault();
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const bodyText = `${data.message}\n\n${data.name}${data.company ? `, ${data.company}` : ""}\n${data.email}`;
+    setLetter(gmailCompose(`Portfolio: ${role}`, bodyText));
     setStatus("sending");
     setErrors({});
     try {
@@ -46,9 +51,7 @@ export function BriefForm() {
         return;
       }
       if (res.status === 503) {
-        // Email service unavailable: open Gmail compose with the brief filled in.
-        const bodyText = `${data.message}\n\n${data.name}${data.company ? `, ${data.company}` : ""}\n${data.email}`;
-        window.open(gmailCompose(`Portfolio: ${role}`, bodyText), "_blank", "noopener,noreferrer");
+        // Email service unavailable. A link, because browsers block a tab that opens by itself after a wait.
         setStatus("fallback");
         return;
       }
@@ -64,6 +67,8 @@ export function BriefForm() {
   if (status === "sent") {
     return (
       <div className="letter" role="status">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/orrery/dawn/small-v2.webp" alt="" width={520} height={381} className="letter-ship" />
         <p>Got it. Thank you.</p>
         <p className="letter-quiet">I&apos;ll reply to the email you gave me.</p>
       </div>
@@ -74,7 +79,7 @@ export function BriefForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="letter">
       <p>
-        Hi Mark, I&apos;m{" "}
+        Hi Chester, I&apos;m{" "}
         <label className="sr-only" htmlFor={`${id}-name`}>Your name</label>
         <input id={`${id}-name`} name="name" autoComplete="name" placeholder="your name" size={11} required {...bad("name")} />{" "}
         from{" "}
@@ -109,11 +114,15 @@ export function BriefForm() {
         <button type="submit" disabled={status === "sending"}>{status === "sending" ? "Sending" : "Send it"}</button>
         <div aria-live="polite">
           {wrong.map(([k, m]) => <p key={k} id={`${id}-${k}-err`} className="field-err">{m}</p>)}
-          {status === "fallback" && <p>Gmail should open in a new tab with your letter filled in.</p>}
+          {status === "fallback" && (
+            <p>
+              Your letter is ready. <a href={letter} target="_blank" rel="noopener noreferrer" className="text-link">Send it with Gmail</a>, or write to <a href={`mailto:${site.email}`} className="text-link">{site.email}</a>.
+            </p>
+          )}
           {status === "error" && (
             <p>
               That didn&apos;t send.{" "}
-              <a href={gmailCompose(`Portfolio: ${role}`)} target="_blank" rel="noopener noreferrer" className="text-link">Email me through Gmail</a> instead.
+              <a href={letter} target="_blank" rel="noopener noreferrer" className="text-link">Send the same letter with Gmail</a> instead.
             </p>
           )}
         </div>

@@ -49,6 +49,8 @@ const nextConfig: NextConfig = {
       // Files here carry a version in their name, so browsers can keep them for good.
       { source: "/opening/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/sound/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/sky/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/hello/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       {
         source: "/play/sari-sari-rush/:path*",
@@ -78,6 +80,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Addresses people guess.
+      { source: "/work", destination: "/#work", permanent: false },
+      { source: "/projects", destination: "/#work", permanent: false },
+      { source: "/services", destination: "/about#services", permanent: false },
+      { source: "/contact", destination: "/#contact", permanent: false },
       // Pages from the earlier version of the site.
       { source: "/motion", destination: "/lab", permanent: true },
       { source: "/watch/design-:slug", destination: "/design", permanent: true },

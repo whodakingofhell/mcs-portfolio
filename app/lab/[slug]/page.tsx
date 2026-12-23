@@ -30,18 +30,19 @@ export default async function LabCase({ params }: Params) {
   const { slug } = await params;
   const lab = getLab(slug), c = getConcept(slug);
   if (!lab || !c) notFound();
+  const opening = c.film ? { ...c.film, loop: false } : c.reel;
   const at = labs.indexOf(lab), next = getConcept(labs[(at + 1) % labs.length].slug)!;
   return (
     <article className="container-page page">
       <JsonLd data={workLd(`/lab/${slug}`, c.title, lab.description, c.skills)} />
       <PageHead back={{ href: "/lab", label: "All of the Lab" }} title={c.title} lede={c.summary} badge="Concept project, not a client"
-        facts={[["Brand", c.brand], ["Kind", c.kind], ["Skills", c.skills.join(", ")], ["Year", "2026"]]}>
+        facts={[["Brand", c.brand], ["Kind", c.kind], ["Skills", c.skills.join(", ")], ["Year", "2026"]]} stage={opening && <ConceptReel {...opening} glow />}>
         {(c.demo.endsWith(".html") ? <a className="btn-primary" href={c.demo}>{lab.open}</a> : <Link className="btn-primary" href={c.demo}>{lab.open}</Link>)}
         {c.figma && <a className="text-link tap" href={c.figma} target="_blank" rel="noopener noreferrer">See the Figma file</a>}
       </PageHead>
-      <div className={`my-14 md:my-24${c.reel && c.reel.height > c.reel.width ? " mx-auto max-w-sm" : ""}`}>
-        {c.reel ? <ConceptReel {...c.reel} /> : lab.hero ? <Fig img={lab.hero} priority /> : null}
-      </div>
+      {(c.film && c.reel) || lab.hero ? (
+        <div className="my-14 md:my-24">{c.film && c.reel ? <ConceptReel {...c.reel} /> : <Fig img={lab.hero!} />}</div>
+      ) : null}
       {lab.blocks.map((b, i) => (
         <Row key={b.heading} id={`s${i}`} title={b.heading}>
           {"items" in b && <Items items={b.items} />}
@@ -50,7 +51,7 @@ export default async function LabCase({ params }: Params) {
             <div className="prose-measure grid gap-4">{b.paras.map((p) => <p key={p.slice(0, 30)}><Inline text={p} /></p>)}</div>
           )}
           {"swatches" in b && (
-            <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-5">
+            <ul className="mt-8 grid grid-cols-3 gap-4 sm:grid-cols-5">
               {b.swatches.map((s) => (
                 <li key={s.hex} className="grid content-start gap-1 text-sm">
                   <span className="mb-1 block aspect-square border border-border" style={{ background: s.hex }} aria-hidden="true" />
@@ -61,10 +62,10 @@ export default async function LabCase({ params }: Params) {
               ))}
             </ul>
           )}
-          {"images" in b && <div className={`flex flex-col gap-5 sm:flex-row sm:items-start${b.paras.length ? " mt-8" : ""}${b.images.length === 1 ? " max-w-xs" : ""}`}>{b.images.map((img) => <Fig key={img.src} img={img} />)}</div>}
+          {"images" in b && <div className={`flex flex-col gap-5 sm:flex-row sm:items-start${b.paras.length ? " mt-8" : ""}${b.images.length === 1 && b.images[0].height > b.images[0].width ? " max-w-xs" : ""}`}>{b.images.map((img) => <Fig key={img.src} img={img} />)}</div>}
         </Row>
       ))}
-      <NextLink href={`/lab/${next.slug}`} title={next.title.split(":")[0]} />
+      <NextLink href={`/lab/${next.slug}`} title={next.title.split(":")[0]} picture={next.film ?? next.reel ? { ...(next.film ?? next.reel)!, src: `${(next.film ?? next.reel)!.src}-poster.webp` } : undefined} />
     </article>
   );
 }

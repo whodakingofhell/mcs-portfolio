@@ -1,17 +1,24 @@
 import Link from "next/link";
 import { Rise } from "@/components/home/Rise";
+import { Sky } from "@/components/sky/Sky";
+import type { SkyKind } from "@/components/sky/shaders";
 
-/** Top of every inner page: a way back, a big title, a lede, and optional facts. */
-export function PageHead({ back, title, lede, facts, children, badge }: {
+/** Top of every inner page: a way back, a big title, a lede, and optional facts. With `sky`, a living scene fills the first screen behind it. */
+export function PageHead({ back, title, lede, facts, children, badge, sky, stage }: {
   back: { href: string; label: string };
   title: string;
   lede: string;
   facts?: [string, string][];
   badge?: string;
+  sky?: SkyKind;
+  /** The work itself, moving, beside the words. */
+  stage?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
-    <header className="page-head">
+    <>
+    {sky && <Sky kind={sky} />}
+    <header className={stage ? "page-head staged" : "page-head"}>
       <div>
         <Link href={back.href} className="text-link tap page-back">{back.label}</Link>
         <Rise as="h1" className={`page-title${title.length > 34 ? " long" : ""}`}>{title}</Rise>
@@ -22,14 +29,16 @@ export function PageHead({ back, title, lede, facts, children, badge }: {
           <p className="page-lede">{lede}</p>
           {children && <div className="flex flex-wrap items-center gap-x-6 gap-y-3">{children}</div>}
         </div>
-        {facts && (
-          <dl className="facts">
-            {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-          </dl>
-        )}
+        {facts && <Facts facts={facts} />}
       </div>
+      {stage && <div className="page-stage">{stage}</div>}
     </header>
+    </>
   );
+}
+
+export function Facts({ facts }: { facts: [string, string][] }) {
+  return <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
 /** One chapter of a page: a line, a heading that stays put while its content scrolls, then the content. */
@@ -47,10 +56,14 @@ export function Items({ items }: { items: readonly (readonly [string, string])[]
   return <ul className="big-list">{items.map(([h, p]) => <li key={h}><h3>{h}</h3><p>{p}</p></li>)}</ul>;
 }
 
-export function NextLink({ href, title }: { href: string; title: string }) {
+export function NextLink({ href, title, picture }: { href: string; title: string; picture?: { src: string; width: number; height: number } }) {
   return (
     <nav aria-label="Next">
-      <Link href={href} className="next-link"><span>Next</span><strong className="display-2">{title}</strong></Link>
+      <Link href={href} className={picture ? "next-link next-lit" : "next-link"}>
+        <span>Next</span><strong className="display-2">{title}</strong>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {picture && [0, 1].map((k) => <img key={k} src={picture.src} width={picture.width} height={picture.height} alt="" loading="lazy" decoding="async" />)}
+      </Link>
     </nav>
   );
 }

@@ -1,0 +1,32 @@
+# The behaviour tests in tests/, on every pull request and on ChatGPT's branches.
+name: site-tests
+on:
+  pull_request:
+  push:
+    branches: ["codex/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site-tests-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  behaviour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures-of-failures
+          path: node_modules/.cache/tests
+          retention-days: 7

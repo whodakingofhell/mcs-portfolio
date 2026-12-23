@@ -2,50 +2,80 @@
 export const work = {
   name: "Selected work",
   headline: "Built so nobody does it twice.",
-  /** Order of the case studies. Projects with a rendered shot in content/opening.ts skip the stacked cards. */
-  order: ["paios-agent-ops", "job-finder", "ai-appointment-assistant", "playvault-game-store", "skyland-real-estate"],
+  /** Order of the case studies. */
+  order: ["paios-agent-ops", "playvault-game-store", "skyland-real-estate", "ai-appointment-assistant", "bground", "point-of-sale", "citadel"],
   titles: {
     "paios-agent-ops": "PAIOS",
     "skyland-real-estate": "Philippine Skyland",
     "ai-appointment-assistant": "AI Appointment Assistant",
     "playvault-game-store": "PlayVault",
-    "job-finder": "Job Finder",
+    bground: "BGround",
+    "point-of-sale": "Point of sale",
+    citadel: "Citadel",
   } as Record<string, string>,
   kinds: {
     "paios-agent-ops": "AI agent operations",
     "skyland-real-estate": "Property search and back office",
     "ai-appointment-assistant": "Booking automation",
     "playvault-game-store": "Online shop",
-    "job-finder": "Private job desk",
+    bground: "Product photo studio",
+    "point-of-sale": "Till and stockroom",
+    citadel: "Private security guard",
   } as Record<string, string>,
 } as const;
 
-export const about = {
-  name: "About",
-  headline: "I used to answer the tickets.",
-  paras: [
-    "Most of my career has been on the support side: triaging tickets, reproducing bugs, walking people through fixes. The same questions kept coming back, so I learned to build the thing that stops them.",
-    "I started automating the parts of my own job that didn't need me, then kept going. Today I build with Next.js, TypeScript, PostgreSQL and Prisma, wire up workflows in n8n, Make and Zapier, and design interfaces in Figma.",
-    "Support still shapes every decision. If a user or a teammate has to ask how something works, I treat that as a bug.",
+/** The introduction. `lines` and `nameLines` are the same words as `promise` and `title`, broken into the lines the numbers build. */
+export const hello = {
+  title: "Hi, I'm Chester.",
+  role: "AI automation and full-stack developer in the Philippines, open to remote and local roles.",
+  promise: "I automate the work you repeat.",
+  lines: ["I automate", "the work", "you repeat."],
+  nameLines: ["Hi, I'm", "Chester."],
+  text: "Give me a task someone does by hand every week. I build the software that does it, and a person still approves anything that matters.",
+  list: [
+    { slug: "ai-appointment-assistant", name: "AI Appointment Assistant", line: "Refuses a clashing time, then alerts the team." },
+    { slug: "playvault-game-store", name: "PlayVault", line: "A game shop that tells me when an order comes in." },
+    { slug: "bground", name: "BGround", line: "Cuts out product photos without uploading them." },
+    { slug: "paios-agent-ops", name: "PAIOS", line: "Ten scheduled AI jobs, and a command that stops them all." },
   ],
+  action: "Hire me",
+  more: "More about me",
+  pick: "A role on your team",
 } as const;
 
-/** The pitch under About. Ches asked for it on 2026-12-22: say who made this site and invite employers to write. */
-export const maker = {
-  headline: "I made this site.",
-  text: [
-    "The galaxy at the top, the projects you can try, the form at the bottom. I designed and built all of it.",
-    "If it held your attention this far, that's what I'd like to do for your product. Tell me what you're building.",
+/** Who Chester is, as three glossary entries in alphabetical order. `word` needs 3D letters, see blender/type/build.py. */
+export const about = {
+  name: "Glossary",
+  entries: [
+    {
+      word: "Chester",
+      split: "Ches\u00b7ter",
+      kind: "noun",
+      senses: [
+        "AI automation and full-stack developer in the Philippines.",
+        "The person who used to answer the support tickets, and learned to build the thing that stops them.",
+        "Works in Next.js, TypeScript and PostgreSQL, wires up n8n, Make and Zapier, designs in Figma.",
+      ],
+      photo: { img: "standing", small: 640, large: 1080, w: 1080, h: 1611, sizes: "(min-width: 60rem) 66svh, 50svh", alt: "Mark Chester Santos standing in a dark barong, hands clasped" },
+    },
+    {
+      word: "Maker",
+      split: "mak\u00b7er",
+      kind: "noun",
+      senses: ["Whoever designed and built what you are looking at. Here: Chester, from the galaxy at the top to the sunrise at the bottom."],
+      photo: { img: "beanie", small: 540, large: 540, w: 540, h: 960, sizes: "540px", alt: "Mark Chester Santos relaxing in an orange beanie" },
+      action: "Hire the person who made this",
+      pick: "A role on your team",
+    },
+    {
+      word: "Repeat",
+      split: "re\u00b7peat",
+      kind: "verb",
+      senses: ["To do the same task by hand, every week, because nobody has built the thing that does it.", "What your team can stop doing."],
+      action: "Send me the work you repeat",
+      pick: "A freelance project",
+    },
   ],
-  action: "Hire the person who made this",
-  pick: "A role on your team",
-  prints: [
-    { img: "standing", large: 720, w: 720, h: 1074, alt: "Mark Chester Santos standing in a dark barong, hands clasped" },
-    { img: "graduation", large: 720, w: 720, h: 1081, alt: "Mark Chester Santos in a black and gold graduation gown" },
-    { img: "class-of-2023", large: 720, w: 720, h: 716, alt: "South Mansfield College graduation card: Congratulations, class of 2023, Mark Chester R. Santos, Bachelor of Science in Information Technology" },
-    { img: "beanie", large: 540, w: 540, h: 960, alt: "Mark Chester Santos relaxing in an orange beanie" },
-  ],
-  note: "BS Information Technology, South Mansfield College, class of 2023.",
 } as const;
 
 export const offers = {
@@ -95,11 +125,17 @@ export const ring = {
     { img: "shadeline-quote", title: "Shadeline", href: "/lab/shadeline", w: 960, h: 540, concept: true },
     { img: "playvault-shop", title: "PlayVault shop", href: "/work/playvault-game-store", w: 960, h: 600, concept: false },
     { img: "sari-hub-phone", title: "Sari-Sari Rush", href: "/lab/sari-sari-rush", w: 390, h: 844, concept: true },
-    { img: "bground-home-light", title: "BGround", href: "/design", w: 960, h: 540, concept: false },
+    { img: "bground-home", title: "BGround", href: "/work/bground", w: 960, h: 600, concept: false },
     { img: "leaddesk-board", title: "Lead Desk", href: "/lab/missed-lead-desk", w: 960, h: 540, concept: true },
     { img: "kanto-phone", title: "Kanto mobile", href: "/lab/kanto-lights", w: 390, h: 844, concept: true },
     { img: "playvault-logos", title: "PlayVault logos", href: "/design", w: 960, h: 253, concept: false },
-    { img: "bground-studio", title: "BGround studio", href: "/design", w: 960, h: 540, concept: false },
+    { img: "bground-studio", title: "BGround studio", href: "/work/bground", w: 960, h: 600, concept: false },
     { img: "playvault-filters", title: "PlayVault filters", href: "/work/playvault-game-store", w: 390, h: 664, concept: false },
   ],
+} as const;
+
+/** The /about page: everything for people who want more than the home page. */
+export const aboutPage = {
+  title: "About, services and questions",
+  description: "Who Mark Chester Santos is, two ways to hire him, four services with a small demo each, and answers to common questions.",
 } as const;

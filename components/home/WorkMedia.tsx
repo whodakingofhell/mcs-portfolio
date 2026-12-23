@@ -6,8 +6,10 @@ import { useSeen } from "./useSeen";
 /** The picture for each project. Real screens where they exist, otherwise the project's own numbers drawn live. */
 export function WorkMedia({ slug }: { slug: string }) {
   if (slug === "paios-agent-ops") return <Runs />;
-  if (slug === "ai-appointment-assistant") return <Zones />;
-  if (slug === "job-finder") return <Sift />;
+  if (slug === "ai-appointment-assistant") return <Slots />;
+  if (slug === "point-of-sale") return <Race />;
+  if (slug === "citadel") return <Siege />;
+  if (slug === "bground") return <BGround />;
   if (slug === "skyland-real-estate") return <Skyland />;
   if (slug === "playvault-game-store") return <PlayVault />;
   return null;
@@ -88,72 +90,73 @@ function Runs() {
   );
 }
 
-/* ---------- Appointment Assistant: one moment, three clocks ---------- */
-const ZONES = [["Manila", 8], ["UTC, as stored", 0], ["New York", -5]] as const;
-const clock = (min: number) => {
-  const m = ((Math.round(min) % 1440) + 1440) % 1440, h = Math.floor(m / 60);
-  return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-};
+/* ---------- Appointment Assistant: ask for a time, and see whether it is free ---------- */
+const DAY = [540, 1080] as const, TAKEN = [[600, 20], [675, 15], [840, 20], [960, 10]] as const, ASK = 20;
+const clock = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")} ${m < 720 ? "AM" : "PM"}`;
+const place = (m: number, d: number) => ({ "--x": (m - DAY[0]) / (DAY[1] - DAY[0]), "--w": d / (DAY[1] - DAY[0]) }) as React.CSSProperties;
 
-function Zones() {
-  const [t, setT] = useState(780); // 13:00 UTC
-  const [box, seen] = useSeen<HTMLDivElement>(0.4);
-  const touched = useRef(false);
-  useEffect(() => {
-    if (!seen || touched.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0, t0 = 0;
-    const run = (now: number) => {
-      t0 ||= now;
-      const k = Math.min(1, (now - t0) / 1900);
-      if (touched.current) return;
-      setT(Math.round((240 + 540 * (1 - Math.pow(1 - k, 3))) / 15) * 15);
-      if (k < 1) raf = requestAnimationFrame(run);
-    };
-    raf = requestAnimationFrame(run);
-    return () => cancelAnimationFrame(raf);
-  }, [seen]);
+function Slots() {
+  const [t, setT] = useState(850), hit = TAKEN.find(([s, d]) => s < t + ASK && s + d > t);
   return (
-    <div ref={box} className="m m-zones on-dark">
-      <ul>
-        {ZONES.map(([name, off]) => {
-          const local = t + off * 60;
-          return (
-            <li key={name}>
-              <span>{name}</span>
-              <b>{clock(local)}</b>
-              <i aria-hidden="true" style={{ "--t": local / 1440 } as React.CSSProperties} />
-            </li>
-          );
-        })}
-      </ul>
+    <div className="m m-slots on-dark">
+      <p><b>{clock(t)}</b> <span role="status">{hit ? `Refused. It overlaps the ${clock(hit[0])} booking.` : "Free. Saved, and the team gets a message."}</span></p>
+      <div className="slots" data-hit={hit ? "" : undefined} aria-hidden="true">
+        {TAKEN.map(([s, d]) => <i key={s} style={place(s, d)} />)}
+        <b style={place(t, ASK)} />
+        <span>9 AM</span><span>6 PM</span>
+      </div>
       <label>
-        <span>Move the booking</span>
-        <input type="range" className="range" min={0} max={1425} step={15} value={t} aria-valuetext={`${clock(t + 480)} in Manila, ${clock(t - 300)} in New York`}
-          onChange={(e) => { touched.current = true; setT(Number(e.target.value)); }} />
+        <span>Ask for 20 minutes. Sample calendar.</span>
+        <input type="range" className="range" min={DAY[0]} max={DAY[1] - ASK} step={5} value={t} aria-valuetext={clock(t)} onChange={(e) => setT(Number(e.target.value))} />
       </label>
     </div>
   );
 }
 
-/* ---------- Job Finder: what gets dropped, and why ---------- */
-const ROWS = [
-  [62, "Hires in one country only", 0], [78, "Title and skills match", 91], [48, "Scam wording", 0], [70, "On-site only", 0], [56, "Posted on two feeds, merged", 84], [66, "Needs a clearance", 0],
-] as const;
-
-function Sift() {
-  const [box, seen] = useSeen<HTMLDivElement>(0.45);
+/* ---------- Point of sale: two tills, one umbrella ---------- */
+function Race() {
+  const [round, setRound] = useState(0);
+  const [done, setDone] = useState(false);
+  const [box, seen] = useSeen<HTMLDivElement>(0.4);
+  useEffect(() => {
+    if (!seen) return;
+    const t = setTimeout(() => setDone(true), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1300);
+    return () => clearTimeout(t);
+  }, [seen, round]);
+  const winner = round % 2; // which till's lock lands first is chance in the real program; the demo takes turns
   return (
-    <div ref={box} className={`m m-sift on-dark${seen ? " in" : ""}`}>
-      <ul aria-label="Example of how listings are filtered">
-        {ROWS.map(([w, why, score], i) => (
-          <li key={i} className={score ? "keep" : "drop"} style={{ "--i": i, "--w": `${w}%` } as React.CSSProperties}>
-            <span className="bar" aria-hidden="true" />
-            <span className="why">{score ? why : `Dropped: ${why.toLowerCase()}`}</span>
-            {score ? <b>{score}<span className="sr-only"> out of 99 fit score</span></b> : null}
+    <div ref={box} className={`m m-race on-dark${done ? " done" : ""}`}>
+      <p className="stock"><span>Umbrellas left</span><b>{done ? 0 : 1}</b></p>
+      <ul aria-live="polite">
+        {[0, 1].map((k) => (
+          <li key={k} className={k === winner ? "won" : "lost"}>
+            <span>Till {k + 1}</span>
+            <i key={round} aria-hidden="true" />
+            <b>{done ? (k === winner ? "Sold" : "None left") : "Paying"}</b>
           </li>
         ))}
       </ul>
-      <p>Illustration of the filter rules. Listings are private, so none are shown.</p>
+      <button type="button" disabled={!done} onClick={() => { setDone(false); setRound((r) => r + 1); }}>Race again</button>
+    </div>
+  );
+}
+
+/* ---------- Citadel: the attacks it runs against itself ---------- */
+const SIEGE = [
+  ["Database injection", "Blocked"], ["Script in a form", "Blocked"], ["Reaching outside the folder", "Blocked"], ["Hidden system command", "Blocked"], ["Forged inner request", "Blocked"],
+  ["Password guessing", "Locked out"], ["Old session reused", "Refused"], ["Viewer acting as admin", "Refused"], ["Edited log line", "Caught"], ["Deleted log lines", "Caught"],
+] as const;
+
+function Siege() {
+  const [box, seen] = useSeen<HTMLDivElement>(0.4);
+  return (
+    <div ref={box} className={`m m-siege on-dark${seen ? " in" : ""}`}>
+      <ul>
+        {SIEGE.map(([a, r], i) => (
+          <li key={a} style={{ "--i": i } as React.CSSProperties}><span>{a}</span><i aria-hidden="true" /><b>{r}</b></li>
+        ))}
+      </ul>
+      <p>Some of the fourteen checks. Animation, not a live feed.</p>
     </div>
   );
 }
@@ -185,6 +188,15 @@ function PlayVault() {
       ))}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="phone" src={ui("playvault-filters")} srcSet={`${ui("playvault-filters-sm")} 390w, ${ui("playvault-filters")} 780w`} sizes="18rem" width={780} height={1328} loading="lazy" decoding="async" alt="PlayVault on a phone with the filter sheet open" />
+    </div>
+  );
+}
+
+function BGround() {
+  return (
+    <div className="m m-bg">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={ui("bground-home")} srcSet={`${ui("bground-home-sm")} 960w, ${ui("bground-home")} 1920w`} sizes="(min-width: 60rem) 60vw, 130vw" width={1920} height={1200} loading="lazy" decoding="async" alt="BGround home page: a drop zone for a product photo beside a ceramic cup on a plinth" />
     </div>
   );
 }

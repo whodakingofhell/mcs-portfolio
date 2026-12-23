@@ -27,14 +27,14 @@ P = {
    "AI tools kept losing context, and agents running on their own needed proof and an off switch. I joined an Obsidian vault to ten scheduled agent jobs, with sandboxed secrets, a hash-chained audit log and a one-command stop. 85 tests run on every push, and tests plus review caught 15 bugs, all fixed."),
  "playvault": ("PlayVault: my pre-owned game disc shop", "Next.js, TypeScript, Tailwind, Python + OpenCV, Discord webhooks", "playvault-game-store",
    "Order alerts only fired from my own laptop, so a real buyer could pay and I'd never hear about it. I moved alerts to the server, rebuilt the store with filters that show live counts, and wrote a Python script that straightened 47 tilted phone photos. Mobile Lighthouse went from 62 to 86."),
- "appt": ("AI Appointment Assistant", "Next.js, TypeScript, PostgreSQL, Discord webhooks", "ai-appointment-assistant",
-   "Booking across timezones meant back-and-forth by hand. Intake is checked on the server, times are stored in UTC, the slot is rechecked right before saving so two people can't take it, and every booking pings Discord, email and in-app."),
+ "appt": ("AI Appointment Assistant", "Node.js, Supabase (PostgreSQL), Discord webhooks", "ai-appointment-assistant",
+   "Booking by message meant back-and-forth by hand. Intake is checked on the server, times are stored in UTC, a slot that overlaps another booking is refused, and every booking sends the team a Discord message."),
  "sky": ("Skyland Homes property platform (portfolio demo)", "Next.js, TypeScript, PostgreSQL, Prisma, Vercel", "skyland-real-estate",
    "Listings came in mixed formats and deals were tracked by hand. One typed schema covers listings, profiles, deals and appraisals, with search by type and peso budget, a broker back office, and screens built for phones."),
  "uiux": ("UI/UX and brand graphics", "Figma, design systems, typography", "ui-ux-brand-graphics",
    "Screens that looked polished but made people hunt for the next step. I set the type scale and spacing before colour, build components with their states, check contrast in the file, and hand off specs a developer can build without asking."),
  "site": ("This portfolio", "Next.js, TypeScript, Tailwind CSS, Vercel", None,
-   "Designed and built by me: a role switcher, case-study pages, a contact form with a mail fallback, security headers, and a CI gate that blocks banned words and false claims before anything deploys."),
+   "Designed and built by me: a 3D opening written in WebGL2, case-study pages, a contact form with a mail fallback, security headers, and a CI gate that blocks banned words and false claims before anything deploys."),
 }
 CERTS = [("Security Awareness Training", "ISC2 via Coursera", "Aug 2023"),
          ("Python Programming: A Concise Introduction", "Wesleyan University via Coursera", "Apr 2023")]

@@ -1,0 +1,36 @@
+/* Baybayin, the old script of the Philippines: 17 letters of Noto Sans Tagalog (OFL, see baybayin-OFL.txt). */
+@font-face { font-family: Baybayin; src: url(/orrery/dawn/baybayin-v1.woff2) format("woff2"); font-display: swap; unicode-range: U+1700-171F; }
+:root { --font-signs: Baybayin; }
+/* Default: one picture with the words on it, for reduced motion and no script. */
+.mor { position: relative; background: #000; color: #fff; }
+.mor-stage { position: relative; height: 100svh; min-height: 34rem; overflow: hidden; }
+.mor-still img, .mor-clip, .mor-sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mor-still img, .mor-clip { object-fit: cover; }
+.mor-clip, .mor-sky, .mor-ships { display: none; }
+.mor-sky { pointer-events: none; }
+.mor h2 { position: absolute; left: var(--gutter); top: calc(4.5rem + 7svh); font-size: min(11vw, 21svh); font-weight: 500; font-stretch: 84%; line-height: 0.92; letter-spacing: -0.04em; }
+.mor h2 span { display: block; white-space: nowrap; }
+.mor-foot { position: absolute; inset: auto 0 0; padding: 9rem var(--gutter) calc(2.25rem + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.25rem 2.5rem; background: linear-gradient(#0000, #000c 60%, #000); }
+.mor-foot p { max-width: 42ch; font-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.375rem); line-height: 1.4; text-wrap: pretty; }
+.mor-foot div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+.mor-time { color: #d3d8de; }
+.mor.live { height: calc(var(--screens) * 100svh); }
+.mor.live .mor-stage { position: sticky; top: 0; min-height: 0; }
+.mor.live .mor-clip { display: block; opacity: 0; }
+.mor.live .mor-ships { display: block; position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.mor-ships img { position: absolute; height: auto; max-width: none; animation: mor-sail 80s linear infinite alternate; }
+.mor-ships img:nth-child(1) { left: 45%; top: 12%; width: min(25vw, 44svh); }
+.mor-ships img:nth-child(2) { left: 72%; top: 14%; width: min(3.2vw, 6svh); animation-duration: 47s; }
+.mor-ships img:nth-child(3) { left: 76.5%; top: 20%; width: min(2.7vw, 5svh); animation-duration: 41s; }
+@keyframes mor-sail { from { transform: translate3d(-1.2vw, 0.6vh, 0) rotate(-1.2deg); } to { transform: translate3d(3vw, -1vh, 0) rotate(0.8deg); } }
+.mor.live .mor-foot { opacity: 0; visibility: hidden; }
+.mor.solid .mor-sky { display: block; }
+.mor.solid .mor-ships { display: none; }
+.mor.solid h2 { opacity: 0; }
+/* The code has written every letter: the text itself takes over, in the same light. */
+.mor.read h2 { opacity: 1; transition: opacity 0.2s; }
+.mor.read h2 { width: max-content; color: transparent; background: linear-gradient(90deg, var(--a, #fff), var(--b, #fff)); background-clip: text; -webkit-background-clip: text; }
+@media (max-aspect-ratio: 4/5) { .mor h2 { top: calc(4.5rem + 5svh); font-size: min(20vw, 12svh); } }
+@media (max-aspect-ratio: 4/5) { .mor-ships img:nth-child(1) { left: 6%; top: 39%; width: 42vw; } .mor-ships img:nth-child(2) { left: 53%; top: 41%; width: 9vw; } .mor-ships img:nth-child(3) { left: 60%; top: 45%; width: 7vw; } }
+/* A phone on its side. */
+@media (max-height: 30rem) and (min-aspect-ratio: 4/5) { .mor h2 { top: 4rem; font-size: 19svh; } .mor-foot { flex-wrap: nowrap; padding-top: 4rem; padding-bottom: 1.25rem; } .mor-foot p { max-width: 44ch; font-size: 1rem; } .mor-foot div { flex: none; } }

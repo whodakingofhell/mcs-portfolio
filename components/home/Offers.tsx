@@ -5,7 +5,7 @@ import { PickLink } from "./PickLink";
 
 export function Offers() {
   return (
-    <section id="hire" aria-labelledby="hire-title" className="sec on-dark sec-offers" data-tone="black">
+    <section id="hire" aria-labelledby="hire-title" className="sec on-dark sec-offers">
       <SectionHead id="hire-title" name={offers.name} headline={offers.headline} right />
       <div className="offers">
         {offers.cards.map((c) => (

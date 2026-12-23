@@ -39,9 +39,10 @@ export const designGroups: DesignGroup[] = [
   {
     title: "BGround",
     line: "A background tool for product photos, redesigned around the one thing people came to do.",
+    href: "/work/bground",
     screens: [
-      { name: "bground-home-light", alt: "The BGround home page: the headline Clutter out. Studio shot in., a photo drop zone, and a product sitting on a 3D plinth", width: 1920, height: 1080 },
-      { name: "bground-studio", alt: "The BGround creator studio: an empty canvas on the left and backdrop, shadow and export controls on the right", width: 1920, height: 1080 },
+      { name: "bground-home", alt: "The BGround home page in its dark theme: the headline Clutter out. Studio shot in., a photo drop zone, and a ceramic cup on a 3D plinth", width: 1920, height: 1200 },
+      { name: "bground-studio", alt: "The BGround creator studio in its dark theme: an empty canvas on the left and backdrop, shadow and export controls on the right", width: 1920, height: 1200 },
     ],
   },
   {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notes } from "@/content/notes";
+import { NoteFigure } from "@/components/notes/NoteFigure";
 import { PageHead } from "@/components/page/Page";
 import { pageMeta } from "@/lib/seo";
 
@@ -10,7 +11,7 @@ const fmt = (d: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", mo
 export default function NotesPage() {
   return (
     <div className="container-page page">
-      <PageHead back={{ href: "/", label: "Home" }} title="Field notes" lede="What broke, why it hid, and what I changed. Each one takes a few minutes." />
+      <PageHead back={{ href: "/", label: "Home" }} sky="comet" title="Field notes" lede="What broke, why it hid, and what I changed. Each one takes a few minutes." />
       <ol className="note-list">
         {notes.map((n) => (
           <li key={n.slug}>
@@ -20,6 +21,7 @@ export default function NotesPage() {
                 <span>{n.summary}</span>
                 <span className="text-sm text-ink-muted">{fmt(n.date)}, {n.minutes} minutes</span>
               </span>
+              <NoteFigure slug={n.slug} bare />
             </Link>
           </li>
         ))}

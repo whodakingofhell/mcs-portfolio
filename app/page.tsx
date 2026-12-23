@@ -1,36 +1,23 @@
-import { Opening } from "@/components/opening/Opening";
-import { Shot } from "@/components/shot/Shot";
-import { shots } from "@/content/opening";
-import { Work } from "@/components/home/Work";
-import { About } from "@/components/home/About";
-import { Offers } from "@/components/home/Offers";
-import { Services } from "@/components/home/Services";
-import { Faq } from "@/components/home/Faq";
-import { Ring } from "@/components/home/Ring";
+import { Orrery } from "@/components/orrery/Orrery";
+import { Hello } from "@/components/home/Hello";
 import { Finale } from "@/components/home/Finale";
+import { Morning } from "@/components/morning/Morning";
 import { HomeMotion } from "@/components/home/HomeMotion";
+import { Titles } from "@/components/home/Titles.tsx";
 import "@/components/home/home.css";
 
-/** One continuous shot, then the work. The backdrop is shared: white, night, galaxy, white again. */
+/** Four beats, two minutes: the galaxy with one planet for each project, who built it, the letter, the sunrise. Everything else is on /about. */
 export default function HomePage() {
   return (
     <>
-      <Opening />
-      {shots.map((s) => <Shot key={s.id} shot={s} />)}
+      <Orrery />
+      <Hello />
       <div className="op-after home">
-        <div className="home-back" aria-hidden="true">
-          <i className="hb-white" />
-          <i className="hb-night" />
-          <i className="hb-flare" />
-        </div>
-        <Work />
-        <About />
-        <Offers />
-        <Services />
-        <Faq />
-        <Ring />
+        <div className="home-back" aria-hidden="true" />
         <Finale />
+        <Morning />
         <HomeMotion />
+        <Titles />
       </div>
     </>
   );

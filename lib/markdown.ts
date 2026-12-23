@@ -1,5 +1,5 @@
 import { concepts, getConcept } from "@/content/concepts";
-import { about, contact, maker, offers, work } from "@/content/home";
+import { about, aboutPage, contact, hello, offers, work } from "@/content/home";
 import { designGroups } from "@/content/gallery";
 import { faq } from "@/content/faq";
 import { labs } from "@/content/labs";
@@ -38,13 +38,17 @@ const ordered = [...work.order.map((s) => getProject(s)!), ...projects.filter((p
 const home = join(
   `# ${site.name}`,
   `${site.role} in the Philippines.`,
-  "## About",
-  ...about.paras,
-  ...maker.text,
-  maker.note,
+  hello.promise,
+  hello.text,
   "## Selected work",
   "These are my own products and systems, designed and built by me. They are not client projects.",
   ...ordered.map((p) => `### ${link(p.title, `/work/${p.slug}`)}\n\nProblem: ${p.bottleneck}\n\nResult: ${p.outcome}\n\nBuilt with: ${p.stack.join(", ")}`),
+  contactMd,
+);
+
+const aboutMd = join(
+  "# About Chester",
+  ...about.entries.map((c) => `## ${c.word} (${c.kind})\n\n${c.senses.map((x, i) => `${i + 1}. ${x}`).join("\n")}`),
   "## Services",
   ...services.map((s) => `### ${s.title}\n\n${s.text}\n\nTools: ${s.tools}`),
   "## Ways to work together",
@@ -73,6 +77,7 @@ const caseMd = (p: Project) => {
 
 export const pages: MdPage[] = [
   { path: "/", title: site.name, description: site.description, body: home },
+  { path: "/about", title: aboutPage.title, description: aboutPage.description, body: aboutMd },
   ...ordered.map((p) => ({ path: `/work/${p.slug}`, title: p.title, description: p.outcome, body: caseMd(p) })),
   {
     path: "/lab", title: "The Lab", description: "Games you can play and concept sites for made-up brands. None of it is client work.",
