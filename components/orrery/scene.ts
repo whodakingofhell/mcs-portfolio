@@ -1,7 +1,9 @@
 import { pace, pin, planets, played, type View } from "@/content/orrery";
 import { makeBelt } from "./belt";
 import { crew, type Kind, type One } from "./life";
-import { boxVert, orbFrag, orbitFrag, orbitVert, planetFrag, farFrag, rockVert, skyFrag, starFrag, starVert, sunsVert } from "./shaders";
+import { makeNova } from "./nova";
+import { base, boxVert, orbFrag, orbitFrag, orbitVert, planetFrag, farFrag, rockVert, skyFrag, starFrag, starVert, sunsVert } from "./shaders";
+import { makeSun } from "./sun";
 
 type V = [number, number, number];
 const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -63,6 +65,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     return { va, count: data.length / n };
   };
   const quad = shape(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2);
+  const nova = makeNova(gl, link, boxVert, base, quad.va);
+  const helio = makeSun(gl, link, boxVert, quad.va, Math.min(innerWidth, innerHeight) < 700);
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const S: number[] = [];
@@ -151,6 +155,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   const push: V[] = planets.map(() => [0, 0, 0]), speed: V[] = planets.map(() => [0, 0, 0]);
   const turn = planets.map((p) => p.turn), whirl = planets.map(() => 0);
   let orbTurn = 0, sway = 0;
+  /** Where a far star dies: a clear patch of the first view, low on the right, or at the top left of a phone. */
+  let doomed: V = [0, 0, 1];
   // free view: how far the visitor has turned the galaxy by hand, and how far each planet has travelled meanwhile
   let roam = false, open = 0, yaw = 0, pitch = 0, vy = 0, vp = 0, zoom = 1, reach = 1, low = 0.08;
   const run = planets.map(() => 0), MOON = planets.findIndex((p) => p.id === "moon");
@@ -170,6 +176,10 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   const home = (k: number): Pose => tall
     ? { th: VIEW + sway * 0.2, rho: 8.7 - k, y: 5.2 - k, to: [0, 0, 0], at: [0, H < 700 ? 0.36 : 0.24], roll: -0.16 }
     : { th: VIEW + sway * 0.2, rho: (6.1 - k * 0.7) * back, y: (2.35 - k * 0.5) * back, to: [0, 0, 0], at: [0.26, 0.12 - (back - 1) * 0.35], roll: -0.13 };
+  const aim = () => {
+    const h = home(0), f = unit([-Math.cos(h.th) * h.rho, -h.y, -Math.sin(h.th) * h.rho]), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), c = Math.cos(h.roll), q = Math.sin(h.roll), [x, y] = tall ? [-0.52, 0.75] : [0.66, -0.42];
+    const a = (x - h.at[0]) * wide * (W / H), b = (y - h.at[1]) * wide; doomed = unit(add(add(f, r, a * c - b * q), u, a * q + b * c));
+  };
   const between = (a: Pose, b: Pose, x: number): Pose => {
     const k = ss(0, 1, x), look = ss(0, 0.86, x), far = Math.sin(k * Math.PI);
     let d = (b.th - a.th) % (2 * Math.PI);
@@ -330,6 +340,12 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   for (const n of ["pointerup", "pointercancel", "pointerleave"] as const) addEventListener(n, (e) => { grab = null; pinch = 0; fingers.delete((e as PointerEvent).pointerId); }, { signal, passive: true });
   stage.addEventListener("pointerleave", () => { mx = my = -1e4; }, { signal, passive: true });
 
+  // a tap on the Sun sends a wave through the galaxy, and with it a flare
+  const core = { x: 0, y: 0, r: 0 };
+  stage.addEventListener("click", (e) => {
+    const b = stage.getBoundingClientRect();
+    if (stop < 0 && !(e.target as Element).closest("a, button, input, label") && Math.hypot(e.clientX - b.left - core.x, e.clientY - b.top - core.y) < Math.max(34, core.r * 0.24) && (waves.push({ t: performance.now() / 1000, k: 0.9 }), waves.length > 4)) waves.shift();
+  }, { signal });
   let raf = 0, last = 0, now = -1, slow = 0, seen = 0, ready = false, odd = 0, held = 0, fixed = false;
   // rings of light that run out from the middle when the visitor writes: when each began and how strong it is
   const waves: { t: number; k: number }[] = [];
@@ -466,6 +482,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.heaven ?? blank);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
+    if (ready && !w.rest) { const f = flat(add(cam, doomed)), r = (tall ? 0.034 : 0.05) / tan; if (f.z > 0.1) nova.draw(s, f.x, f.y, r / aspect, r, gain * mix(1, 0.4, focus)); }
+
     gl.useProgram(star.p);
     gl.bindVertexArray(stars.va);
     gl.uniformMatrix4fv(star.u.uView, false, view);
@@ -543,6 +561,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
           gl.uniform2fv(orb.u["uWave[0]"], ripple);
           gl.uniform1f(orb.u.uNear, 1 - ss(0.9, 2.6, len(cam)));
           gl.uniform1f(orb.u.uTime, s % 3600);
+          helio.set(orb.u, s, cam, wave?.t ?? -1e3);
           gl.uniform1f(orb.u.uDeep, stop < 0 ? 0 : focus);
           gl.uniform1f(orb.u.uGain, gain * lit);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -595,7 +614,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     };
     const foot = mark(1, 0), tip = mark(1.12, 0.3);
     const mid = flat([0, 0, 0]);
-    if (!w.rest) onFrame({ core: { x: (mid.x * 0.5 + 0.5) * W, y: (0.5 - mid.y * 0.5) * H, r: H / Math.max(0.1, mid.z) / tan / 2 }, free: open, pin: { x: foot.x, y: foot.y, tx: tip.x, ty: tip.y, on: stop === EARTH ? ss(0.28, 0.42, p) * (1 - ss(0.5, 0.58, p)) * ss(0.2, 0.4, foot.face) : 0 }, stop: now < pace.hero ? -1 : Math.min(N, i), p: i < N ? p : clamp((g - N) * (pace.stop / pace.out)), discs });
+    core.x = (mid.x * 0.5 + 0.5) * W; core.y = (0.5 - mid.y * 0.5) * H; core.r = H / Math.max(0.1, mid.z) / tan / 2;
+    if (!w.rest) onFrame({ core, free: open, pin: { x: foot.x, y: foot.y, tx: tip.x, ty: tip.y, on: stop === EARTH ? ss(0.28, 0.42, p) * (1 - ss(0.5, 0.58, p)) * ss(0.2, 0.4, foot.face) : 0 }, stop: now < pace.hero ? -1 : Math.min(N, i), p: i < N ? p : clamp((g - N) * (pace.stop / pace.out)), discs });
   };
   const kick = () => { raf ||= requestAnimationFrame(draw); };
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); canvas.style.visibility = "hidden"; }, { signal });
@@ -603,6 +623,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   addEventListener("resize", size, { signal });
   document.addEventListener("visibilitychange", kick, { signal });
   size();
+  aim();
+  addEventListener("resize", aim, { signal });
   void first();
   return {
     /** Lets go of the page and hands the camera to the visitor, or takes it back. */
