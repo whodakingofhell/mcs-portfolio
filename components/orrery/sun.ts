@@ -54,12 +54,12 @@ vec3 arcade(int i, vec3 ro, vec3 rd, float end, float foot, bool flare){
     float t = -(q0.y * sg - (q0.z - z0) * cg) / (abs(dn) < 1e-3 ? 1e-3 : dn); if (t < 0. || t > end) continue;
     vec3 q = q0 + v * t; float r = q.y * cg + (q.z - z0) * sg; if (r <= 0.) continue;
     float A = a * (.55 + .75 * hs(id + float(k) * 3.1)), x = q.x + (hs(id + float(k) * 2.3) - .5) * a * .5 + r * (h - .5) * .9 + .06 * a * sin(r / a * 5. + h * 40.), r1 = length(vec2(x + A, r)), r2 = length(vec2(x - A, r)), psi = (x + A) / r1 - (x - A) / r2;
-    if (psi < .7) continue; float L = sqrt(max(1e-4, 4. / (psi * psi) - 1.)); // height of this line over the spots, in half distances between them
+    if (psi < .7) continue; float s = atan(r, x) * 3., L = sqrt(max(1e-4, 4. / (psi * psi) - 1.)); // height of this line over the spots, in half distances between them
     float B = r * length(vec2((x + A) / (r1 * r1 * r1) - (x - A) / (r2 * r2 * r2), r / (r1 * r1 * r1) - r / (r2 * r2 * r2))), dL = 4. / (psi * psi * psi * L) * B, blur = foot * dL * min(2., .55 + .45 / max(.2, abs(dn)));
-    float K = 8., u = L * K, cell = floor(u), hh = hs(id + float(k) * 11. + cell * 1.7), d = fract(u) - .5 - (hh - .5) * .4, w = .0021 * dL * K, wb = min(.5, sqrt(w * w + blur * blur * K * K)), share = min(1., w / wb);
+    float K = 8., u = (L * (1. + .10 * sin(s * .9 + h * 40.) + .05 * sin(s * 2.1 - h * 70.))) * K, cell = floor(u), hh = hs(id + float(k) * 11. + cell * 1.7), d = fract(u) - .5 - (hh - .5) * .4, w = .0021 * dL * K, wb = min(.5, sqrt(w * w + blur * blur * K * K)), share = min(1., w / wb);
     float life = .5 + .5 * sin(uTime * (.10 + .22 * hh) + hh * 60.), top = L < 2.3 ? smoothstep(2.3, 1.2, L) : 0., slant = min(2.4, 1. / max(.3, abs(dn)));
-    float s = atan(r, x) * 3., flow = .72 + .28 * sin(s * 5. - uTime * (1.2 + hh * 2.) + hh * 30.);
-    float line = exp(-d * d / (wb * wb)) * share * (.05 + 2.6 * pow(hh, 4.) * life) * flow * (.6 + .9 * exp(-r / (a * .35)));
+    float flow = .72 + .28 * sin(s * 5. - uTime * (1.2 + hh * 2.) + hh * 30.);
+    float line = exp(-d * d / (wb * wb)) * share * (.02 + 3.4 * pow(hh, 5.) * life) * flow * (.6 + .9 * exp(-r / (a * .35)));
     sum += slant * top * (line * mix(vec3(1.25, .50, .09), vec3(1.5, .95, .40), smoothstep(.3, .95, hs(hh * 9.) * (1.3 - .4 * L))) + .010 * vec3(1., .45, .12));
     if (post > 0.) { float K2 = 11., e = fract(L * K2) - .5, w2 = min(.5, sqrt(pow(.0024 * dL * K2, 2.) + blur * blur * K2 * K2)), on = smoothstep(up + .06, up - .05, L) * smoothstep(up - .75, up - .2, L); sum += min(slant, 1.3) * post * on * (.25 + 1.5 * hs(floor(L * K2) * 3.3 + h * 40.)) * min(1., .0030 * dL * K2 / w2) * exp(-e * e / (w2 * w2)) * mix(vec3(.90, .38, .08), vec3(1.25, 1.0, .62), smoothstep(up - .5, up, L)) ; }
   }
@@ -84,7 +84,8 @@ vec4 sheet(int i, vec3 ro, vec3 rd, float end, float foot){
 /** The Sun along one ray. foot: size of a pixel. rgb: light, a: how much of what is behind it is hidden. at: where the ray stops. */
 vec4 sun(vec3 ro, vec3 rd, float foot, out float at){
   float tb = -dot(ro, rd), D = tb * tb - dot(ro, ro) + 1., miss = sqrt(max(0., 1. - D)); at = 1e3; if (D > 1.) miss = 0.;
-  bool hit = D > 0. && tb > 0.; float end = hit ? tb - sqrt(D) : 1e3, edge = clamp((1. - miss) / foot + .5, 0., 1.); vec3 col = vec3(0.), air = vec3(0.); if (tb < 0.) return vec4(0.);
+  bool hit = D > 0. && tb > 0.; float end = hit ? tb - sqrt(D) : 1e3, edge = clamp((1. - miss) / foot + .5, 0., 1.); vec3 col = vec3(0.), air = vec3(0.); float afar = smoothstep(.003, .020, foot); // small on screen it has to say Sun at once: hotter, with more air
+  if (tb < 0.) return vec4(0.);
   float fa = hit && uFl.z > 0. ? 1. : 0., age = uFl.y, blaze = uFl.z * smoothstep(0., .5, age) * exp(-max(0., age - .9) * .42);
   if (hit) {
     at = end; vec3 m = ro + rd * end; float mu = max(.02, -dot(m, rd)), f = foot / sqrt(mu); vec4 a = skin(m, f, 1.), b = skin(m, f, 3.); float la = abs(dot(m, SB[1]));
@@ -99,7 +100,7 @@ vec4 sun(vec3 ro, vec3 rd, float foot, out float at){
       if (i == int(uFl.x) && blaze > 0.) { float o1 = .16 + .42 * (1. - exp(-age * .35)), bend = .13 * sin(k.y * 4. + 1.) + .1 * (a.a - .5), r1 = (abs(k.x + bend) - o1) / max(.075, foot / A), ends = smoothstep(1.35, .8, abs(k.y)); fl += blaze * (exp(-r1 * r1) * ends * vec3(5., 4., 2.9) * (.5 + a.a) + .75 * exp(-far * far * 1.5) * vec3(1.6, .75, .22)); }
     }
     for (int i = 0; i < ${PR}; i++) { vec3 P = uPr[i].xyz, e = m - P; float W = uPr[i].w; if (dot(e, e) > W * W * 2.) continue; float x = dot(m, uPx[i].xyz), s = dot(m, cross(P, uPx[i].xyz)) - .028 * sin(x * 13. + float(i) * 3.7) - .012 * sin(x * 31. + float(i) * 7.4), w = .010 + .012 * b.b + foot * .6; dark *= 1. - .85 * min(1., .02 / w) * exp(-s * s / (w * w)) * smoothstep(W * 1.05, W * .8, abs(x)) * smoothstep(.1, .45, a.b + b.a * .5); }
-    v = (v + hot) * dark; col = heat(v * mix(.62, 1.06, pow(mu, .55))) + fl; col += vec3(.60, .09, .010) * pow(1. - mu, 9.) * (.4 + a.r);
+    v = (v * (1. + .5 * afar) + hot * (1. + .4 * afar)) * dark; col = heat(v * mix(.62, 1.06, pow(mu, .55))) + fl + afar * vec3(.20, .055, .005) * pow(mu, .7); col += vec3(.60, .09, .010) * pow(1. - mu, 9.) * (.4 + a.r);
   }
   // the thin air around it, taken where the ray comes closest
   vec3 near = normalize(ro + rd * tb); float h = max(0., miss - 1.), la = abs(dot(near, SB[1])), pole = smoothstep(.72, .93, la);
@@ -107,7 +108,7 @@ vec4 sun(vec3 ro, vec3 rd, float foot, out float at){
     vec4 s = skin(near, foot * .8, 3.), c = skin(near, .012 + h * .03, 1.);
     float spic = .005 + .020 * s.a * s.a + .005 * s.r, j = (1. - smoothstep(spic * .2, spic + foot, h)) * (hit ? smoothstep(.990, 1., miss) : 1.); air += vec3(.62, .060, .004) * j * (.10 + 1.5 * s.a * s.a + .5 * s.g) * mix(1., .45, h / (spic + foot)); // spicules
     float ray = mix(.45 + .9 * c.b, .25 + 1.1 * s.a * s.a + .3 * c.a, pole), arm = mix(.55 + 1.1 * c.b * c.b, .55, pole);
-    air += vec3(1., .38, .085) * (.20 * exp(-h * 22.) * (.5 + c.b) + .085 * exp(-h * 4.4) * ray) * (hit ? smoothstep(.985, 1., miss) : 1.) * mix(1., .45, pole) + vec3(1., .46, .17) * .024 * arm * (.4 + .9 * c.a) * pow(miss, -3.4) * (hit ? 0. : 1.);
+    air += vec3(1., .38, .085) * (.20 * exp(-h * 22.) * (.5 + c.b) + .085 * exp(-h * 4.4) * ray) * (hit ? smoothstep(.985, 1., miss) : 1.) * mix(1., .45, pole) + vec3(1., .46, .17) * .024 * arm * (.4 + .9 * c.a) * pow(miss, -3.4) * (hit ? 0. : 1.); air += afar * (hit ? smoothstep(.985, 1., miss) : 1.) * vec3(1., .44, .10) * (.62 * exp(-h * 6.5) + .26 * exp(-h * 2.4) * ray * ray + .05 * pow(miss, -3.) * arm);
   }
   float hide = 0.; vec3 fire = vec3(0.);
   for (int i = 0; i < ${PR}; i++) { vec3 e = uPr[i].xyz * 1.06 - ro; float b = dot(e, rd), R = uPr[i].w * 1.35 + uPx[i].w; if (dot(e, e) - b * b > R * R) continue; vec4 k = sheet(i, ro, rd, end, foot) * (hit ? smoothstep(.95, .995, miss) : 1.); fire = fire * (1. - k.a) + k.rgb * (hit ? .4 : 1.); hide = 1. - (1. - hide) * (1. - k.a); }

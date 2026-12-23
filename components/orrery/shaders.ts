@@ -155,7 +155,7 @@ vec3 disc(vec2 q, float soft){ q = spin * q; vec3 g = textureGrad(uMap, q * .5 +
   if (uNear > 0.) { float f = vn(vec3(q * 60., soft)) * .5 + vn(vec3(q * 170., soft)) * .3 + vn(vec3(q * 430., soft)) * .2; g *= mix(1., .35 + 1.5 * f * f * 1.6, uNear); }
   float r = length(q), w = 0.; for (int i = 0; i < 4; i++) { float d = (r - uWave[i].x) / .06; w += uWave[i].y * exp(-d * d); }
   // around the Sun the galaxy is swept clean, then its light catches the first clouds
-  return g * g * smoothstep(1., .9, r) * (1. + 3. * w) * (smoothstep(.15, .46, r) + .02) * (1. + vec3(.9, .45, .12) * (1. - .8 * uNear) * (1. + 1.5 * uFl.z * exp(-uFl.y * .5)) * exp(-(r - .2) * 7.)); }
+  return g * g * smoothstep(1., .9, r) * (1. + 3. * w) * (smoothstep(.16, .52, r) * .97 + .015) * mix(vec3(1., .66, .36), vec3(1.), smoothstep(.22, .50, r)) * (1. + vec3(.6, .24, .04) * (1. - .8 * uNear) * (1. + 1.5 * uFl.z * exp(-uFl.y * .5)) * exp(-(r - .2) * 7.)); }
 float line(float x, float w){ float f = fwidth(x) + 1e-5; return smoothstep(f * .9 + w, w, abs(x)); }
 /** Rings and fine marks, like the edge of an astrolabe. */
 float cut(vec3 n){
