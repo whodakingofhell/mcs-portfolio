@@ -10,10 +10,11 @@ test("says who Chester is on the first screen", async ({ page }) => {
   expect(faults).toEqual([]);
 });
 
-test("every planet leads to its project", async ({ page, request }) => {
-  await open(page);
-  await live(page);
-  for (const p of planets) {
+// One test per planet, so a slow machine has time for each and a failure names the planet.
+for (const p of planets) {
+  test(`${p.name} leads to its project`, async ({ page, request }) => {
+    await open(page);
+    await live(page);
     const link = page.getByRole("navigation", { name: "Projects" }).getByRole("link", { name: p.name, exact: true });
     await link.focus();
     await page.keyboard.press("Enter");
@@ -27,8 +28,8 @@ test("every planet leads to its project", async ({ page, request }) => {
     expect((await request.get((await more.getAttribute("href"))!)).status(), p.name).toBe(200);
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await expect(link).toBeVisible();
-  }
-});
+  });
+}
 
 test("the tour plays, and any key hands the page back", async ({ page }) => {
   await open(page);
