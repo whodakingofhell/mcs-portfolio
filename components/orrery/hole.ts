@@ -47,7 +47,7 @@ const float FAR = 14., EDGE = 10.6, OUT = ${OUT};
 uniform float uTime;
 float erfy(float x){ return tanh(1.2 * x * (1. + .12 * x * x)); }
 /** Colour of glowing gas by its heat, from ember to blue-white. */
-vec3 heat(float t){ vec3 c = mix(vec3(1., .26, .06), vec3(1., .47, .19), smoothstep(.18, .45, t)); c = mix(c, vec3(1., .80, .57), smoothstep(.40, .95, t)); return mix(c, vec3(.78, .88, 1.), smoothstep(1., 1.6, t)); }
+vec3 heat(float t){ vec3 c = mix(vec3(1., .26, .06), vec3(1., .50, .20), smoothstep(.18, .42, t)); c = mix(c, vec3(1., .80, .57), smoothstep(.40, .95, t)); return mix(c, vec3(.78, .88, 1.), smoothstep(1., 1.6, t)); }
 /** One piece of the way through the gas. x: distance, bz: turn of the light around the axis, w: how much gas lies on it, no: how often it has gone round. */
 vec4 glow(vec3 q, float x, float bz, float w, float no){
   float v = (x - 1.6) / (OUT - 1.6), a = atan(q.z, q.x) / 6.2831853, run = ${PACE.toFixed(1)} / 6.2831853 * .7071 * pow(x, -1.5), T = 10., f1 = fract(uTime / T), f2 = fract(uTime / T + .5), lod = uDim.z + no * 1.2;
@@ -57,7 +57,7 @@ vec4 glow(vec3 q, float x, float bz, float w, float no){
   float ut = (1. + s / R15) / sqrt(max(.02, 1. - 3. / R + 2. * s / R15)), g = 1. / (ut * max(.12, 1. - 2. * bz / (R15 + s)));
   float rag = v + (n.b - .5) * .3 + (n.r - .5) * .22, rim = smoothstep(1., .5, rag) * smoothstep(uHole.z * .985, uHole.z * 1.10, x), dens = rim * (.05 + 1.3 * n.r * n.r) * (.35 + n.g) * (.45 + n.b);
   float t = pow(uHole.z * 1.25 / x, .75) * g; float hit = 0.; for (int i = 0; i < 4; i++) if (uHit[i].z > 0.) { float dx = x - uHit[i].x, da = a * 6.2831853 - uHit[i].y; da = atan(sin(da), cos(da)) * x; hit += uHit[i].z * exp(-(dx * dx * 2.2 + da * da * .5) / uHit[i].w); }
-  float al = 1. - exp(-w * dens * 7.5), I = pow(uHole.z / x, 1.15) * g * g * g * (.25 + .8 * n.g + .5 * n.r);
+  float al = 1. - exp(-w * dens * 6.5), I = pow(uHole.z / x, 1.15) * g * g * g * (.08 + 1.5 * n.g * n.g + .55 * n.r);
   return vec4(heat(t + hit * .25) * I * (1. + 3. * hit) * al, al); }
 /** Follows one ray. rgb: light of the gas, k: what is left of the light from behind, d1: where the ray goes in the end. */
 vec4 trace(vec2 b, out vec3 v){
@@ -93,7 +93,7 @@ void main(){
   vec3 far = sky(normalize(d + bent * smoothstep(wide, wide * .62, r))) * c.a;
   // two faint jets along the axis: clear gas, so what we see is the sum along a straight line through a cone
   float h = b.y * ${(1 / ci).toFixed(4)}, ah = abs(h), wd = .20 + .075 * ah, n = textureLod(uGas, vec2(ah * .021 - uTime * .035 + (h > 0. ? 0. : .5), .5 + b.x / wd * .06), 2.).b, jet = exp(-b.x * b.x / (wd * wd)) / wd * smoothstep(1.2, 3.2, ah) * exp(-ah * .21) * (.4 + 1.1 * n) * smoothstep(wide, wide * .6, r);
-  vec3 g = c.rgb / (1. + .16 * dot(c.rgb, vec3(.4))) * 3.2 + vec3(.42, .58, 1.) * jet * .034 * c.a * (h > 0. ? 1. : .7) + vec3(1., .55, .26) * .012 * exp(-r * .16) * smoothstep(wide, wide * .5, r) * smoothstep(3., 6., r);
+  vec3 g = c.rgb / (1. + .20 * dot(c.rgb, vec3(.4))) * 4.4 + vec3(.42, .58, 1.) * jet * .034 * c.a * (h > 0. ? 1. : .7) + vec3(1., .55, .26) * .012 * exp(-r * .16) * smoothstep(wide, wide * .5, r) * smoothstep(3., 6., r);
   g = 1. - exp(-g * uDim.x); g = pow(g, vec3(1. / 2.2));
   o = vec4(max(vec3(0.), far + g * (1. - far) + (h1(vec3(gl_FragCoord.xy, 3.)) - .5) / 200.), 1.); }`;
 
@@ -224,10 +224,10 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
       W = w; H = h;
       near += ((want ? 1 : 0) - near) * (1 - Math.exp(-dt * 2.4)); if (Math.abs(near - (want ? 1 : 0)) < 0.0015) near = want ? 1 : 0;
       if (near > 0) {
-        const k = near * near * (3 - 2 * near), d0 = add(P, v.cam, -1), d = unit(d0), goal = rs / (tall ? 0.027 : 0.041), go = Math.max(0, len(d0) - goal) * k, F = unit(add(v.F, add(d, v.F, -1), k)), R = unit(cross(F, add(v.U, [0, 1, 0], k * 0.5)));
+        const k = near * near * (3 - 2 * near), d0 = add(P, v.cam, -1), d = unit(d0), goal = 2.3, go = Math.max(0, len(d0) - goal) * k, F = unit(add(v.F, add(d, v.F, -1), k)), R = unit(cross(F, add(v.U, [0, 1, 0], k * 0.5)));
         v = { ...v, cam: add(v.cam, d, go), F, R, U: cross(R, F), at: [v.at[0] * (1 - k), v.at[1] * (1 - k) + (tall ? 0.36 : 0.26) * k] };
       }
-      const to = add(P, v.cam, -1); dist = len(to); Z = unit(to); ang = Math.min(0.075, rs / dist);
+      const to = add(P, v.cam, -1); dist = len(to); Z = unit(to); const k = near * near * (3 - 2 * near); ang = Math.min(0.075, rs / dist * (1 - k) + (tall ? 0.027 : 0.041) * k); // close by it is seen through a wider lens, past the planets
       const r = unit(cross(Z, [0, 1, 0])), u = cross(r, Z); X = add(r.map((q) => q * Math.cos(ROLL)) as unknown as V, u, Math.sin(ROLL)); Y = add(u.map((q) => q * Math.cos(ROLL)) as unknown as V, r, -Math.sin(ROLL));
       view = v; wide = Math.min(20, 0.9 / ang);
       const c = put(0, 0), s = (ang / v.tan) * H * 0.5; spot = { x: (c[0] * 0.5 + 0.5) * W, y: (0.5 - c[1] * 0.5) * H, s, near, on: 0 };
@@ -246,7 +246,7 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
       gl.uniform3f(u.uR, ...v.R); gl.uniform3f(u.uU, ...v.U); gl.uniform3f(u.uF, ...v.F); gl.uniform3f(u.uX, ...X); gl.uniform3f(u.uY, ...Y); gl.uniform3f(u.uZ, ...Z);
       gl.uniform2f(u.uShift, ...v.at); gl.uniform2f(u.uTan, v.tx, v.tan);
       gl.uniform4f(u.uHole, ang, spin, isco(spin) / 2, 0);
-      gl.uniform4f(u.uDim, gain, wide, Math.max(0, Math.log2((gh / 7.9) * px)), weak ? 0.17 : 0.14);
+      gl.uniform4f(u.uDim, gain, wide, Math.max(0, Math.log2((gh / 7.9) * px) - 0.6), weak ? 0.17 : 0.14);
       hits.forEach((h) => { h.k *= Math.exp(-dt * 1.1); h.a += PACE * Math.SQRT1_2 * h.x ** -1.5 * dt; });
       while (hits.length && hits[0].k < 0.02) hits.shift();
       gl.uniform4fv(u["uHit[0]"], new Float32Array(16).map((_, i) => { const h = hits[i >> 2]; return h ? [h.x, h.a, h.k, 1 + (1 - h.k) * 2][i & 3] : 0; }));
@@ -268,10 +268,10 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
         if (!o.hit && was * side < 0 && r > 2.4 && r < 7.5 && Math.random() < 0.3) { o.hit = true; o.gone = Math.max(o.gone, 0.01); arrive(o.q, 0.5); }
         if (r < 1.02) o.gone += dt * 0.5; if (r > 17 || o.age > 9) o.gone += dt * 2; if (o.hit) o.gone += dt * 3;
         if (o.gone >= 1) { sparks.splice(i, 1); continue; }
-        const last = o.path[o.path.length - 1]; if (!last || Math.hypot(last[0] - p[0], last[1] - p[1]) > 0.14) { o.path.push(p); if (o.path.length > 26) o.path.shift(); } else if (r < 1.5 && o.path.length > 2 && Math.random() < dt * 8) o.path.shift();
+        const last = o.path[o.path.length - 1]; if (!last || Math.hypot(last[0] - p[0], last[1] - p[1]) > 0.14) { o.path.push(p); if (o.path.length > 34) o.path.shift(); } else if (r < 1.5 && o.path.length > 2 && Math.random() < dt * 8) o.path.shift();
         const hide = behind(o.q, p) ? 0 : 1, k = Math.pow(g, 1.6) * (1 - o.gone) * G0 * hide * clamp(o.age * 5), c: V = [k, k * o.tint[1] * (0.10 + 0.9 * g ** 1.5), k * o.tint[2] * g ** 3];
-        c[0] *= 0.72 + 0.28 * (1 - g); dotAt(p[0], p[1], 3.6 * fine, [c[0] * 1.1, c[1] * 1.1, c[2] * 1.1]); dotAt(p[0], p[1], 11 * fine, [c[0] * 0.14, c[1] * 0.14, c[2] * 0.14]);
-        const n = o.path.length; if (n > 1) strip(o.path.concat([p]).map(([x, y], j) => { const f = (j / n) ** 1.8 * 0.5; return { x, y, w: 1.15 * fine, c: [c[0] * f, c[1] * f, c[2] * f] }; }));
+        c[0] *= 0.72 + 0.28 * (1 - g); dotAt(p[0], p[1], 2.4 * fine, [c[0] * 1.1, c[1] * 1.1, c[2] * 1.1]); dotAt(p[0], p[1], 9 * fine, [c[0] * 0.10, c[1] * 0.10, c[2] * 0.10]);
+        const n = o.path.length; if (n > 1) strip(o.path.concat([p]).map(([x, y], j) => { const f = (j / n) ** 1.6 * 0.62; return { x, y, w: 1.3 * fine, c: [c[0] * f, c[1] * f, c[2] * f] }; }));
       }
       for (let i = threads.length - 1; i >= 0; i--) {
         const o = threads[i]; o.age += dt;
@@ -304,6 +304,6 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
     },
   };
   /** The angle on screen of the line that the probe moves along. */
-  function line0() { return W / H < 0.8 ? 1.0 - ROLL + 0.12 : 0.62 - ROLL; }
+  function line0() { return W / H < 0.8 ? 0.78 - ROLL : 0.62 - ROLL; }
 }
 export type Hole = ReturnType<typeof makeHole>;

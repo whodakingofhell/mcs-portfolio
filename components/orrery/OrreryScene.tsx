@@ -36,6 +36,7 @@ function floaters(root: HTMLElement) {
   };
 }
 
+type Plate = [number, number, number, number] | null;
 /** Puts each planet's name where nothing bright or written is under it. A name only moves when its place has become clearly worse. */
 function labels(tags: HTMLElement[], text: HTMLElement[]) {
   type Box = [number, number, number, number];
@@ -49,7 +50,7 @@ function labels(tags: HTMLElement[], text: HTMLElement[]) {
   };
   return {
     measure,
-    place(discs: Frame["discs"], core: Frame["core"], W: number, H: number, now: number, well: Frame["hole"]) {
+    place(discs: Frame["discs"], core: Frame["core"], W: number, H: number, now: number, well: Frame["hole"], plate: Plate) {
       if (now < next) return;
       if (!next) measure();
       next = now + 200;
@@ -62,7 +63,7 @@ function labels(tags: HTMLElement[], text: HTMLElement[]) {
           const b: Box = [d.x + x, d.y + y, d.x + x + w, d.y + y + h];
           let c = k * 1.5 - (k === side[i] ? 9 : 0);
           c += (Math.max(0, 8 - b[0]) + Math.max(0, b[2] - W + 8) + Math.max(0, 62 - b[1]) + Math.max(0, b[3] - H + 8)) * 20;
-          if (well) c += round(b, well.x, well.y, well.s * 4) * 1.5 + round(b, well.x + well.s * 7.4, well.y, well.s * 1.4) * 6; // clear of the hole, and of its name
+          if (well) c += round(b, well.x, well.y, well.s * 4) * 1.5 + (plate && over(b, plate) ? 1500 : 0); // clear of the hole, and of its name
           c += round(b, core.x, core.y, core.r * 0.72) * 6 + round(b, core.x, core.y, core.r) * 0.9;
           discs.forEach((o, n) => { if (n !== i) c += round(b, o.x, o.y, o.r + 3) * 12; });
           for (const q of taken) c += over(b, q) ? 1500 + over(b, q) : 0; // two names on top of each other can't be read: anything is better
@@ -99,7 +100,7 @@ export function OrreryScene() {
     const saver = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
     const later = Array.from(document.querySelectorAll<HTMLElement>("[data-galaxy]"));
     const names = labels(tags, [hero, hint]), door = root.querySelector<HTMLElement>("[data-hole]")!, desk = root.querySelector<HTMLElement>(".orr-probe")!;
-    let close = false, far = 0, own = 0, dist = 8;
+    let plate: Plate = null, close = false, far = 0, own = 0, dist = 8;
     let done = false, shown = -2, playing = -1, mx = -1e4, my = -1e4, last = 0, flight = 0;
     const cues = [cue("core", 0.42), cue("earth", spot(2, 0.3)), cue("land", spot(2, 0.8)), cue("clouds", spot(3, 0.24)), cue("bell1", spot(4, 0.72)), cue("bell2", spot(4, 0.78)), cue("bell3", spot(4, 0.84))];
     stage.addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; }, { signal, passive: true });
@@ -151,7 +152,8 @@ export function OrreryScene() {
       const g = well && well.on > 0 ? t * soft(-0.05, 0.05, (well.x - 60) / W) : 0;
       door.style.visibility = g > 0.02 ? "visible" : "hidden";
       if (well && g > 0.02) {
-        const w = door.offsetWidth, h = door.offsetHeight, x = Math.max(8, Math.min(W - w - (tall.matches ? 12 : 24), well.x + well.s * 5.6)), y = Math.max(62, Math.min(H - h - 8, well.y - well.s * 0.9));
+        const w = door.offsetWidth, h = door.offsetHeight, slim = tall.matches && H >= 700, x = Math.max(8, Math.min(W - w - 24, well.x + (slim ? -well.s * 4.6 - w : well.s * 5.6))), y = Math.max(72, Math.min(H - h - 8, well.y - well.s * (slim ? 7 : tall.matches ? 1.6 : 0.9)));
+        plate = [x - 4, y, x + w + 4, y + h];
         door.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; door.style.opacity = g.toFixed(3);
       }
       if (close) tick(dt);
@@ -164,7 +166,7 @@ export function OrreryScene() {
         a.style.width = a.style.height = `${(r * 2).toFixed(1)}px`;
         a.style.opacity = t.toFixed(3);
       });
-      if (t > 0.02) names.place(discs, core, W, H, now, well);
+      if (t > 0.02) names.place(discs, core, W, H, now, well, plate);
       if (stop !== shown) {
         shown = stop;
         stops.forEach((e, i) => { e.classList.toggle("on", i === stop); if (i !== stop) { e.classList.remove("full", "open"); words[i].style.visibility = portals[i].style.visibility = "hidden"; } if (Math.abs(i - stop) > 1) drop(i); });

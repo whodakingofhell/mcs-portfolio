@@ -113,7 +113,7 @@ export const hole = {
   near: "Clock on the probe",
   distance: "Distance from the centre",
   unit: "radii",
-  note: "For a hole that does not spin. The event horizon is at 1 radius.",
+  note: "The numbers are for a hole that does not spin. The event horizon is at 1 radius.",
   more: "Beyond the probe",
   next: "Next idea",
   back: "Back to the page",
@@ -132,7 +132,7 @@ export const hole = {
   ideas: [
     { sure: true, line: "Doppler beaming: gas coming towards you looks brighter and bluer." },
     { sure: true, line: "Gravitational waves: merging holes shake space. First caught in 2015." },
-    { sure: true, line: "Frame dragging: a spinning mass twists space around it. Measured around Earth." },
+    { sure: true, line: "Frame dragging: a spinning mass twists space around it. Even Earth does." },
     { sure: false, line: "Inside the horizon, the centre lies ahead of you like tomorrow does." },
     { sure: false, line: "Singularity: the equations give infinite density. They probably stop working there." },
     { sure: false, line: "Hawking radiation: holes should glow faintly and slowly evaporate." },
