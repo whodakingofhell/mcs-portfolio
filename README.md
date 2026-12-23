@@ -31,6 +31,7 @@ The tests in `tests/` open the built site in Chromium and check what visitors do
 | Screens on the design page (images in `public/design/ui/`) | `content/gallery.ts` |
 | Photos of Mark | `public/me/` |
 | Work history (resume PDFs only, not shown on the site) | `content/experience.ts` |
+| "Try to break it" on the project pages | words and sample data in `content/proof.ts`, the rules in `components/proof/rules.ts`, the 3D machines in `components/proof/machines.ts` |
 | Colours, type, motion | `app/globals.css`, `components/home/home.css` |
 
 The plain-text version (`/llms.txt`, `/llms-full.txt`, `/ai`, and `/index.md` after any page address), the sitemap and the share pictures are made from the same files. A new project, lab piece or note appears in all of them on the next deploy.
