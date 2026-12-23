@@ -223,13 +223,20 @@ void main(){
   o = vec4(col * cover, cover * max(.42 * shell + .5 * fr, max(gone, 1. - keep))); // nothing behind the hole gets through
 }`;
 
+/** Bends the light of the far stars around the black hole (hole.ts). The faint second image, on its other side, is left out. */
+const lens = `uniform vec3 uEye, uHX, uHY, uHZ; uniform vec3 uWell; // uWell: size of the hole on the sky, its distance, how far out it bends
+vec4 lens(vec3 q){ vec3 s = q - uEye; float l = length(s), z = dot(s, uHZ); if (uWell.x <= 0. || l < uWell.y || z < .2 * l) return vec4(q, 1.);
+  vec2 b = vec2(dot(s, uHX), dot(s, uHY)) / z / uWell.x; float r = max(length(b), 1e-3), e2 = 2. / uWell.x * (1. - uWell.y / l) * smoothstep(uWell.z, uWell.z * .62, r); vec2 n = b * (.5 + .5 * sqrt(1. + 4. * e2 / (r * r))); r = length(n);
+  float on = smoothstep(5.8, 6.8, r) * max(smoothstep(8.6, 10., abs(n.x)), smoothstep(1.3, 2.2, abs(n.y))); // not in front of the glowing disc
+  return vec4(uEye + z * (uHZ + uWell.x * (n.x * uHX + n.y * uHY)), on / max(.3, 1. - pow(e2 / (r * r), 2.))); }`;
+
 export const starVert = `${head}
-in vec4 a; uniform mat4 uView; uniform vec2 uPix; uniform float uTime; out vec4 k;
-void main(){ gl_Position = uView * vec4(a.xyz, 1.); float s = fract(a.w * 57.31), big = pow(s, 9.), ray = step(.9955, s) * step(8., gl_Position.w);
+in vec4 a; uniform mat4 uView; uniform vec2 uPix; uniform float uTime; out vec4 k; ${lens}
+void main(){ vec4 bent = lens(a.xyz); gl_Position = uView * vec4(bent.xyz, 1.); float s = fract(a.w * 57.31), big = pow(s, 9.), ray = step(.9955, s) * step(8., gl_Position.w);
   gl_PointSize = mix(clamp((.9 + 2.1 * big) * uPix.y, 1., 7. * uPix.y), 34. * (.5 + .5 * fract(a.w * 311.7)) * uPix.y, ray);
   // the colour of a star is its heat: ember, amber, white, blue
   float h = fract(abs(a.w) * 13.7), tw = .86 + .14 * sin(uTime * (1. + 2. * s) + s * 40.); vec3 c = h < .28 ? mix(vec3(1., .46, .20), vec3(1., .72, .42), h / .28) : h < .62 ? mix(vec3(1., .72, .42), vec3(1., .95, .88), (h - .28) / .34) : mix(vec3(1., .95, .88), vec3(.55, .70, 1.), (h - .62) / .38);
-  k = vec4(c * (ray > .5 ? 1.1 : .20 + .95 * pow(fract(abs(a.w) * 91.7), 4.)) * tw, ray); }`;
+  k = vec4(c * (ray > .5 ? 1.1 : .20 + .95 * pow(fract(abs(a.w) * 91.7), 4.)) * tw * bent.w, ray); }`;
 /** A far star is a point; the few brightest get the thin cross that a telescope's mirror gives them. */
 export const farFrag = `${head}
 in vec4 k; out vec4 o; uniform float uGain;
@@ -253,14 +260,17 @@ void main(){ if ((w > 0.) != (uSide > 0.)) discard; float near = exp(-3.2 * abs(
 /** A ripple of space itself: it runs outwards from the hole and shifts whatever light is behind it for a moment. */
 const swell = `uniform vec3 uHeart; uniform vec2 uSwell; vec3 swell(vec3 d){ float c = dot(d, uHeart), a = (acos(clamp(c, -1., 1.)) - uSwell.x) / .13; return normalize(d - (uHeart - d * c) * uSwell.y * a * exp(-a * a)); }`;
 /** The deep sky: a painted strip all the way round (35 degrees up, 50 down) and, in one place, two galaxies running into each other. */
-export const skyFrag = `${head}
-in vec2 p; out vec4 o; uniform sampler2D uMap, uPair; uniform vec3 uR, uU, uF; uniform vec2 uShift, uTan, uSeen; uniform float uGain; ${swell}
+export const heaven = `uniform sampler2D uMap, uPair; uniform vec2 uSeen; uniform float uGain; ${swell}
 const vec3 PZ = ${PAIR.z}, PX = ${PAIR.x}, PY = ${PAIR.y};
-void main(){ vec3 d = normalize(uF + (p.x - uShift.x) * uTan.x * uR + (p.y - uShift.y) * uTan.y * uU); if (uSwell.y > 0.) d = swell(d);
+vec3 sky(vec3 d){ if (uSwell.y > 0.) d = swell(d);
   float el = asin(clamp(d.y, -1., 1.)) * 57.29578, v = (35. - el) / 85.;
   vec3 c = textureLod(uMap, vec2(atan(d.z, d.x) / 6.2831853 + .5, clamp(v, .002, .998)), 0.).rgb; c *= c; c *= uSeen.x * smoothstep(-.02, .10, v) * smoothstep(1.02, .90, v);
   float z = dot(d, PZ); if (z > .8) { vec2 q = vec2(dot(d, PX), dot(d, PY)) / z / vec2(.25, .125); if (max(abs(q.x), abs(q.y)) < 1.) { vec3 g = textureLod(uPair, q * vec2(.5, -.5) + .5, 0.).rgb; c = c * (1. - .7 * g.r * uSeen.y) + g * g * vec3(1.35, .92, .82) * uSeen.y; } }
-  c = pow(c * .55 * uGain, vec3(1. / 1.6)); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); o = vec4(max(vec3(0.), c + (n - .5) / 160.), 1.); }`;
+  return pow(c * .55 * uGain, vec3(1. / 1.6)); }`;
+export const skyFrag = `${head}
+in vec2 p; out vec4 o; uniform vec3 uR, uU, uF; uniform vec2 uShift, uTan; ${heaven}
+void main(){ vec3 c = sky(normalize(uF + (p.x - uShift.x) * uTan.x * uR + (p.y - uShift.y) * uTan.y * uU));
+  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); o = vec4(max(vec3(0.), c + (n - .5) / 160.), 1.); }`;
 
 /** Rocks too far away to have a shape. They don't twinkle: there is no air. How bright one is depends on how much of its lit side we see. */
 export const rockVert = `${head}

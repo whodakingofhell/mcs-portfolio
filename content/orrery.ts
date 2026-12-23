@@ -103,6 +103,45 @@ export const hero = {
   stop: "Stop the tour",
 } as const;
 
+/** The black hole behind the galaxy. Every line under 15 words, every number for a hole that does not spin. Distances in horizon radii. */
+export const hole = {
+  name: "Black hole",
+  prompt: "Throw light at it",
+  open: "Black hole: open the close view",
+  how: "Drag the probe towards the hole.",
+  far: "Clock far away",
+  near: "Clock on the probe",
+  distance: "Distance from the centre",
+  unit: "radii",
+  note: "For a hole that does not spin. The event horizon is at 1 radius.",
+  more: "Beyond the probe",
+  next: "Next idea",
+  back: "Back to the page",
+  /** What is there, from far to near. `from`: the line holds outside this distance. */
+  facts: [
+    { from: 7, line: "Gravitational lensing: the hole bends light, so the sky behind looks warped." },
+    { from: 5, line: "Time dilation: the closer a clock hangs, the slower it runs." },
+    { from: 3.2, line: "Gravitational redshift: light loses energy climbing out, so the probe looks redder." },
+    { from: 2.7, line: "Innermost stable orbit, 3 radii: closer in, no circular orbit is stable." },
+    { from: 1.65, line: "Tidal stretching: the near end is pulled harder than the far end." },
+    { from: 1.4, line: "Photon sphere, 1.5 radii: here light itself can circle the hole." },
+    { from: 1.02, line: "Almost there: seen from far away, falling things slow down, redden and fade." },
+    { from: 0, line: "Event horizon, 1 radius: from here on, not even light gets out." },
+  ],
+  /** `sure`: it has been measured. The rest is theory. */
+  ideas: [
+    { sure: true, line: "Doppler beaming: gas coming towards you looks brighter and bluer." },
+    { sure: true, line: "Gravitational waves: merging holes shake space. First caught in 2015." },
+    { sure: true, line: "Frame dragging: a spinning mass twists space around it. Measured around Earth." },
+    { sure: false, line: "Inside the horizon, the centre lies ahead of you like tomorrow does." },
+    { sure: false, line: "Singularity: the equations give infinite density. They probably stop working there." },
+    { sure: false, line: "Hawking radiation: holes should glow faintly and slowly evaporate." },
+    { sure: false, line: "Wormholes and white holes: the equations allow them. Nobody has seen one." },
+  ],
+  sure: "Measured.",
+  unsure: "Theory, never observed.",
+} as const;
+
 /** Scroll length in screens. */
 export const pace = { hero: 0.8, stop: 1, out: 0.5 } as const;
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { hero, pace, pin, planets, scrollTo } from "@/content/orrery";
+import { hero, hole, pace, pin, planets, scrollTo } from "@/content/orrery";
 import { WorkMedia } from "@/components/home/WorkMedia";
 import { PickLink } from "@/components/home/PickLink";
 import { OrreryScene } from "./OrreryScene";
@@ -30,6 +30,14 @@ export function Orrery() {
           <div className="orr-free" role="region" aria-label="Free view">
             <p>{hero.how}</p>
             <button type="button" className="btn-line" data-done="">{hero.done}</button>
+          </div>
+          <button type="button" className="orr-hole" data-hole="" aria-label={hole.open}><span>{hole.name}<small>{hole.prompt}</small></span></button>
+          <div className="orr-probe" role="region" aria-label={hole.name}>
+            <div className="orr-clocks" aria-hidden="true"><p>{hole.far}<b data-far="">0:00.0</b></p><p>{hole.near}<b data-own="">0:00.0</b></p></div>
+            <label><span>{hole.distance} <output data-at="" /></span><input type="range" className="range" min={0} max={1000} step={1} defaultValue={948} /></label>
+            <p className="orr-fact" aria-live="polite" data-fact="">{hole.facts[0].line}</p>
+            <p className="orr-ends"><button type="button" className="text-link tap" data-idea="">{hole.more}</button><button type="button" className="btn-line" data-away="">{hole.back}</button></p>
+            <p className="orr-note">{hole.note}</p>
           </div>
           <nav className="orr-tags" aria-label="Projects">
             {planets.map((p, i) => <a key={p.id} href={`#${p.id}`} data-go={i} data-id={p.id}><span>{p.name}</span></a>)}

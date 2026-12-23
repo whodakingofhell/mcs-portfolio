@@ -1,5 +1,6 @@
 import { pace, pin, planets, played, type View } from "@/content/orrery";
 import { makeBelt } from "./belt";
+import { makeHole, type Hole, type HoleSpot, type HoleView } from "./hole";
 import { crew, type Kind, type One } from "./life";
 import { boxVert, orbFrag, orbitFrag, orbitVert, planetFrag, farFrag, rockVert, skyFrag, starFrag, starVert, sunsVert } from "./shaders";
 
@@ -23,10 +24,10 @@ export const total = pace.hero + pace.stop * N + pace.out;
 /** Where the camera is, as an angle, a distance and a height around the galaxy, with the point it looks at. */
 type Pose = { th: number; rho: number; y: number; to: V; at: readonly [number, number]; roll: number; /** how much wider than usual the lens is */ lens?: number };
 export type Disc = { x: number; y: number; r: number; seen: boolean };
-export type Frame = { free: number; stop: number; p: number; discs: readonly Disc[]; core: { x: number; y: number; r: number }; pin: { x: number; y: number; tx: number; ty: number; on: number } };
+export type Frame = { free: number; stop: number; p: number; discs: readonly Disc[]; core: { x: number; y: number; r: number }; pin: { x: number; y: number; tx: number; ty: number; on: number }; hole: HoleSpot | null };
 
 /** Draws the system. `where` gives the scroll position in screens, or null once the opening has left the screen. */
-export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where: () => { at: number; rest: boolean; hidden: boolean; dim?: number }, onFrame: (f: Frame) => void, onReady: () => void) {
+export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where: () => { at: number; rest: boolean; hidden: boolean; dim?: number }, onFrame: (f: Frame) => void, onReady: () => void, onProbe: (r: number) => void) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
   if (!gl) return null;
   const ac = new AbortController(), { signal } = ac;
@@ -63,6 +64,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     return { va, count: data.length / n };
   };
   const quad = shape(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2);
+  let hole: Hole | null = null;
+  try { hole = makeHole(gl, link, quad.va, Math.min(innerWidth, innerHeight) < 700); } catch (e) { console.error(e); } // the galaxy does without it
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const S: number[] = [];
@@ -146,6 +149,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     wide = tall ? 0.4 : 0.32;
     dpr = Math.min(devicePixelRatio || 1, tall ? 2 : 1.75) * scale;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    seat();
     kick();
   };
   const push: V[] = planets.map(() => [0, 0, 0]), speed: V[] = planets.map(() => [0, 0, 0]);
@@ -170,6 +174,12 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   const home = (k: number): Pose => tall
     ? { th: VIEW + sway * 0.2, rho: 8.7 - k, y: 5.2 - k, to: [0, 0, 0], at: [0, H < 700 ? 0.36 : 0.24], roll: -0.16 }
     : { th: VIEW + sway * 0.2, rho: (6.1 - k * 0.7) * back, y: (2.35 - k * 0.5) * back, to: [0, 0, 0], at: [0.26, 0.12 - (back - 1) * 0.35], roll: -0.13 };
+  /** Gives the black hole its place: behind the glass, above and to the right of it, at a fixed spot in the opening view. */
+  const seat = () => {
+    if (!hole) return;
+    const e = home(0), th = e.th - sway * 0.2, cam: V = [Math.cos(th) * e.rho, e.y, Math.sin(th) * e.rho], F = unit(sub([0, 0, 0], cam)), r = unit(cross(F, [0, 1, 0])), u = cross(r, F), c = Math.cos(e.roll), n = Math.sin(e.roll);
+    hole.place({ cam, F, R: add([r[0] * c, r[1] * c, r[2] * c], u, n), U: add([u[0] * c, u[1] * c, u[2] * c], r, -n), at: e.at, tx: (wide * W) / H, tan: wide }, tall ? [0.36, 0.52] : [0.6, 0.52], 12, tall ? 0.0195 : 0.0235);
+  };
   const between = (a: Pose, b: Pose, x: number): Pose => {
     const k = ss(0, 1, x), look = ss(0, 0.86, x), far = Math.sin(k * Math.PI);
     let d = (b.th - a.th) % (2 * Math.PI);
@@ -264,7 +274,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     const out: One[] = [], step = hq ? 1 : dt / 0.8, heed = 1 - Math.exp(-dt * 1.1), here = mx > -1e3;
     gaze[0] += ((here ? (mx / W) * 2 - 1 : 0) - gaze[0]) * heed; gaze[1] += ((here ? 1 - (my / H) * 2 : 0) - gaze[1]) * heed;
     const towards = (a: number, b: number) => a + Math.max(-step, Math.min(step, b - a));
-    front = towards(front, stop < 1 && now < pace.hero + 0.6 && !roam && open < 0.12 ? 1 : 0);
+    front = towards(front, stop < 1 && now < pace.hero + 0.6 && !roam && !hole?.busy() && open < 0.12 ? 1 : 0);
     if (front > 0) {
       const e = home(0), eye: V = [Math.cos(e.th) * e.rho, e.y, Math.sin(e.th) * e.rho], f = unit(eye), r = unit(cross([0, 1, 0], f)), u = cross(f, r), g = tall ? gate.tall : gate.wide, q = t * 0.12;
       const k: V = [g.at[0] + 0.06 * Math.sin(q), g.at[1] + 0.03 * Math.sin(q * 1.7), g.at[2]], c = along(r, u, f, k), axes = facing(along(r, u, f, gate.head), along(r, u, f, [0.12, 1, 0.1])), [n, , s] = axes, z = g.size;
@@ -302,8 +312,10 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   let mx = -1e4, my = -1e4, grab: { x: number; y: number; id: number } | null = null, pinch = 0, stop = -1, lean: [number, number] = [0, 0];
   const fingers = new Map<number, [number, number]>();
   const at = (e: PointerEvent) => { const b = stage.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; };
+  let tap = { x: 0, y: 0, t: 0 };
   stage.addEventListener("pointermove", (e) => {
     at(e);
+    if (hole) { const r = hole.drag(mx, my, false); if (r) { onProbe(r); return; } if (!(e.target as Element).closest("a, button, input")) hole.shine(mx, my, false, performance.now() / 1000); }
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (roam && fingers.size === 2) {
       const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -326,8 +338,10 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     e.preventDefault(); e.stopPropagation();
     reach = Math.min(1.7, Math.max(low, reach * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0022)));
   }, { signal, passive: false });
-  stage.addEventListener("pointerdown", (e) => { at(e); fingers.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; if (!(e.target as Element).closest("a, button, input, label")) grab = { x: e.clientX, y: e.clientY, id: e.pointerId }; }, { signal, passive: true });
-  for (const n of ["pointerup", "pointercancel", "pointerleave"] as const) addEventListener(n, (e) => { grab = null; pinch = 0; fingers.delete((e as PointerEvent).pointerId); }, { signal, passive: true });
+  stage.addEventListener("pointerdown", (e) => { at(e); fingers.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; tap = { x: e.clientX, y: e.clientY, t: e.timeStamp }; hole?.drag(mx, my, true); if (!(e.target as Element).closest("a, button, input, label")) grab = { x: e.clientX, y: e.clientY, id: e.pointerId }; }, { signal, passive: true });
+  for (const n of ["pointerup", "pointercancel", "pointerleave"] as const) addEventListener(n, (e) => {
+    if (n === "pointerup" && grab && hole && Math.hypot((e as PointerEvent).clientX - tap.x, (e as PointerEvent).clientY - tap.y) < 9 && e.timeStamp - tap.t < 400) { at(e as PointerEvent); hole.shine(mx, my, true, performance.now() / 1000); }
+    hole?.drop(); grab = null; pinch = 0; fingers.delete((e as PointerEvent).pointerId); }, { signal, passive: true });
   stage.addEventListener("pointerleave", () => { mx = my = -1e4; }, { signal, passive: true });
 
   let raf = 0, last = 0, now = -1, slow = 0, seen = 0, ready = false, odd = 0, held = 0, fixed = false;
@@ -405,12 +419,19 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     lean[1] += (((my < -999 ? 0 : my / H - 0.5) * 0.05) - lean[1]) * (1 - Math.exp(-dt * 3));
     const eye: V = [Math.cos(pose.th + lean[0]) * pose.rho, pose.y + lean[1] * pose.rho * 0.5, Math.sin(pose.th + lean[0]) * pose.rho];
     // flying in, the camera sinks towards the disc and looks past the middle, so the arms stretch out like land
-    const deep = stop < 0 ? 1 - ss(0.6, 1.9, len(eye)) : 0, cam = add(eye, TILT, -dot(eye, TILT) * 0.66 * deep), over = unit(add(cam, TILT, -dot(cam, TILT)));
-    const F = unit(sub(add(pose.to, over, -0.22 * deep), cam)), up = unit(add([0, 1, 0], TILT, deep * 3));
+    const deep = stop < 0 ? 1 - ss(0.6, 1.9, len(eye)) : 0, aloft = add(eye, TILT, -dot(eye, TILT) * 0.66 * deep), over = unit(add(aloft, TILT, -dot(aloft, TILT)));
+    let cam = aloft;
+    let F = unit(sub(add(pose.to, over, -0.22 * deep), cam));
+    const up = unit(add([0, 1, 0], TILT, deep * 3));
     let R = unit(cross(F, up)), U = cross(R, F);
     const cr = Math.cos(pose.roll), sr = Math.sin(pose.roll);
     [R, U] = [add([R[0] * cr, R[1] * cr, R[2] * cr], U, sr), add([U[0] * cr, U[1] * cr, U[2] * cr], R, -sr)];
     const aspect = W / H, tan = wide * (pose.lens ?? 1), tx = tan * aspect;
+    const holeGain = gain * (w.rest ? 0.6 : stop < 0 ? 1 : mix(1, 0.7, focus));
+    if (hole) { // it may take the camera for its close view
+      const v: HoleView = hole.look({ cam, R, U, F, at: pose.at, tx, tan }, hq ? 1 : dt, W, H, tall, holeGain);
+      ({ cam, R, U, F } = v); pose.at = v.at;
+    }
     const flat = (c: V) => { const d = sub(c, cam), z = dot(d, F); return { x: dot(d, R) / z / tx + pose.at[0], y: dot(d, U) / z / tan + pose.at[1], z }; };
 
     // springs: planets drift, get out of the pointer's way and swing back
@@ -455,24 +476,30 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     gl.bindVertexArray(quad.va);
     gl.uniform4f(sky.u.uBox, -1, -1, 1, 1);
     gl.uniform3f(sky.u.uR, ...R); gl.uniform3f(sky.u.uU, ...U); gl.uniform3f(sky.u.uF, ...F);
-    gl.uniform2f(sky.u.uShift, ax, ay); gl.uniform2f(sky.u.uTan, tx, tan); gl.uniform1f(sky.u.uGain, gain * (0.7 + 1.1 * open));
-    // the newest answer to the visitor also runs through space as a ripple
-    const wave = waves.length ? waves.reduce((a, b) => (b.t > a.t ? b : a)) : undefined, gone = wave ? (s - wave.t) / 2.4 : 1, l0 = -1 / Math.hypot(...cam);
-    gl.uniform3f(sky.u.uHeart, cam[0] * l0, cam[1] * l0, cam[2] * l0); gl.uniform2f(sky.u.uSwell, gone * 1.9, wave && gone < 1 ? 0.075 * wave.k * (1 - gone) ** 1.2 * Math.min(1, gone * 8) : 0);
-    gl.uniform1i(sky.u.uMap, 0); gl.uniform1i(sky.u.uPair, 1);
+    gl.uniform2f(sky.u.uShift, ax, ay); gl.uniform2f(sky.u.uTan, tx, tan);
+    // the newest answer to the visitor also runs through space as a ripple, from the galaxy or from the black hole
+    const wave = waves.length ? waves.reduce((a, b) => (b.t > a.t ? b : a)) : undefined, gone = wave ? (s - wave.t) / 2.4 : 1, l0 = -1 / Math.hypot(...cam), shake = hole?.swell(s) ?? [0, 0];
     const since = (n: string) => (born[n] ? clamp((t - born[n]) / 1200) : 0);
-    gl.uniform2f(sky.u.uSeen, since("heaven"), since("pair"));
+    const heavens = (u: typeof sky.u) => {
+      gl.uniform1f(u.uGain, gain * (0.7 + 1.1 * open)); gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uPair, 1); gl.uniform2f(u.uSeen, since("heaven"), since("pair"));
+      if (shake[1] > 0) { gl.uniform3f(u.uHeart, ...hole!.dir()); gl.uniform2f(u.uSwell, ...shake); }
+      else { gl.uniform3f(u.uHeart, cam[0] * l0, cam[1] * l0, cam[2] * l0); gl.uniform2f(u.uSwell, gone * 1.9, wave && gone < 1 ? 0.075 * wave.k * (1 - gone) ** 1.2 * Math.min(1, gone * 8) : 0); }
+    };
+    heavens(sky.u);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex.pair ?? blank);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.heaven ?? blank);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    hole?.draw(s, dt, dpr, holeGain, heavens);
 
     gl.useProgram(star.p);
+    hole?.bend(star.u);
     gl.bindVertexArray(stars.va);
     gl.uniformMatrix4fv(star.u.uView, false, view);
     gl.uniform2f(star.u.uPix, aspect, dpr);
     gl.uniform1f(star.u.uTime, s);
     gl.uniform1f(star.u.uGain, gain * (1.1 + 0.9 * open));
     gl.drawArrays(gl.POINTS, 0, stars.count);
+    if (hole) { const m = flat([0, 0, 0]); hole.falls(s, dt, dpr, holeGain, m.z > 1.5 && !w.rest ? { x: m.x, y: m.y, r: 1 / Math.sqrt(m.z * m.z - 1) / tan } : null); }
 
     const orbits = (side: number) => {
       gl.useProgram(orbit.p);
@@ -595,7 +622,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     };
     const foot = mark(1, 0), tip = mark(1.12, 0.3);
     const mid = flat([0, 0, 0]);
-    if (!w.rest) onFrame({ core: { x: (mid.x * 0.5 + 0.5) * W, y: (0.5 - mid.y * 0.5) * H, r: H / Math.max(0.1, mid.z) / tan / 2 }, free: open, pin: { x: foot.x, y: foot.y, tx: tip.x, ty: tip.y, on: stop === EARTH ? ss(0.28, 0.42, p) * (1 - ss(0.5, 0.58, p)) * ss(0.2, 0.4, foot.face) : 0 }, stop: now < pace.hero ? -1 : Math.min(N, i), p: i < N ? p : clamp((g - N) * (pace.stop / pace.out)), discs });
+    if (!w.rest) onFrame({ core: { x: (mid.x * 0.5 + 0.5) * W, y: (0.5 - mid.y * 0.5) * H, r: H / Math.max(0.1, mid.z) / tan / 2 }, free: Math.max(open, hole?.spot().near ?? 0), hole: hole?.spot() ?? null, pin: { x: foot.x, y: foot.y, tx: tip.x, ty: tip.y, on: stop === EARTH ? ss(0.28, 0.42, p) * (1 - ss(0.5, 0.58, p)) * ss(0.2, 0.4, foot.face) : 0 }, stop: now < pace.hero ? -1 : Math.min(N, i), p: i < N ? p : clamp((g - N) * (pace.stop / pace.out)), discs });
   };
   const kick = () => { raf ||= requestAnimationFrame(draw); };
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); canvas.style.visibility = "hidden"; }, { signal });
@@ -607,6 +634,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   return {
     /** Lets go of the page and hands the camera to the visitor, or takes it back. */
     roam(on: boolean) { roam = on; if (on) reach = tall ? 1.12 : 0.92; kick(); },
+    /** The close view of the black hole, and where its probe hangs. */
+    hole: hole && { near(on: boolean) { hole!.near(on); kick(); }, set(r: number) { hole!.set(r); } },
     /** Answers the visitor: a ring of light runs through the stars. At full strength the planets feel it too. */
     pulse(k: number) {
       const t = performance.now() / 1000;
