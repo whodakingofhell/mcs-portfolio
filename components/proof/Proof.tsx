@@ -15,7 +15,7 @@ const Till = ({ cue, show, say }: Desk<"till">) => {
     const r = await sellTwice(locked);
     cue.current = { n: cue.current.n + 1, locked, sold: r.sold, rounds: [] };
     show();
-    say(r.sold.length > 1 ? "Both sales went through. One customer paid for something that isn't there." : `The ${r.sold[0] ? "right" : "left"} till got it. The other was told there's none left. Stock: ${r.count}.`);
+    say(r.sold.length > 1 ? "Both sales went through. One customer paid for something that isn't there." : `The ${r.sold[0] ? "right" : "left"} till got it. The other was told there's none left. ${locked ? `Stock: ${r.count}.` : "Without the lock, that was luck. Try again."}`);
   };
   const many = async () => {
     setBusy(true);
