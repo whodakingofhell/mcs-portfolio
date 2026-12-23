@@ -11,7 +11,7 @@ npm run build      # production build check
 npm test           # behaviour tests on the last build, about 5 minutes
 ```
 
-The tests in `tests/` open the built site in Chromium and check what visitors do: planets, tour, black hole, free view, contact form (mail is never sent), reduced motion, no WebGL, no scripts, every page's width and accessibility, links, and the weight of the first load. `npx playwright install chromium` once, then `npm run build && npm test`. One part only: `npm test -- opening`. They read the names from `content/`, so changed words don't break them.
+The tests in `tests/` open the built site in Chromium and check what visitors do: planets, tour, black hole, free view, contact form (mail is never sent), reduced motion, no WebGL, no scripts, every page's width and accessibility, links, and the weight of the first load. `npx playwright install chromium` once, then `npm run build && npm test`. One part only: `npm test -- opening`. GitHub runs them on every pull request and on `codex/` branches. They read the names from `content/`, so changed words don't break them.
 
 ## Where to edit content
 
