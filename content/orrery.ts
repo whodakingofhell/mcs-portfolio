@@ -61,7 +61,7 @@ export const planets: readonly Planet[] = [
   },
   {
     id: "moon", planet: "The Moon", project: "bground", name: "BGround", line: "The background leaves. Your photo doesn't.", proof: "Cuts out product photos on your own device. Live and free to try.", live: "https://bground.vercel.app",
-    film: { clip: "/opening/studio", version: "v1", still: "0149", from: 0.1, rate: 1 },
+    film: { clip: "/opening/studio", version: "v2", still: "0149", from: 0.1, rate: 1, loop: 5 },
     screen: { src: "/design/ui/bground-home.webp", width: 1920, height: 1200, alt: "BGround home page: a drop zone for a product photo beside a ceramic cup on a plinth", note: "The live site", place: "beside" },
     size: 0.066, orbit: [179, 2.0, 0.44], tilt: 6, spin: 0.01, turn: 3.96, tint: [0.8, 0.82, 0.9], haze: 0.05, rock: 1.3, sun: [0.92, 0.2, 0.1],
     wide: { az: 48, el: 10, d: 4.6, at: [0.4, 0.06], roll: -4 }, tall: { az: 40, el: 10, d: 6.4, at: [0, 0.3] },
@@ -75,7 +75,7 @@ export const planets: readonly Planet[] = [
   },
   {
     id: "neptune", planet: "Neptune", project: "point-of-sale", name: "Point of sale", line: "Two cashiers. One last item. No mistake.", proof: "Raced 200 times. The count was right 200 times.",
-    film: { clip: "/opening/till", version: "v1", still: "0149", from: 0.1, rate: 1 },
+    film: { clip: "/opening/till", version: "v2", still: "0149", from: 0.1, rate: 1, loop: 5 },
     size: 0.15, orbit: [272, 2.55, -0.36], tilt: 28, spin: 0.08, turn: 0, tint: [0.35, 0.55, 1], haze: 0.6, rock: 0, sun: [0.7, 0.55, 0.35],
     wide: { az: 32, el: 12, d: 4.3, at: [0.42, 0.04], roll: -6 }, tall: { az: 32, el: 12, d: 6.2, at: [0, 0.3] },
   },

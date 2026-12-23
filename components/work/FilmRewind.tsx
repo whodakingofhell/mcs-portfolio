@@ -8,7 +8,7 @@ const soft = (a: number, b: number, x: number) => { const k = clamp((x - a) / (b
  * The page opens on the last picture of the film. Scrolling runs it backwards, so the camera leaves the way it came in.
  * Large screens only: phones, reduced motion and data saver keep the still, which is the same picture.
  */
-export function FilmRewind({ clip, version, to }: { clip: string; version: string; to: number }) {
+export function FilmRewind({ clip, version, to, loop }: { clip: string; version: string; to: number; /** the story ends here; what follows only repeats */ loop?: number }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const video = ref.current, open = video?.closest<HTMLElement>(".cs-open");
@@ -31,7 +31,7 @@ export function FilmRewind({ clip, version, to }: { clip: string; version: strin
       words.style.visibility = gone < 0.02 ? "hidden" : "";
       scene.style.opacity = (1 - soft(0.58, 0.9, p)).toFixed(3);
       if (ready && !video.seeking) {
-        const end = video.duration - 0.04, at = end + (to - end) * soft(0, 0.84, p);
+        const end = (loop ?? video.duration) - 0.04, at = end + (to - end) * soft(0, 0.84, p);
         if (Math.abs(video.currentTime - at) > 0.012) video.currentTime = at;
         else video.style.opacity = "1";
       }
@@ -69,6 +69,6 @@ export function FilmRewind({ clip, version, to }: { clip: string; version: strin
       video.removeAttribute("src");
       video.load();
     };
-  }, [clip, version, to]);
+  }, [clip, version, to, loop]);
   return <video ref={ref} muted playsInline preload="none" disablePictureInPicture disableRemotePlayback tabIndex={-1} aria-hidden="true" />;
 }

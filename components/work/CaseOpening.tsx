@@ -20,7 +20,7 @@ export function CaseOpening({ planet }: { planet: Planet }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={still("wide")} alt="" fetchPriority="high" />
             </picture>
-            <FilmRewind clip={film.clip} version={film.version} to={rewindTo[planet.project] ?? film.from} />
+            <FilmRewind clip={film.clip} version={film.version} loop={film.loop} to={rewindTo[planet.project] ?? film.from} />
           </div>
         ) : (
           <div className="cs-disc">
