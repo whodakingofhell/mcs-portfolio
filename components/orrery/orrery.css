@@ -39,12 +39,13 @@ html.held { overflow: hidden; }
 .orr-hole { position: absolute; left: 0; top: 0; z-index: 2; display: grid; align-items: center; min-height: 44px; visibility: hidden; color: #fff; font-size: var(--text-sm); line-height: 1.25; text-align: start; text-shadow: 0 0 10px #000, 0 0 3px #000; }
 .orr-hole small { display: block; font-size: var(--text-xs); color: #a7b0b4; }
 .orr-hole:is(:hover, :focus-visible) small { color: #fff; }
+@media (max-height: 30rem) { .orr-hole small { display: none; } }
 .orr.free .orr-hole small { color: #d5dadc; }
 .orr.near .orr-stage { cursor: crosshair; touch-action: none; }
 .orr.near :is(.orr-hint, .orr-tags) { visibility: hidden; }
 .orr-probe { position: absolute; z-index: 4; left: 50%; translate: -50% 0; bottom: max(calc(0.75rem + env(safe-area-inset-bottom, 0px)), 3svh); display: grid; gap: 0.25rem; width: min(38rem, calc(100vw - 2 * var(--gutter))); opacity: 0; visibility: hidden; transition: opacity 0.6s, visibility 0.6s; text-shadow: 0 0 10px #000, 0 0 3px #000; }
 .orr-probe::before { content: ""; position: absolute; z-index: -1; inset: -22% -30% -30%; background: radial-gradient(closest-side, #000d 45%, #0000); }
-.orr.near .orr-probe { opacity: 1; visibility: visible; transition-delay: 0.7s, 0s; }
+.orr.near .orr-probe { opacity: 1; visibility: visible; transition: opacity 0.6s 0.7s; }
 .orr-clocks { display: flex; justify-content: space-between; color: #a7b0b4; font-size: var(--text-sm); }
 .orr-clocks p + p { text-align: end; }
 .orr-clocks b { display: block; color: #fff; font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.75rem); font-weight: 500; font-stretch: 84%; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }

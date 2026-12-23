@@ -230,7 +230,7 @@ export function OrreryScene() {
       root.classList.toggle("near", on);
       document.documentElement.classList.toggle("held", on);
       if (on) { far = own = 0; probe(8, true); scrollTo({ top: root.getBoundingClientRect().top + scrollY, behavior: "instant" }); slide.focus({ preventScroll: true }); }
-      else door.focus({ preventScroll: true });
+      else { door.style.visibility = "visible"; door.focus({ preventScroll: true }); }
       scene?.hole?.near(on);
     };
     slide.addEventListener("input", () => probe(1.001 + 8 * (Number(slide.value) / 1000) ** 2.4), { signal });

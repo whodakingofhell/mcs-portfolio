@@ -41,23 +41,26 @@ void main(){ vec2 q = p * .5 + .5; q.x += .9 * q.y; q.y += (turn(q, 7., 5., 1.) 
   float f = turn(q, 17., 44., 11.) * .46 + turn(q, 41., 112., 13.) * .32 + turn(q, 90., 260., 15.) * .22, big = turn(q, 4., 4., 17.) * .55 + turn(q, 11., 9., 19.) * .45;
   o = vec4(smoothstep(.27, .75, a), smoothstep(.27, .75, f), smoothstep(.2, .8, big), 1.); }`;
 
-const holeFrag = `${head}
-in vec2 p; out vec4 o; uniform vec3 uR, uU, uF, uX, uY, uZ; uniform vec2 uShift, uTan; uniform vec4 uHole, uDim, uHit[4]; uniform sampler2D uGas; uniform int uRays, uSteps; ${base} ${heaven}
-const float FAR = 14., EDGE = 10.6, OUT = ${OUT};
+/** The paths of light only depend on the hole, not on where it stands on screen. So this picture is drawn in the hole's own frame, a band
+ *  of it on each frame, and laid into the sky afterwards. uHole: spin, inner edge; uDim: pixel size, blur of the gas, step near the hole. */
+const FAR = 14, EDGE = 10.6;
+const traceFrag = (way: boolean) => `${head}
+in vec2 p; out vec4 o; uniform vec3 uHole, uDim; uniform vec4 uHit[4]; uniform sampler2D uGas; uniform int uRays, uSteps; ${base}
+const float FAR = ${FAR}., EDGE = ${EDGE}, OUT = ${OUT};
 uniform float uTime;
 float erfy(float x){ return tanh(1.2 * x * (1. + .12 * x * x)); }
 /** Colour of glowing gas by its heat, from ember to blue-white. */
 vec3 heat(float t){ vec3 c = mix(vec3(1., .26, .06), vec3(1., .50, .20), smoothstep(.18, .42, t)); c = mix(c, vec3(1., .80, .57), smoothstep(.40, .95, t)); return mix(c, vec3(.78, .88, 1.), smoothstep(1., 1.6, t)); }
 /** One piece of the way through the gas. x: distance, bz: turn of the light around the axis, w: how much gas lies on it, no: how often it has gone round. */
 vec4 glow(vec3 q, float x, float bz, float w, float no){
-  float v = (x - 1.6) / (OUT - 1.6), a = atan(q.z, q.x) / 6.2831853, run = ${PACE.toFixed(1)} / 6.2831853 * .7071 * pow(x, -1.5), T = 10., f1 = fract(uTime / T), f2 = fract(uTime / T + .5), lod = uDim.z + no * 1.2;
+  float v = (x - 1.6) / (OUT - 1.6), a = atan(q.z, q.x) / 6.2831853, run = ${PACE.toFixed(1)} / 6.2831853 * .7071 * pow(x, -1.5), T = 10., f1 = fract(uTime / T), f2 = fract(uTime / T + .5), lod = uDim.y + no * 1.2;
   // two copies of the gas that shear and fade in turn, or it would wind up for ever
   vec3 n1 = textureLod(uGas, vec2(a - run * T * (f1 - .5), v), lod).rgb, n2 = textureLod(uGas, vec2(a - run * T * (f2 - .5) + .37, v + .003), lod).rgb, n = mix(n1, n2, abs(f1 * 2. - 1.));
-  float R = 2. * x, R15 = pow(R, 1.5), s = uHole.y; // Kerr, circular orbit: gravity and motion together shift the light by g
+  float R = 2. * x, R15 = pow(R, 1.5), s = uHole.x; // Kerr, circular orbit: gravity and motion together shift the light by g
   float ut = (1. + s / R15) / sqrt(max(.02, 1. - 3. / R + 2. * s / R15)), g = 1. / (ut * max(.12, 1. - 2. * bz / (R15 + s)));
-  float rag = v + (n.b - .5) * .3 + (n.r - .5) * .22, rim = smoothstep(1., .5, rag) * smoothstep(uHole.z * .985, uHole.z * 1.10, x), dens = rim * (.05 + 1.3 * n.r * n.r) * (.35 + n.g) * (.45 + n.b);
-  float t = pow(uHole.z * 1.25 / x, .75) * g; float hit = 0.; for (int i = 0; i < 4; i++) if (uHit[i].z > 0.) { float dx = x - uHit[i].x, da = a * 6.2831853 - uHit[i].y; da = atan(sin(da), cos(da)) * x; hit += uHit[i].z * exp(-(dx * dx * 2.2 + da * da * .5) / uHit[i].w); }
-  float al = 1. - exp(-w * dens * 6.5), I = pow(uHole.z / x, 1.15) * g * g * g * (.08 + 1.5 * n.g * n.g + .55 * n.r);
+  float rag = v + (n.b - .5) * .3 + (n.r - .5) * .22, rim = smoothstep(1., .5, rag) * smoothstep(uHole.y * .985, uHole.y * 1.10, x), dens = rim * (.05 + 1.3 * n.r * n.r) * (.35 + n.g) * (.45 + n.b);
+  float t = pow(uHole.y * 1.25 / x, .75) * g; float hit = 0.; for (int i = 0; i < 4; i++) if (uHit[i].z > 0.) { float dx = x - uHit[i].x, da = a * 6.2831853 - uHit[i].y; da = atan(sin(da), cos(da)) * x; hit += uHit[i].z * exp(-(dx * dx * 2.2 + da * da * .5) / uHit[i].w); }
+  float al = 1. - exp(-w * dens * 6.5), I = pow(uHole.y / x, 1.15) * g * g * g * (.08 + 1.5 * n.g * n.g + .55 * n.r);
   return vec4(heat(t + hit * .25) * I * (1. + 3. * hit) * al, al); }
 /** Follows one ray. rgb: light of the gas, k: what is left of the light from behind, d1: where the ray goes in the end. */
 vec4 trace(vec2 b, out vec3 v){
@@ -65,36 +68,44 @@ vec4 trace(vec2 b, out vec3 v){
   v = Z; float bz = -b.x * ${ci.toFixed(5)}, k = 1., turned = 0.; vec3 c = vec3(0.), was = normalize(q);
   for (int i = 0; i < uSteps; i++) {
     float r1 = length(q); if (r1 < 1.03) { k = 0.; break; } if (r1 > FAR * 1.001 && dot(q, v) > 0.) break;
-    float dt = r1 * mix(uDim.w, .22, smoothstep(2., 7., r1)), x0 = length(q.xz), H = .020 * x0 + .030; float sv = v.y < 0. ? -1. : 1., lev = q.y * sv / H; vec3 a = q;
+    float dt = r1 * mix(uDim.z, .22, smoothstep(2., 7., r1)), x0 = length(q.xz), H = .020 * x0 + .030; float sv = v.y < 0. ? -1. : 1., lev = q.y * sv / H; vec3 a = q;
     // in the gas the steps end on fixed levels, the same for neighbouring pixels, so its streaks stay whole
     if (lev < 1.98 && x0 < OUT * 1.1) { float to = lev < -2.02 ? -2. : -2. + .8 * floor((lev + 2.) / .8 + 1.03); dt = min(dt, max((to - lev) * H / max(abs(v.y), .02), .02 * r1)); } q += v * dt * .5;
     float r2 = dot(q, q), r = sqrt(r2), r3 = r2 * r; vec3 L = cross(q, v), B = (3. * q.y / r2 * q - vec3(0., 1., 0.)) / r3;
-    v -= (1.5 * dot(L, L) / (r3 * r2) * q + uHole.y * cross(v, B)) * dt; q += v * dt * .5;
+    v -= (1.5 * dot(L, L) / (r3 * r2) * q + uHole.x * cross(v, B)) * dt; q += v * dt * .5;
     vec3 is = normalize(q); turned += acos(clamp(dot(is, was), -1., 1.)); was = is;
     // the gas is a soft layer around the plane of the disc; how much of it this step went through can be worked out, so nothing shows in bands
-    float x1 = length(q.xz); if (min(x0, x1) < OUT && max(x0, x1) > uHole.z && k > .02) {
+    float x1 = length(q.xz); if (min(x0, x1) < OUT && max(x0, x1) > uHole.y && k > .02) {
       float dy = q.y - a.y, f0 = erfy(a.y / H), f1 = erfy(q.y / H), df = f1 - f0; bool flat0 = abs(dy) < 2e-3 * H || abs(df) < 1e-4;
       float mean = flat0 ? a.y : .5642 * H * (exp(-a.y * a.y / (H * H)) - exp(-q.y * q.y / (H * H))) / df, w = flat0 ? exp(-a.y * a.y / (H * H)) * dt : dt * H * .886 * df / dy; // where most of that gas is, and how much
-      vec3 m = mix(a, q, flat0 ? .5 : clamp((mean - a.y) / dy, 0., 1.)); float x = length(m.xz); if (x > uHole.z * .985 && x < OUT) {
+      vec3 m = mix(a, q, flat0 ? .5 : clamp((mean - a.y) / dy, 0., 1.)); float x = length(m.xz); if (x > uHole.y * .985 && x < OUT) {
         if (w > .002) { vec4 s = glow(m, x, bz, w, floor(turned / 3.14159)); c += k * s.rgb; k *= 1. - s.a; } } }
   }
   return vec4(c, k); }
 void main(){
+  vec2 b = p * EDGE; float r = length(b), px = uDim.x; if (r > EDGE) { o = vec4(0., 0., 0., ${way ? "0." : "1."}); return; }
+  ${way ? "vec3 v; trace(b, v); o = vec4(v, 1.);" : `// the thin ring of light at the edge of the shadow is finer than a pixel, so it is looked at more often
+  int n = abs(r - 2.6 - uHole.x * 1.02 * b.x / max(r, .01)) < .28 + px * 1.5 ? uRays : 1; vec4 c = vec4(0.);
+  for (int i = 0; i < n; i++) { vec2 j = n == 1 ? vec2(0.) : n == 2 ? vec2(i == 0 ? -.25 : .25) : vec2(i == 0 ? -.375 : i == 1 ? .125 : i == 2 ? -.125 : .375, i == 0 ? -.125 : i == 1 ? -.375 : i == 2 ? .375 : .125); vec3 v; c += trace(b + j * px, v); }
+  c /= float(n); vec3 g = c.rgb / (1. + .20 * dot(c.rgb, vec3(.4))) * 4.4; o = vec4(pow(1. - exp(-g), vec3(1. / 2.2)), c.a);`} }`;
+
+/** Lays that picture into the sky and bends the sky around it. uLit: share of the texture in use, half a pixel; uWell: size on the sky, reach, brightness, is there a map of the paths? */
+const holeFrag = `${head}
+in vec2 p; out vec4 o; uniform vec3 uR, uU, uF, uX, uY, uZ; uniform vec2 uShift, uTan, uLit; uniform vec4 uWell; uniform sampler2D uGas, uGlow, uWay; uniform float uTime; ${base} ${heaven}
+void main(){
   vec3 d = normalize(uF + (p.x - uShift.x) * uTan.x * uR + (p.y - uShift.y) * uTan.y * uU); float z = dot(d, uZ); if (z < .2) discard;
-  vec2 b = vec2(dot(d, uX), dot(d, uY)) / z / uHole.x; float r = length(b), wide = uDim.y; if (r > wide) discard;
-  vec2 e = b / max(r, 1e-4), bx = dFdx(b), by = dFdy(b); vec4 c = vec4(0., 0., 0., 1.); vec3 bent = vec3(0.); float px = length(bx), pull = 2. / r + 2.945 / (r * r);
-  if (r < EDGE) {
-    // the thin ring of light at the edge of the shadow is finer than a pixel, so it is looked at more often
-    float rim = 2.6 + uHole.y * 1.02 * b.x / max(r, .01); int n = abs(r - rim) < .28 + px * 1.5 ? uRays : 1; c = vec4(0.);
-    for (int i = 0; i < n; i++) { vec2 j = n == 1 ? vec2(0.) : n == 2 ? vec2(i == 0 ? -.25 : .25) : vec2(i == 0 ? -.375 : i == 1 ? .125 : i == 2 ? -.125 : .375, i == 0 ? -.125 : i == 1 ? -.375 : i == 2 ? .375 : .125); vec3 v; c += trace(b + bx * j.x + by * j.y, v); bent += v; }
-    c /= float(n); bent /= float(n); float s = sqrt(1. - r * r / (FAR * FAR)); bent = bent.x * uX + (bent.y * ${ci.toFixed(5)} + bent.z * ${si.toFixed(5)}) * uY + (bent.z * ${ci.toFixed(5)} - bent.y * ${si.toFixed(5)} - 1.) * uZ - (e.x * uX + e.y * uY) * pull * (1. - s * (3. - s * s) * .5); // the last bit of the bend, outside the part that is followed
-  } else bent = -(e.x * uX + e.y * uY) * pull;
+  vec2 b = vec2(dot(d, uX), dot(d, uY)) / z / uWell.x; float r = length(b), wide = uWell.y; if (r > wide) discard;
+  vec2 e = b / max(r, 1e-4), uv = b / ${(2 * EDGE).toFixed(1)} + .5; float pull = 2. / r + 2.945 / (r * r), in1 = smoothstep(${EDGE}, ${EDGE - 0.2}, r);
+  vec4 c = in1 > 0. ? mix(vec4(0., 0., 0., 1.), textureLod(uGlow, clamp(uv * uLit.x, uLit.y, uLit.x - uLit.y), 0.), in1) : vec4(0., 0., 0., 1.); vec3 bent = -(e.x * uX + e.y * uY) * min(pull, 2.5);
+  if (in1 > 0. && uWell.w > 0.) { vec3 v = textureLod(uWay, uv, 0.).xyz; float s = sqrt(max(0., 1. - r * r / ${(FAR * FAR).toFixed(1)}));
+    // the map holds the way out in the frame of the disc; the last term is the bit of the bend outside the part that is followed
+    bent = mix(bent, v.x * uX + (v.y * ${ci.toFixed(5)} + v.z * ${si.toFixed(5)}) * uY + (v.z * ${ci.toFixed(5)} - v.y * ${si.toFixed(5)} - 1.) * uZ - (e.x * uX + e.y * uY) * pull * (1. - s * (3. - s * s) * .5), in1); }
   // far out the bend is let go, so the edge of this picture meets the rest of the sky
   vec3 far = sky(normalize(d + bent * smoothstep(wide, wide * .62, r))) * c.a;
   // two faint jets along the axis: clear gas, so what we see is the sum along a straight line through a cone
   float h = b.y * ${(1 / ci).toFixed(4)}, ah = abs(h), wd = .20 + .075 * ah, n = textureLod(uGas, vec2(ah * .021 - uTime * .035 + (h > 0. ? 0. : .5), .5 + b.x / wd * .06), 2.).b, jet = exp(-b.x * b.x / (wd * wd)) / wd * smoothstep(1.2, 3.2, ah) * exp(-ah * .21) * (.4 + 1.1 * n) * smoothstep(wide, wide * .6, r);
-  vec3 g = c.rgb / (1. + .20 * dot(c.rgb, vec3(.4))) * 4.4 + vec3(.42, .58, 1.) * jet * .034 * c.a * (h > 0. ? 1. : .7) + vec3(1., .55, .26) * .012 * exp(-r * .16) * smoothstep(wide, wide * .5, r) * smoothstep(3., 6., r);
-  g = 1. - exp(-g * uDim.x); g = pow(g, vec3(1. / 2.2));
+  vec3 g = vec3(.42, .58, 1.) * jet * .034 * c.a * (h > 0. ? 1. : .7) + vec3(1., .55, .26) * .012 * exp(-r * .16) * smoothstep(wide, wide * .5, r) * smoothstep(3., 6., r);
+  g = (1. - (1. - c.rgb) * (1. - pow(1. - exp(-g), vec3(1. / 2.2)))) * pow(uWell.z, .45);
   o = vec4(max(vec3(0.), far + g * (1. - far) + (h1(vec3(gl_FragCoord.xy, 3.)) - .5) / 200.), 1.); }`;
 
 /** Trails, sparks and streams: triangles that are built here for every frame. */
@@ -119,7 +130,7 @@ export type HoleView = { cam: V; R: V; U: V; F: V; at: readonly [number, number]
 export type HoleSpot = { x: number; y: number; /** pixels to one radius */ s: number; on: number; near: number };
 
 export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVertexArrayObject, weak: boolean) {
-  const main = link(quadVert, holeFrag), gasP = link(quadVert, gasFrag), line = link(lineVert, lineFrag, ["a", "b", "c"]), lean = link(leanVert, leanFrag);
+  const main = link(quadVert, holeFrag), light = link(quadVert, traceFrag(false)), ways = link(quadVert, traceFrag(true)), gasP = link(quadVert, gasFrag), line = link(lineVert, lineFrag, ["a", "b", "c"]), lean = link(leanVert, leanFrag);
   // the gas, once
   const gw = 1024, gh = weak ? 512 : 1024, gas = gl.createTexture()!, fb = gl.createFramebuffer();
   gl.bindTexture(gl.TEXTURE_2D, gas);
@@ -130,7 +141,12 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, gas, 0);
   gl.viewport(0, 0, gw, gh); gl.disable(gl.BLEND);
   gl.useProgram(gasP.p); gl.bindVertexArray(quad); gl.uniform4f(gasP.u.uBox, -1, -1, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  // the hole in its own frame: two pictures (a new one is finished before it replaces the old when the size changes), and a small map of where light goes
+  const sheet = (n: number, kind: number) => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, kind, n, n); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); return t; };
+  const most = weak ? 1024 : 1792, pages = [0, 1].map(() => ({ t: sheet(most, gl.RGBA8), n: 0 })), wn = weak ? 320 : 512, float = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float")), map = sheet(float ? wn : 1, float ? gl.RGBA16F : gl.RGBA8);
+  let page = 0, band = 0, mapped = -1;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   // trails: x y, across along, colour
   const room = 9000, mesh = new Float32Array(room * 7), va = gl.createVertexArray(), vb = gl.createBuffer();
   let used = 0;
@@ -229,7 +245,7 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
       }
       const to = add(P, v.cam, -1); dist = len(to); Z = unit(to); const k = near * near * (3 - 2 * near); ang = Math.min(0.075, rs / dist * (1 - k) + (tall ? 0.027 : 0.041) * k); // close by it is seen through a wider lens, past the planets
       const r = unit(cross(Z, [0, 1, 0])), u = cross(r, Z); X = add(r.map((q) => q * Math.cos(ROLL)) as unknown as V, u, Math.sin(ROLL)); Y = add(u.map((q) => q * Math.cos(ROLL)) as unknown as V, r, -Math.sin(ROLL));
-      view = v; wide = Math.min(20, 0.9 / ang);
+      view = v; wide = Math.min(16, 0.9 / ang);
       const c = put(0, 0), s = (ang / v.tan) * H * 0.5; spot = { x: (c[0] * 0.5 + 0.5) * W, y: (0.5 - c[1] * 0.5) * H, s, near, on: 0 };
       const inside = c[2] > 0.15 && spot.x > -wide * s && spot.x < W + wide * s && spot.y > -wide * s && spot.y < H + wide * s;
       on = spot.on = inside ? gain : 0;
@@ -239,19 +255,31 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
     /** Its light, drawn over the painted sky. `sky` sets the uniforms that both share. */
     draw(s: number, dt: number, ratio: number, gain: number, sky: (u: Program["u"]) => void) {
       if (on <= 0 || !view) return;
-      const v = view, spin = SPIN * (1 - near), px = 1 / (spot.s * ratio), e = wide * spot.s, box = [spot.x - e, spot.y + e, spot.x + e, spot.y - e], u = main.u;
-      gl.disable(gl.BLEND);
-      gl.useProgram(main.p); gl.bindVertexArray(quad); sky(u);
-      gl.uniform4f(u.uBox, Math.max(-1, (box[0] / W) * 2 - 1), Math.max(-1, 1 - (box[1] / H) * 2), Math.min(1, (box[2] / W) * 2 - 1), Math.min(1, 1 - (box[3] / H) * 2));
-      gl.uniform3f(u.uR, ...v.R); gl.uniform3f(u.uU, ...v.U); gl.uniform3f(u.uF, ...v.F); gl.uniform3f(u.uX, ...X); gl.uniform3f(u.uY, ...Y); gl.uniform3f(u.uZ, ...Z);
-      gl.uniform2f(u.uShift, ...v.at); gl.uniform2f(u.uTan, v.tx, v.tan);
-      gl.uniform4f(u.uHole, ang, spin, isco(spin) / 2, 0);
-      gl.uniform4f(u.uDim, gain, wide, Math.max(0, Math.log2((gh / 7.9) * px) - 0.6), weak ? 0.17 : 0.14);
+      const v = view, spin = SPIN * (1 - near), e = wide * spot.s, box = [spot.x - e, spot.y + e, spot.x + e, spot.y - e], u = main.u, back = [gl.drawingBufferWidth, gl.drawingBufferHeight] as const;
       hits.forEach((h) => { h.k *= Math.exp(-dt * 1.1); h.a += PACE * Math.SQRT1_2 * h.x ** -1.5 * dt; });
       while (hits.length && hits[0].k < 0.02) hits.shift();
-      gl.uniform4fv(u["uHit[0]"], new Float32Array(16).map((_, i) => { const h = hits[i >> 2]; return h ? [h.x, h.a, h.k, 1 + (1 - h.k) * 2][i & 3] : 0; }));
-      gl.uniform1f(u.uTime, s % 3600); gl.uniform1i(u.uRays, weak ? 2 : 4); gl.uniform1i(u.uSteps, weak ? 46 : 64);
-      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, gas); gl.uniform1i(u.uGas, 2); gl.activeTexture(gl.TEXTURE0);
+      gl.disable(gl.BLEND); gl.bindVertexArray(quad); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, gas);
+      const follow = (o: Program, t: WebGLTexture, n: number, y0: number, y1: number) => {
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.viewport(0, 0, n, n);
+        gl.useProgram(o.p); gl.uniform1i(o.u.uGas, 2); gl.uniform4f(o.u.uBox, -1, y0, 1, y1); gl.uniform1i(o.u.uRays, weak ? 2 : 4); gl.uniform1i(o.u.uSteps, weak ? 46 : 64); gl.uniform1f(o.u.uTime, s % 3600);
+        gl.uniform3f(o.u.uHole, spin, isco(spin) / 2, 0); gl.uniform3f(o.u.uDim, (2 * EDGE) / n, Math.max(0, Math.log2((gh / 7.9) * ((2 * EDGE) / n)) - 0.6), weak ? 0.17 : 0.14);
+        gl.uniform4fv(o.u["uHit[0]"], new Float32Array(16).map((_, i) => { const h = hits[i >> 2]; return h ? [h.x, h.a, h.k, 1 + (1 - h.k) * 2][i & 3] : 0; }));
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      };
+      if (float && Math.abs(spin - mapped) > (near % 1 ? 0.03 : 0)) { mapped = spin; follow(ways, map, wn, -1, 1); }
+      const want0 = Math.max(256, Math.min(most, Math.ceil((2 * EDGE * spot.s * ratio * 1.06) / 128) * 128)), old = pages[page].n, fresh = !old || want0 > old || want0 < old * 0.7;
+      const to = pages[fresh && old ? 1 - page : page], n = fresh ? want0 : old; if (fresh && to.n !== n) { to.n = n; band = 0; }
+      const parts = Math.min(weak ? 6 : 5, Math.max(1, Math.round((n * n) / (weak ? 80000 : 140000))));
+      for (let i = 0; i < (old ? 1 : parts); i++) { const k = band % parts, cut = (q: number) => Math.round((q / parts) * n) / n * 2 - 1; follow(light, to.t, n, cut(k), cut(k + 1)); band = k + 1; if (band === parts && fresh) page = pages.indexOf(to); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, ...back);
+      gl.useProgram(main.p); sky(u);
+      gl.uniform4f(u.uBox, Math.max(-1, (box[0] / W) * 2 - 1), Math.max(-1, 1 - (box[1] / H) * 2), Math.min(1, (box[2] / W) * 2 - 1), Math.min(1, 1 - (box[3] / H) * 2));
+      gl.uniform3f(u.uR, ...v.R); gl.uniform3f(u.uU, ...v.U); gl.uniform3f(u.uF, ...v.F); gl.uniform3f(u.uX, ...X); gl.uniform3f(u.uY, ...Y); gl.uniform3f(u.uZ, ...Z);
+      gl.uniform2f(u.uShift, ...v.at); gl.uniform2f(u.uTan, v.tx, v.tan); gl.uniform1f(u.uTime, s % 3600);
+      gl.uniform4f(u.uWell, ang, wide, gain, float ? 1 : 0); gl.uniform2f(u.uLit, pages[page].n / most, 0.5 / most);
+      gl.uniform1i(u.uGas, 2); gl.uniform1i(u.uGlow, 3); gl.uniform1i(u.uWay, 4);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, pages[page].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, map); gl.activeTexture(gl.TEXTURE0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.BLEND);
     },
@@ -277,10 +305,11 @@ export function makeHole(gl: WebGL2RenderingContext, link: Link, quad: WebGLVert
         const o = threads[i]; o.age += dt;
         const fade = soft(0, 1.6, o.age) * (1 - soft(11, 15, o.age)) * G0; if (o.age > 15) { threads.splice(i, 1); continue; }
         o.bits.forEach((b, j) => { const was = dot(b.q, G); fall(b, t, true); const r = len(b.q); if (was * dot(b.q, G) < 0 && r > 2.4 && r < 8 && j % 13 === 6) arrive(b.q, 0.75); });
-        const e = o.bits.map((b) => seen(b.q));
+        const e = o.bits.map((b) => seen(b.q)), mid = e[e.length >> 1], long = Math.hypot(e[0][0] - e[e.length - 1][0], e[0][1] - e[e.length - 1][1]), whole = (1 - soft(1.1, 3, long)) * fade; // round until the tide wins
+        if (whole > 0 && !behind(o.bits[e.length >> 1].q, mid)) for (const [z, k] of [[o.wide * 26, 1.5], [o.wide * 90, 0.16]]) dotAt(mid[0], mid[1], z * fine, o.tint.map((q) => q * whole * k) as unknown as V, 1 + long * 0.25);
         strip(o.bits.map((b, j) => {
           const r = len(b.q), g = rate(Math.max(1.0005, r)), a = e[Math.max(0, j - 1)], c = e[Math.min(e.length - 1, j + 1)], gap = Math.hypot(a[0] - c[0], a[1] - c[1]) / (j && j < e.length - 1 ? 2 : 1), thin = Math.min(1, 0.03 / Math.max(gap, 1e-3)) ** 0.5; // the same light over a longer piece
-          const k = b.k * fade * g ** 1.6 * (0.14 + 0.86 * thin) * (gap > 2.2 ? 0 : 1) * (behind(b.q, e[j]) ? 0 : 1), hot = soft(7, 2.5, r);
+          const k = b.k * fade * g ** 1.6 * soft(0.8, 2.2, long) * (0.14 + 0.86 * thin) * (gap > 2.2 ? 0 : 1) * (behind(b.q, e[j]) ? 0 : 1), hot = soft(7, 2.5, r);
           return { x: e[j][0], y: e[j][1], w: Math.max(1, o.wide * spot.s * (0.35 + 0.65 * thin)), c: [k * o.tint[0], k * (o.tint[1] + 0.08 * hot) * (0.12 + 0.88 * g ** 1.5), k * (o.tint[2] + 0.35 * hot) * g ** 3] as V };
         }));
       }
