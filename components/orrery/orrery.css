@@ -213,3 +213,7 @@ html:has(.orr-index[open]) { overflow: hidden; }
   from { transform: translateY(8px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+/* In the live tour only the current portal needs its poster. Keep the still list intact. */
+.orr:not(.still) .orr-stop:not(.on) .orr-portal img { display: none; }
+noscript:has(i) ~ .orr:not(.still) .orr-stop:not(.on) .orr-portal img { display: block; }

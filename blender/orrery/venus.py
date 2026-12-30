@@ -40,3 +40,18 @@ sheet.paste(old.crop((0,0,144,864)))
 sheet.paste(icon.resize((144,144),Image.Resampling.LANCZOS),(0,864))
 sheet.paste(old.crop((0,old.height-144,144,old.height)),(0,1008))
 sheet.save(out/'index.webp', lossless=True)
+
+# Render the same cloud deck for project navigation and the reduced-motion orbit.
+from scipy.ndimage import map_coordinates as sample
+for side, suffix in [(1400, ""), (800, "-sm")]:
+    v, u = np.mgrid[:side, :side].astype("float32") / (side/2) - 1
+    z = np.sqrt(np.maximum(0, 1-u*u-v*v))
+    uv = [(np.arcsin(np.clip(v,-1,1))/np.pi+.5)*1023, (np.arctan2(u,z)/(2*np.pi)+.5)*2047]
+    tex = np.stack([sample(pixels[:,:,i], uv, order=1) for i in range(3)], axis=2)
+    for mode, sun in [("", .49), ("-dark", -.95)]:
+        light = np.maximum(0,-.68*u-.32*v+sun*z)**.68
+        glow = (1-z)**3
+        col = tex*(light[...,None]+.025) + glow[...,None]*[70,35,28]
+        sphere = Image.fromarray(np.clip(col,0,255).astype("uint8"))
+        sphere.putalpha(Image.fromarray((255*(z>0)).astype("uint8")))
+        sphere.save(Path("public/work")/f"venus{mode}-v1{suffix}.webp",quality=91)
