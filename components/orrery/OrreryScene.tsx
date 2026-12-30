@@ -328,9 +328,13 @@ export function OrreryScene() {
       const top = root.getBoundingClientRect().top + scrollY, to = top + spot(i, 0.78) * innerHeight, from = scrollY, t0 = performance.now(), ms = 1500 + 260 * Math.min(6, Math.abs(to - from) / innerHeight / pace.stop);
       land();
       load(i);
+      let expected = from;
       const step = (now: number) => {
+        // Respect a scrollbar jump or browser navigation during the flight.
+        if (Math.abs(scrollY - expected) > 2) { land(); return; }
         const k = clamp((now - t0) / ms), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
         scrollTo({ top: from + (to - from) * e, behavior: "instant" });
+        expected = scrollY;
         flight = k < 1 ? requestAnimationFrame(step) : 0;
       };
       flight = requestAnimationFrame(step);
