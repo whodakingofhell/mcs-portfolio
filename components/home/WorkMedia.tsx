@@ -8,6 +8,14 @@ export function WorkMedia({ slug }: { slug: string }) {
   if (slug === "paios-agent-ops") return <Runs />;
   if (slug === "ai-appointment-assistant") return <Slots />;
   if (slug === "point-of-sale") return <Race />;
+  if (slug === "loom-light") return (
+    <a className="m" href="https://kinetik-atelier.vercel.app/design/clothing?look=1.berry.violet.waves.none" aria-label="Edit the pink hoodie with violet waves in LOOM LIGHT">
+      <picture>
+        <source media="(max-width: 36rem)" srcSet="/orrery/screens/venus-tall-v1.webp" />
+        <img src="/orrery/screens/venus-wide-v1.webp" alt="The pink hoodie, its violet wave pattern and the controls that made it" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+      </picture>
+    </a>
+  );
   if (slug === "citadel") return <Siege />;
   if (slug === "bground") return <BGround />;
   if (slug === "skyland-real-estate") return <Skyland />;

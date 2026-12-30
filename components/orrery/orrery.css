@@ -1,4 +1,4 @@
-/* The opening: black glass, a galaxy, seven planets. */
+/* The opening: black glass, a galaxy, eight planets. */
 .orr-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #000; }
 .orr-canvas { opacity: 0; transition: opacity 0.9s; }
 .orr-canvas:is(.on, .still) { opacity: 1; }

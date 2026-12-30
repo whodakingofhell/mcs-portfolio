@@ -3,7 +3,7 @@ export const work = {
   name: "Selected work",
   headline: "Built so nobody does it twice.",
   /** Order of the case studies. */
-  order: ["paios-agent-ops", "playvault-game-store", "skyland-real-estate", "ai-appointment-assistant", "bground", "point-of-sale", "citadel"],
+  order: ["paios-agent-ops", "playvault-game-store", "skyland-real-estate", "ai-appointment-assistant", "bground", "point-of-sale", "loom-light", "citadel"],
   titles: {
     "paios-agent-ops": "PAIOS",
     "skyland-real-estate": "Philippine Skyland",
@@ -11,6 +11,7 @@ export const work = {
     "playvault-game-store": "PlayVault",
     bground: "BGround",
     "point-of-sale": "Point of sale",
+    "loom-light": "LOOM LIGHT",
     citadel: "Citadel",
   } as Record<string, string>,
   kinds: {
@@ -20,6 +21,7 @@ export const work = {
     "playvault-game-store": "Online shop",
     bground: "Product photo studio",
     "point-of-sale": "Till and stockroom",
+    "loom-light": "Interactive 3D studio",
     citadel: "Private security guard",
   } as Record<string, string>,
 } as const;

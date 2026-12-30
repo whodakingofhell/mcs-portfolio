@@ -257,6 +257,34 @@ export const projects: Project[] = [
     },
   },
   {
+    slug: "loom-light",
+    title: "LOOM LIGHT: an interactive design studio",
+    bottleneck: "A screenshot shows one version of a design. It can't show how a different print would look.",
+    outcome: "Visitors can edit a garment and share a link that opens the same design.",
+    stack: ["Blender", "WebGL", "Next.js", "TypeScript", "GSAP"],
+    teardown: {
+      summary: "I built a studio where you can change a shirt, try a website and lift the floors off a house. Bobbin, a small flying guide, takes you from the desk into a city at night.",
+      role: "Design, 3D animation and web development",
+      year: "2026",
+      bottleneck: ["A client can ask for a blue shirt with stripes. Which blue? What colour should the stripes be?", "I wanted both people to see the same design while they talked about it."],
+      flow: [
+        { label: "Choose", tool: "Wardrobe", detail: "Slide along the rail to pick a garment." },
+        { label: "Style", tool: "Colour and print", detail: "Change the fabric colours, pattern and artwork on the garment." },
+        { label: "Share", tool: "Design link", detail: "Copy a link that records the choices without an account." },
+        { label: "Reopen", tool: "Browser", detail: "Open it on a second device and keep editing from that version." },
+      ],
+      execution: [
+        { title: "Two camera paths", detail: "I framed the Blender scenes separately for wide screens and phones so the studio sign and the desk stay in view." },
+        { title: "A way around the flight", detail: "The Designs button opens the tools directly. Visitors who prefer less motion can work from still pictures." },
+      ],
+      outcomes: [
+        { label: "Status", value: "Live" },
+        { label: "Design tools", value: "Clothing, websites and homes" },
+        { label: "Sharing", value: "A link to the garment" },
+      ],
+    },
+  },
+  {
     slug: "citadel",
     title: "Citadel: a guard that attacks itself",
     bottleneck: "A security tool can stop working without a sound, and you find out on the worst day.",

@@ -233,6 +233,9 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
       { kind: "manta", at: [-0.2, 1.25, 0.1], tall: [0.85, -0.7, 0.7], size: 0.26, head: [0.8, 0.3, 0.3], up: [-0.3, 0.4, 0.85], sway: [0.14, 0.08, 0.1], phase: 2.6 },
       { kind: "manta", at: [1.9, 0.2, -0.6], tall: [0.5, 1.4, 0], size: 0.22, head: [0.8, 0.3, 0.3], up: [-0.3, 0.86, 0.5], sway: [0.12, 0.06, 0.1], phase: 4.1 },
     ],
+    venus: [
+      { kind: "moth", at: [-1.24, 0.42, 0.45], tall: [0.9, -0.6, 0.65], size: 0.34, head: [0.72, 0.29, 0.5], up: [-0.2, 0.85, 0.24], sway: [0.11, 0.08, 0.09], phase: 1.2 },
+    ],
     jupiter: [
       { kind: "medusa", at: [1.45, 0.2, 0.8], tall: [0.85, -0.1, 1], size: 0.66, head: [0.28, 0, 0.96], up: [-0.08, 1, 0.05], sway: [0.05, 0.09, 0.05], phase: 0 },
       { kind: "medusa", at: [-1.12, 0.42, 0.5], tall: [0.2, 0.75, 0.9], size: 0.2, head: [0.1, 0.1, -1], up: [0.12, 0.96, 0.2], sway: [0.05, 0.1, 0.05], phase: 1.7 },
@@ -277,6 +280,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     moon: { at: [1.1, -0.35, 0.9], tall: [0.3, -1.02, 0.9], size: 0.5, head: [-0.84, 0.16, 0.45] },
     mercury: { at: [1.2, -0.62, 0.7], tall: [-0.45, -1.02, 0.9], size: 0.56, head: [0.9, 0.12, 0.35] },
     neptune: { at: [-1.25, 0.72, 0.2], tall: [-0.35, 1.2, 0.4], size: 0.5, head: [0.88, 0.14, -0.4] },
+    venus: { at: [1.05, 0.66, 0.4], tall: [-0.78, 0.92, 0.5], size: 0.38, head: [-0.85, 0.17, 0.5] },
     jupiter: { at: [-0.85, 0.95, 0.5], tall: [-0.6, 1.02, 0.6], size: 0.3, head: [0.9, -0.1, 0.4] },
   };
   /** Where it crosses, seen from the camera: right, up, ahead. A different pass each time. */
