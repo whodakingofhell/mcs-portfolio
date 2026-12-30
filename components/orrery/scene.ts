@@ -410,7 +410,9 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     if (w.hidden || document.hidden || gl.isContextLost()) { last = 0; return; }
     kick();
     if (w.rest && glow < 0.02 && ++odd % 2) return; // behind the words further down, half the frames are plenty
-    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016;
+    // Keep the camera on wall time even when software rendering drops frames.
+    const elapsed = last ? Math.max(0, (t - last) / 1000) : 0.016;
+    const dt = Math.min(0.05, elapsed);
     if (!hq && last && !w.rest) {
       slow = slow * 0.9 + Math.min(250, t - last) * 0.1;
       // Fewer pixels when frames come late. If that didn't help, the screen itself is slow (battery saver), so the sharpness comes back.
@@ -422,7 +424,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     }
     last = t;
     const s = t / 1000;
-    now = now < 0 || Math.abs(w.at - now) > 2.4 ? w.at : now + (w.at - now) * (1 - Math.exp(-dt * 7));
+    now = now < 0 || Math.abs(w.at - now) > 2.4 ? w.at : now + (w.at - now) * (1 - Math.exp(-elapsed * 7));
     if (hq) now = w.at;
     sway = 0.16 * Math.sin(s * 0.07);
 
