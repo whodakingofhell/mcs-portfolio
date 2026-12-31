@@ -68,7 +68,7 @@ export function Orrery() {
               </div>
               <div className="orr-words">
                 <p className="orr-name">{p.name}
-                  <button type="button" hidden data-index={i} aria-haspopup="dialog" aria-label={`All projects, viewing ${p.name}, ${i + 1} of ${planets.length}`}>
+                  <button type="button" hidden data-index={i} aria-haspopup="dialog" aria-label={`${i + 1} / ${planets.length}, viewing ${p.name}. All projects`}>
                     {i + 1} / {planets.length}
                   </button>
                 </p>
