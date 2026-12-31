@@ -77,6 +77,12 @@ const caseMd = (p: Project) => {
 
 export const pages: MdPage[] = [
   { path: "/", title: site.name, description: site.description, body: home },
+  {
+    path: "/films",
+    title: "Product films",
+    description: "Three original 3D product studies by Chester Santos.",
+    body: "# Product films\n\nChester Santos designed three concept ads. A skincare tube floats above Venus, a soda can turns over Mars and an energy drink rises over Neptune. These are personal studies in lighting, camera movement and packaging.\n\n[Watch the films](/films) or [contact Chester](/#contact).",
+  },
   { path: "/about", title: aboutPage.title, description: aboutPage.description, body: aboutMd },
   ...ordered.map((p) => ({ path: `/work/${p.slug}`, title: p.title, description: p.outcome, body: caseMd(p) })),
   {

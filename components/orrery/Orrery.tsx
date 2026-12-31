@@ -25,6 +25,7 @@ export function Orrery() {
             <p className="orr-acts">
               <PickLink pick="A role on your team">{hero.action}</PickLink>
               <button type="button" className="orr-play" data-tour="" data-sound="none"><i aria-hidden="true" />{hero.tour}</button>
+              <Link href="/films" prefetch={false} className="text-link tap">Product films</Link>
             </p>
           </div>
           <p className="orr-hint"><span aria-hidden="true">{hero.hint}</span>

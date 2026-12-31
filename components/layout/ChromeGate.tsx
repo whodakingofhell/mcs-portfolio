@@ -7,7 +7,8 @@ import { DemoBack } from "./DemoBack";
 export const isDemoPath = (p: string | null) => !!p && /^\/lab\/[^/]+\/site(\/|$)/.test(p);
 
 export function ChromeGate({ children }: { children: React.ReactNode }) {
-  return isDemoPath(usePathname()) ? null : <>{children}</>;
+  const path = usePathname();
+  return path === "/films" || isDemoPath(path) ? null : <>{children}</>;
 }
 
 /** Rendered once in the root layout: the way back to the portfolio on demo pages only. */
