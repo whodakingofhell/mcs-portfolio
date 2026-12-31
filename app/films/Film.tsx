@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 const chapters = [
-  ["Glowè", "Venus", "Take the day off."],
-  ["SQUISH", "Mars", "A splash of color."],
-  ["VOLT", "Neptune", "Catch the spark."],
+  ["Glowè", "Skincare", "Take the day off."],
+  ["SQUISH", "Citrus soda", "A splash of color."],
+  ["VOLT", "Energy drink", "Catch the spark."],
 ];
 
 export function Film() {
@@ -17,7 +17,7 @@ export function Film() {
   const [playing, setPlaying] = useState(false);
   const [silent, setSilent] = useState(true);
   const [clean, setClean] = useState(false);
-  const [name, planet, line] = chapters[active];
+  const [name, category, line] = chapters[active];
 
   useEffect(() => {
     const el = video.current!;
@@ -27,8 +27,8 @@ export function Film() {
       const time = el.currentTime;
       const run = !reduce.matches && (!el.src || !el.paused);
       const file = portrait.matches ? "tall" : "wide";
-      el.poster = "/films/orbit-" + file + ".jpg";
-      el.src = "/films/orbit-" + file + ".mp4";
+      el.poster = "/films/studio-" + file + "-v2-0120.webp";
+      el.src = "/films/studio-" + file + "-v2.mp4";
       el.currentTime = time || (reduce.matches ? 4 : 0);
       if (run) void el.play().catch(() => setPlaying(false));
     }
@@ -56,7 +56,7 @@ export function Film() {
     if (start?.playing) void video.current?.play().catch(() => setPlaying(false));
   }
   return (
-    <div className="film-room" ref={root} data-clean={clean}
+    <div data-scene={active} className="film-room" ref={root} data-clean={clean}
       onPointerDown={e => {
         if (e.button !== 0 || !e.isPrimary || (e.target as Element).closest("button,a")) return;
         const el = video.current!;
@@ -73,6 +73,8 @@ export function Film() {
           return;
         }
         if (e.pointerType !== "mouse") return;
+        e.currentTarget.style.setProperty("--light-x", (e.clientX / innerWidth * 100) + "%");
+        e.currentTarget.style.setProperty("--light-y", (e.clientY / innerHeight * 100) + "%");
         e.currentTarget.style.setProperty("--drift", (e.clientX / innerWidth - .5) * 16 + "px");
       }}
       onKeyDown={e => {
@@ -80,7 +82,7 @@ export function Film() {
           e.preventDefault(); seek((active + (e.key === "ArrowRight" ? 1 : 2)) % 3);
         }
       }}>
-      <video ref={video} muted={silent} loop playsInline aria-label="Three original product concepts in orbit. Instrumental soundtrack."
+      <video ref={video} muted={silent} loop playsInline aria-label="Three original product studio concepts. Instrumental soundtrack."
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onTimeUpdate={e => {
           const t = e.currentTarget.currentTime;
@@ -94,7 +96,7 @@ export function Film() {
         <Link href="/#contact">Hire me ↗</Link>
       </header>
       <div className="film-copy" key={name}>
-        <p>Motion study &nbsp; 0{active + 1} &nbsp; / &nbsp; {planet}</p>
+        <p>Motion study &nbsp; 0{active + 1} &nbsp; / &nbsp; {category}</p>
         <h1>{name}</h1>
         <div>{line}</div>
       </div>

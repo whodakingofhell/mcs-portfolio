@@ -161,6 +161,8 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
   const place = (i: number, t: number): V => {
     const [a0, r0, y] = planets[i].orbit, a = (tall && planets[i].orbitTall) || a0, r = tall ? 1.22 + (r0 - 1.6) * 0.3 : r0, th = a * rad + sway;
     const spot = (n: number, ang: number, rr: number, h: number): V => [Math.cos(ang) * rr, h + Math.sin(t * 0.32 + n * 1.9) * 0.022, Math.sin(ang) * rr];
+    // Leave the tap targets above the sun clear on short portrait screens.
+    if (tall && H < 700 && planets[i].id === "prism") return spot(i, th + run[i] + 0.20, r, y - 0.44);
     if (i !== MOON) return spot(i, th + run[i], r, y);
     // the Moon goes around the Earth, not around the galaxy
     const [ea, er, ey] = planets[EARTH].orbit, R = tall ? 1.22 + (er - 1.6) * 0.3 : er, still = spot(EARTH, ea * rad + sway, R, ey), off = sub(spot(i, th, r, y), still), c = Math.cos(run[i]), s = Math.sin(run[i]), k = run[EARTH], home = spot(EARTH, ea * rad + sway + k, R, ey);
@@ -281,6 +283,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     mercury: { at: [1.2, -0.62, 0.7], tall: [-0.45, -1.02, 0.9], size: 0.56, head: [0.9, 0.12, 0.35] },
     neptune: { at: [-1.25, 0.72, 0.2], tall: [-0.35, 1.2, 0.4], size: 0.5, head: [0.88, 0.14, -0.4] },
     venus: { at: [1.05, 0.66, 0.4], tall: [-0.78, 0.92, 0.5], size: 0.38, head: [-0.85, 0.17, 0.5] },
+    prism: { at: [0.95, 0.68, 0.35], tall: [0.65, 0.94, 0.33], size: 0.36, head: [-0.9, -0.1, 0.4] },
     jupiter: { at: [-0.85, 0.95, 0.5], tall: [-0.6, 1.02, 0.6], size: 0.3, head: [0.9, -0.1, 0.4] },
   };
   /** Where it crosses, seen from the camera: right, up, ahead. A different pass each time. */
@@ -291,7 +294,9 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     { from: [0.95, 0.5, 2.0], to: [-0.35, 0.5, 2.9], size: 0.3 }, // to the Moon, high and far while the Earth rises
     { from: [0.1, 0.95, 1.2], to: [-0.4, 0.2, 3.2], size: 0.6 }, // to Mercury, over the visitor's head
     { from: [-1.35, 0.0, 1.7], to: [0.15, 0.42, 2.5], size: 0.62 }, // to Neptune, close by
+    { from: [-1.2, 0.18, 2.4], to: [0.6, 0.42, 1.8], size: 0.44 }, // Venus
     { from: [1.35, 0.5, 2.0], to: [-0.5, 0.3, 1.7], size: 0.6 }, // to Jupiter, coming towards us
+    { from: [0.85, -0.46, 1.8], to: [-0.45, 0.44, 3.2], size: 0.5 }, // Prism
     { from: [-0.6, -0.2, 1.8], to: [-0.6, 0.35, 3.4], size: 0.6 }, // home
   ];
   let leg = 0, along01 = 0, resting = false, leave = 0, jumped = -1, eyes: [V, V, V, V] | null = null;
@@ -663,7 +668,7 @@ export function mountOrrery(canvas: HTMLCanvasElement, stage: HTMLElement, where
     if (!ready && tex.galaxy && t - born.galaxy > 60) { ready = true; onReady(); }
     // the ships and species, on top of the finished sky
     if (ready && !saver && (t - born.galaxy > 900 || hq)) {
-      const balls = new Float32Array(36);
+      const balls = new Float32Array(4 * (N + 1));
       planets.forEach((pl, n) => balls.set([...centre[n], pl.size], n * 4));
       if (len(cam) > SR) balls.set([0, 0, 0, SR], N * 4);
       gl.clear(gl.DEPTH_BUFFER_BIT);

@@ -9,6 +9,7 @@ export type Planet = {
   planet: string;
   /** Slug in content/projects.ts. */
   project: string;
+  destination?: string;
   name: string;
   /** What it does for the person who would hire Chester. No planet facts here. */
   line: string;
@@ -93,6 +94,13 @@ export const planets: readonly Planet[] = [
     film: { clip: "/opening/citadel", version: "v1", still: "0149", from: 0.1, rate: 1 },
     size: 0.25, orbit: [398, 2.6, 0.55], tilt: 3, spin: 0.012, turn: -0.84, tint: [1, 0.78, 0.6], haze: 0.3, rock: 0, sun: [-0.8, 0.1, 0.4],
     wide: { az: -34, el: 4, d: 3.6, at: [0.46, -0.02], roll: 8 }, tall: { az: -34, el: 4, d: 5.8, at: [0.05, 0.3], roll: 8 },
+  },
+  {
+    id: "prism", planet: "Prism", project: "films", destination: "/films", name: "Reels",
+    line: "Three products in motion.", proof: "I modelled the packaging, lit each set and animated the camera.",
+    film: { clip: "/films/studio", version: "v2", still: "0120", from: 0.12, rate: 1, loop: 0.12 },
+    size: 0.225, orbit: [442, 2.15, 0.63], orbitTall: 72, tilt: 32, spin: 0.084, turn: 0.5, tint: [1, 0.44, 0.72], haze: 0.51, rock: 0, sun: [-0.62, 0.47, 0.7],
+    wide: { az: 26, el: 12, d: 3.6, at: [0.44, 0.01], roll: -6 }, tall: { az: 24, el: 8, d: 5.5, at: [0, 0.3] },
   },
 ];
 

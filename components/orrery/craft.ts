@@ -36,7 +36,7 @@ void main(){
 export const craftFrag = `#version 300 es
 precision highp float;
 in vec3 w, q, nn, m, sh; in vec2 uv; flat in float kind; out vec4 o;
-uniform sampler2D uLook, uForm; uniform vec3 uCam, uSun, uHome, uGlow, uVeil; uniform vec4 uBall[9], uNear; uniform float uGain, uTime, uFade, uScale, uHigh, uBurn, uSkin, uSheen, uLayer; uniform mediump sampler2DArrayShadow uShadow; uniform vec3 uUp; uniform vec4 uMove; uniform mat3 uAxes;
+uniform sampler2D uLook, uForm; uniform vec3 uCam, uSun, uHome, uGlow, uVeil; uniform vec4 uBall[10], uNear; uniform float uGain, uTime, uFade, uScale, uHigh, uBurn, uSkin, uSheen, uLayer; uniform mediump sampler2DArrayShadow uShadow; uniform vec3 uUp; uniform vec4 uMove; uniform mat3 uAxes;
 ${base}
 // the storm organ: discharges that jump from chamber to chamber along its crown. at: place on the crown. Gives their light.
 vec3 storm(float at, float s){
@@ -51,7 +51,7 @@ vec3 storm(float at, float s){
 vec3 ember(){ float x = 1.05 - 2.1 * fract(uTime * .021 + uMove.z * .16); return vec3(x, .10 * cos(x * 2.1) - .05, .10 * sin(x * 1.7)) - q; } // where the shepherd carries its one light
 void main(){
   vec3 to = w - uCam; float far = length(to); vec3 d = to / far, v = -d; float seen = 1.;
-  for (int i = 0; i < 9; i++) { vec3 c = uBall[i].xyz - uCam; float r = uBall[i].w, b = dot(c, d), e = sqrt(max(0., dot(c, c) - b * b)); if (r > 0. && b > 0. && b - sqrt(max(0., r * r - e * e)) < far) seen *= smoothstep(r * .997, r * 1.003, e); }
+  for (int i = 0; i < 10; i++) { vec3 c = uBall[i].xyz - uCam; float r = uBall[i].w, b = dot(c, d), e = sqrt(max(0., dot(c, c) - b * b)); if (r > 0. && b > 0. && b - sqrt(max(0., r * r - e * e)) < far) seen *= smoothstep(r * .997, r * 1.003, e); }
   if (seen < .01) discard;
   // the directions in which the picture runs over the surface
   vec3 px = dFdx(w), py = dFdy(w), N = normalize(nn); vec2 ux = dFdx(uv), uy = dFdy(uv);

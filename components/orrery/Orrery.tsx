@@ -25,7 +25,6 @@ export function Orrery() {
             <p className="orr-acts">
               <PickLink pick="A role on your team">{hero.action}</PickLink>
               <button type="button" className="orr-play" data-tour="" data-sound="none"><i aria-hidden="true" />{hero.tour}</button>
-              <Link href="/films" prefetch={false} className="text-link tap">Product films</Link>
             </p>
           </div>
           <p className="orr-hint"><span aria-hidden="true">{hero.hint}</span>
@@ -78,7 +77,7 @@ export function Orrery() {
                 </h2>
                 <p>{p.proof}</p>
                 <p className="orr-links">
-                  <Link href={`/work/${p.project}`} className="text-link tap">How it works<span className="sr-only">: {p.name}</span></Link>
+                  <Link href={p.destination ?? `/work/${p.project}`} className="text-link tap">{p.destination ? "Watch the reels" : "How it works"}<span className="sr-only">: {p.name}</span></Link>
                   {p.live ? <a href={p.live} className="text-link tap">Try it live<span className="sr-only">: {p.name}</span></a> : null}
                 </p>
               </div>
@@ -93,8 +92,8 @@ export function Orrery() {
             <form method="dialog"><button className="tap" type="submit">Close</button></form>
           </div>
           {planets.map((p, i) => (
-            <Link key={p.id} href={`/work/${p.project}`} prefetch={false}>
-              <i aria-hidden="true" style={{ backgroundPositionY: `${i * 100 / (planets.length - 1)}%` }} />
+            <Link key={p.id} href={p.destination ?? `/work/${p.project}`} prefetch={false}>
+              <i aria-hidden="true" style={p.id === "prism" ? { background: "radial-gradient(circle at 32% 25%, #ffe3a6, #ed70af 36%, #623cc6 68%, #130832)", borderRadius: "50%" } : { backgroundPositionY: `${i * 100 / 7}%` }} />
               <span><strong>{p.name}</strong>{p.line}</span>
               <span aria-hidden="true">&rarr;</span>
             </Link>

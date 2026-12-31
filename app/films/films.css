@@ -1,6 +1,6 @@
 .film-room{position:relative;isolation:isolate;height:100svh;min-height:350px;overflow:hidden;color:#fff;background:#3d233e;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(14px,3vh,42px) 5vw;font-size:clamp(14px,1.16vw,21px)}
 .film-room video,.film-veil{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:68% center;z-index:-2}
-.film-veil{z-index:-1;background:linear-gradient(90deg,#180a2091,transparent 58%),linear-gradient(#100415cb,transparent 23%,transparent 68%,#100412df)}
+.film-veil{z-index:-1;background:linear-gradient(90deg,rgb(var(--shade)/.58),transparent 58%),linear-gradient(rgb(var(--shade)/.8),transparent 23%,transparent 68%,rgb(var(--shade)/.86))}
 .film-room :is(header,footer,nav){display:flex;align-items:center;gap:clamp(14px,3vw,60px)}
 .film-room header,.film-room footer{width:100%;z-index:1}
 .film-room button,.film-room a{min-height:44px;display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap;color:inherit;text-shadow:0 1px 8px #19081399}
@@ -26,7 +26,7 @@
  .film-copy{margin:auto 0 4vh}
  .film-copy h1{font-size:clamp(44px,15vw,105px)}
  .film-copy div,.film-credit span{display:none}
- .film-veil{background:linear-gradient(#14081bc7,transparent 22%,transparent 56%,#130512e8 95%)}
+ .film-veil{background:linear-gradient(rgb(var(--shade)/.8),transparent 22%,transparent 56%,rgb(var(--shade)/.95) 95%)}
  .film-room footer{gap:12px;font-size:13px}
 }
 @media(max-height:510px){.film-room{padding-block:7px}.film-copy p{display:none}.film-copy h1{font-size:16vh}.film-copy div{font-size:20px}}
@@ -39,3 +39,10 @@
 .film-room[data-clean=true] .film-view{opacity:0}
 .film-room[data-clean=true] .film-view:is(:hover,:focus-visible){opacity:1}
 @media(hover:none){.film-room[data-clean=true] .film-view{opacity:.72}}
+
+.film-room{background:#bc5069;--shade:67 12 31;--glint:#ffd3df}
+.film-room[data-scene="1"]{background:#e96125;--shade:100 23 6;--glint:#ffe691}
+.film-room[data-scene="2"]{background:#1246ac;--shade:0 19 63;--glint:#a4eaff}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+.film-veil:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 27% 42% at var(--light-x,60%) var(--light-y,40%),var(--glint),transparent);mix-blend-mode:screen;opacity:.15}
+}

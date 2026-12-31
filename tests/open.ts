@@ -16,4 +16,4 @@ export async function live(page: Page) {
 }
 
 /** The project's name is there for screen readers only, so the space before the colon is up to the browser. */
-export const how = (name: string) => new RegExp(`^How it works\\s*: ${name}$`);
+export const how = (name: string) => new RegExp(`^${name === "Reels" ? "Watch the reels" : "How it works"}\\s*: ${name}$`);

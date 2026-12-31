@@ -13,13 +13,13 @@ void main(){ q = a; m = n; way = turn; one = kind; size = at.w; w = at.xyz + spi
 const frag = `#version 300 es
 precision highp float;
 in vec3 q, m, w; flat in vec4 way, one; flat in float size; out vec4 o;
-uniform vec3 uCam, uSun; uniform vec4 uBall[9]; uniform float uGain, uPix;
+uniform vec3 uCam, uSun; uniform vec4 uBall[10]; uniform float uGain, uPix;
 ${base}
 ${pits}
 vec3 back(vec4 k, vec3 v){ return v + 2. * cross(-k.xyz, cross(-k.xyz, v) + k.w * v); }
 void main(){
   vec3 v = w - uCam; float far = length(v), seen = 1.; vec3 d = v / far;
-  for (int i = 0; i < 9; i++) { vec3 c = uBall[i].xyz - uCam; float r = uBall[i].w, b = dot(c, d), e = sqrt(max(0., dot(c, c) - b * b)); if (r > 0. && b > 0. && b - sqrt(max(0., r * r - e * e)) < far) seen *= smoothstep(r * .997, r * 1.003, e); }
+  for (int i = 0; i < 10; i++) { vec3 c = uBall[i].xyz - uCam; float r = uBall[i].w, b = dot(c, d), e = sqrt(max(0., dot(c, c) - b * b)); if (r > 0. && b > 0. && b - sqrt(max(0., r * r - e * e)) < far) seen *= smoothstep(r * .997, r * 1.003, e); }
   if (seen <= 0.) discard;
   // the rest happens in the rock's own space
   vec3 s = back(way, uSun), e = back(way, -d), g = normalize(m), n = g, x = q * 5. + one.x * 40.; float foot = uPix * far / size, near = smoothstep(.09, .02, foot);

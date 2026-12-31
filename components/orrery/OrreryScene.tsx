@@ -59,6 +59,15 @@ function labels(tags: HTMLElement[], text: HTMLElement[]) {
         if (!d.seen) return;
         const [w, h] = size[i], rx = d.r * (planets[i].id === "saturn" ? 2.3 : 1) + 16, ry = d.r * (i === 0 ? 1.35 : 1) + 15;
         const spots = [[rx, -h / 2], [-rx - w, -h / 2], ...[0.5, 0.2, 0.8, 0].flatMap((f) => { const x = -w * f; return [[x, ry], [x, -ry - h]]; }), ...[0.2, 0.8].flatMap((f) => { const x = -w * f; return [[x, ry + h + 3], [x, -ry - 2 * h - 3]]; })];
+        if (W < 370) {
+          // Extra diagonal positions when the small planets crowd the lower edge.
+          for (const x of [rx, -rx - w, rx + 25, -rx - w - 25]) {
+            for (const y of [ry * 0.58, -ry * 0.58 - h, ry, -ry - h]) spots.push([x, y]);
+          }
+          for (const gap of [25, 41, 57]) {
+            for (const x of [-w, -w / 2, 0]) spots.push([x, ry + gap], [x, -ry - h - gap]);
+          }
+        }
         // Score the actual visible positions, including the two side placements.
         for (const spot of spots) spot[0] = Math.min(W - 10 - w, Math.max(10, d.x + spot[0])) - d.x;
         const cost = spots.map(([x, y], k) => {
@@ -74,7 +83,7 @@ function labels(tags: HTMLElement[], text: HTMLElement[]) {
           if (well) c += round(b, well.x, well.y, well.s * 4) * 1.5 + (plate && over(b, plate) ? 12000 : 0); // clear of the hole, and of its name
           c += round(b, core.x, core.y, core.r * 0.72) * 6 + round(b, core.x, core.y, core.r) * 0.9;
           discs.forEach((o, n) => { if (n !== i && o.seen && round(b, o.x, o.y, Math.max(o.r + 3, 23))) c += 1800; }); // a planet can be pressed 22px around its middle, however small it looks
-          for (const q of taken) c += over(b, q) ? 1500 + over(b, q) : 0; // two names on top of each other can't be read: anything is better
+          for (const q of taken) c += over(b, q) ? 5000 + over(b, q) : 0; // two names on top of each other can't be read: anything is better
           for (const q of blocks) c += over(b, q) ? 1200 + over(b, q) : 0;
           return c;
         });
