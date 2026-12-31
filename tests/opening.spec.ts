@@ -101,7 +101,7 @@ for (const [width, height] of [[320, 640], [390, 844], [844, 390], [1440, 900]])
 
 test("the LOOM LIGHT case opens the studio and the pictured hoodie", async ({ page }) => {
   const faults = await open(page, "/work/loom-light");
-  const studio = "https://kinetik-atelier.vercel.app";
+  const studio = "https://loom-light.vercel.app";
   await expect(page.getByRole("link", { name: "Try it live" }).first()).toHaveAttribute("href", studio);
   const garment = page.getByRole("link", { name: /Edit the pink hoodie/ });
   await expect(garment).toHaveAttribute("href", studio + "/design/clothing?look=1.berry.violet.waves.none");

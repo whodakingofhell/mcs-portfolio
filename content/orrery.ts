@@ -83,7 +83,7 @@ export const planets: readonly Planet[] = [
     id: "venus", planet: "Venus", project: "loom-light", name: "LOOM LIGHT",
     line: "Fly through a city I built.",
     proof: "Steer Bobbin past the shops, then try designing a hoodie in the studio.",
-    live: "https://kinetik-atelier.vercel.app",
+    live: "https://loom-light.vercel.app",
     film: { clip: "/opening/loom-light", version: "v1", still: "0071", from: 0, rate: 1 },
     size: 0.14, orbit: [244, 2.08, -0.24], orbitTall: 337, tilt: 12, spin: -0.052, turn: 1.3, tint: [1, 0.53, 0.64], haze: 0.64, rock: 0, sun: [-0.68, 0.32, 0.49],
     wide: { az: -27, el: 9, d: 4.1, at: [0.43, 0.03], roll: -5 }, tall: { az: -27, el: 9, d: 6.2, at: [0, 0.3] },
