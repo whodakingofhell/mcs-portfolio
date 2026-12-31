@@ -98,7 +98,7 @@ export const planets: readonly Planet[] = [
   {
     id: "prism", planet: "Prism", project: "films", destination: "/films", name: "Reels",
     line: "Three products in motion.", proof: "I modelled the packaging, lit each set and animated the camera.",
-    film: { clip: "/films/studio", version: "v2", still: "0120", from: 0.12, rate: 1, loop: 0.12 },
+    film: { clip: "/films/studio", version: "v3", still: "0120", from: 0.12, rate: 1, loop: 0.12 },
     size: 0.225, orbit: [442, 2.15, 0.63], orbitTall: 72, tilt: 32, spin: 0.084, turn: 0.5, tint: [1, 0.44, 0.72], haze: 0.51, rock: 0, sun: [-0.62, 0.47, 0.7],
     wide: { az: 26, el: 12, d: 3.6, at: [0.44, 0.01], roll: -6 }, tall: { az: 24, el: 8, d: 5.5, at: [0, 0.3] },
   },

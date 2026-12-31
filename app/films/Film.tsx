@@ -27,8 +27,8 @@ export function Film() {
       const time = el.currentTime;
       const run = !reduce.matches && (!el.src || !el.paused);
       const file = portrait.matches ? "tall" : "wide";
-      el.poster = "/films/studio-" + file + "-v2-0120.webp";
-      el.src = "/films/studio-" + file + "-v2.mp4";
+      el.poster = "/films/studio-" + file + "-v3-0120.webp";
+      el.src = "/films/studio-" + file + "-v3.mp4";
       el.currentTime = time || (reduce.matches ? 4 : 0);
       if (run) void el.play().catch(() => setPlaying(false));
     }
