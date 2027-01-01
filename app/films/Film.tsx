@@ -92,6 +92,8 @@ export function Film() {
       <div className="film-veil" />
       <header>
         <Link href="/" className="film-credit">Chester Santos <span> / Portfolio ↗</span></Link>
+        <a href="/films/campaign.html#veyr">Campaigns</a>
+        <a href="/films/reels.html">Reels</a>
         <button onClick={() => setSilent(!silent)} aria-pressed={!silent}>Sound {silent ? "off" : "on"}</button>
         <Link href="/#contact">Hire me ↗</Link>
       </header>

@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chester Santos · Commercial cuts</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff;font:15px/1.3 Arial;background:#46172a}main{height:100dvh;min-height:420px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:22px 4vw;gap:16px;background:linear-gradient(110deg,#15091296,#280e202b)}
+header,footer,.actions,nav,.modes{display:flex;align-items:center;gap:18px}header,footer{justify-content:space-between}a,button{color:inherit;background:none;border:none;text-decoration:none;font:inherit;padding:0;cursor:pointer;display:inline-flex;align-items:center;min-height:40px}button:hover,a:hover{text-decoration:underline;text-underline-offset:6px}:focus-visible{outline:2px solid white;outline-offset:4px}
+section{display:grid;grid-template-columns:21% minmax(0,1fr);min-height:0;gap:3vw}nav{flex-direction:column;align-items:stretch;justify-content:center;gap:0;overflow:auto}nav button{font-size:clamp(17px,2.15vw,46px);letter-spacing:-.045em;border-top:1px solid #ffffff4a;gap:14px;min-height:clamp(40px,7vh,85px)}nav button[aria-pressed=true]{font-weight:bold}nav button[aria-pressed=true]:after{content:"✦";margin-left:auto;font-size:18px}small{font:12px monospace;letter-spacing:.07em}.modes button[aria-pressed=true]{border-bottom:2px solid white}article{position:relative;min-height:0}video{position:absolute;width:100%;height:100%;object-fit:contain;inset:0}#download{border-radius:32px;background:#fff;color:#331826;padding:0 18px;font-weight:600}.actions{font-size:14px}strong{font-size:20px;letter-spacing:-.055em}
+@media(max-width:760px){main{padding:10px 4vw;gap:8px}section{display:flex;flex-direction:column-reverse;gap:9px}article{flex:1}nav{display:grid;grid-template-columns:repeat(4,1fr);gap:0 8px}nav button{font-size:14px;min-height:36px;justify-content:center;letter-spacing:-.03em}nav button[aria-pressed=true]{border-top:3px solid}nav button[aria-pressed=true]:after,nav small,header strong{display:none}.actions,.modes,header,footer{font-size:12px;gap:10px}.actions{flex-wrap:wrap;justify-content:end}#download{padding:0 10px}footer small{font-size:10px}header a{font-weight:bold}.actions a{min-height:32px}}
+select{font:inherit;background:transparent;color:white;border:0;border-bottom:1px solid #ffffff88;padding:7px 0;cursor:pointer}option{color:#262024}.sources{font-size:11px;text-decoration:underline;text-underline-offset:3px}main{transition:background .35s}body{transition:background-color .35s}#status{display:block}
+@media(max-width:760px){.sources{font-size:10px;min-height:23px}.actions{gap:8px}select{max-width:95px}}
+@media(prefers-reduced-motion:reduce){body{transition:none}}</style>
+<main><h1 style="position:absolute;clip-path:inset(100%)">Commercial films</h1><header><a id="site" href="campaign.html"><strong>Chester Santos &nbsp;</strong> Campaign ↗</a><div class="modes"><a href="/films">Trio</a><button id="mobile">Mobile</button><button id="web">Desktop</button></div></header>
+<section aria-label="Commercials"><nav aria-label="Choose a reel"></nav><article><video controls playsinline muted loop></video></article></section>
+<footer><div><small id="status"></small><a class="sources" href="credits.html">Footage credits</a></div><div class="actions"><a href="/">Portfolio ↗</a><a id="download" download>MP4 ↓</a></div></footer></main>
+<script>
+const $=id=>document.querySelector(id),v=$('video'),names=['Glowè','SQUISH','VOLT','Vela','Lune','JOLI','VEYR','Trio'],slugs=['glowe','squish','volt','vela','lune','joli','veyr','trio'],tones=['#973e57','#ae4114','#154197','#544e9d','#7d3448','#ac3959','#444b3a','#704573']
+let kind=matchMedia('(max-aspect-ratio:1/1)').matches?'mobile':'web',index=0
+const buttons=names.map((n,i)=>{let b=document.createElement('button');b.innerHTML='<small>0'+(i+1)+'</small>'+n;b.onclick=()=>{location.hash=slugs[i];if(index===i)play(i)};$('nav').append(b);return b})
+function play(i){
+index=i;const n=slugs[i]
+$('#site').href=i===7?'/films':'campaign.html#'+n
+$('#site').lastChild.textContent=i===7?' Galaxy ↗':' Campaign ↗'
+;document.body.style.backgroundColor=tones[i]
+buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+$('#mobile').setAttribute('aria-pressed',kind==='mobile');$('#web').setAttribute('aria-pressed',kind==='web')
+v.src=i===7?'studio-'+(kind==='mobile'?'tall':'wide')+'-v3.mp4':n+'-'+kind+(i===2?'-copper':'-life')+'.mp4'
+v.setAttribute('aria-label',names[i]+' commercial');$('#download').href=v.src
+$('#status').textContent=names[i]+' / 15s'
+v.onloadedmetadata=()=>{$('#status').textContent=names[i]+' / '+Number(v.duration.toFixed(1))+'s'}
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)v.play().catch(()=>{})
+}
+
+for(const k of ['mobile','web'])$('#'+k).onclick=()=>{kind=k;play(index)}
+window.onhashchange=()=>play(Math.max(0,slugs.indexOf(location.hash.slice(1)||"veyr")))
+window.onhashchange()
+</script></html>

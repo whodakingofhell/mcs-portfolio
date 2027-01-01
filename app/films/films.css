@@ -46,3 +46,4 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
 .film-veil:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 27% 42% at var(--light-x,60%) var(--light-y,40%),var(--glint),transparent);mix-blend-mode:screen;opacity:.15}
 }
+@media(max-width:700px){.film-room header{flex-wrap:wrap;gap:6px 16px;justify-content:space-between}.film-room header .film-credit{flex-basis:100%}.film-room header a,.film-room header button{min-height:36px;display:flex;align-items:center;font-size:13px}}
